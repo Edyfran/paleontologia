@@ -1,0 +1,138 @@
+---
+/**
+ * Filtro por botões. Os itens filtrados são os elementos [data-item] dentro de
+ * [data-filtro-lista], com atributos data-<chave> (ex.: data-tipo, data-frente).
+ * A escolha fica no endereço da página (?tipo=oficina), para poder ser compartilhada.
+ */
+interface Opcao { valor: string; texto: string }
+interface Props {
+  grupos: { chave: string; rotulo: string; opcoes: Opcao[] }[];
+  singular: string;
+  plural: string;
+  feminino?: boolean;
+}
+const { grupos, singular, plural, feminino = false } = Astro.props;
+const todos = feminino ? 'Todas' : 'Todos';
+---
+<div class="filtro" data-filtro data-singular={singular} data-plural={plural} data-vazio={feminino ? 'Nenhuma' : 'Nenhum'}>
+  {grupos.map((g) => (
+    <fieldset class="filtro-grupo" data-grupo={g.chave}>
+      <legend class="filtro-rotulo">{g.rotulo}</legend>
+      <div class="filtro-opcoes" data-muitas={g.opcoes.length > 4 ? "" : undefined}>
+        <button type="button" class="chip" data-valor="" aria-pressed="true">{todos}</button>
+        {g.opcoes.map((o) => (
+          <button type="button" class="chip" data-valor={o.valor} aria-pressed="false">{o.texto}</button>
+        ))}
+      </div>
+    </fieldset>
+  ))}
+  <p class="filtro-contagem" role="status" aria-live="polite" data-contagem></p>
+</div>
+
+<style>
+  .filtro { display: grid; gap: 1rem; }
+  .filtro-grupo { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .filtro-rotulo { font-weight: 750; font-size: 0.9rem; margin-bottom: 0.5rem; }
+  .filtro-opcoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  @media (max-width: 40rem) {
+    .filtro-opcoes[data-muitas] { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--spacing-margem) * -1); padding: 0.2rem var(--spacing-margem) 0.6rem; scrollbar-width: thin; }
+  }
+  .chip {
+    flex-shrink: 0;
+    min-height: 2.75rem;
+    padding: 0.45rem 1rem;
+    border: 2px solid var(--color-folhelho);
+    border-radius: var(--radius-botao);
+    background: var(--color-superficie);
+    color: var(--color-folhelho);
+    font-weight: 650;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.25s var(--ease-pisada), box-shadow 0.2s;
+  }
+  .chip:hover { background: var(--color-arenito); transform: translateY(-2px); }
+  .chip:active { transform: scale(0.95); }
+  .chip[aria-pressed='true'] { background: var(--color-folhelho); color: var(--color-osso); box-shadow: 0 3px 0 var(--color-ocre); }
+  .filtro-contagem { font-size: 0.9rem; color: var(--color-texto-suave); }
+</style>
+
+<script>
+  function iniciarFiltros() {
+    document.querySelectorAll<HTMLElement>('[data-filtro]').forEach((filtro) => {
+      const lista = document.querySelector<HTMLElement>('[data-filtro-lista]');
+      if (!lista) return;
+      const itens = [...lista.querySelectorAll<HTMLElement>('[data-item]')];
+      const vazio = document.querySelector<HTMLElement>('[data-filtro-vazio]');
+      const contagem = filtro.querySelector<HTMLElement>('[data-contagem]');
+      const grupos = [...filtro.querySelectorAll<HTMLFieldSetElement>('[data-grupo]')];
+      const escolha: Record<string, string> = {};
+      const params = new URLSearchParams(location.search);
+      const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const marcar = () => {
+        grupos.forEach((g) => {
+          const chave = g.dataset.grupo!;
+          g.querySelectorAll<HTMLButtonElement>('.chip').forEach((b) =>
+            b.setAttribute('aria-pressed', String((b.dataset.valor ?? '') === (escolha[chave] ?? ''))),
+          );
+        });
+      };
+
+      const aplicar = () => {
+        let visiveis = 0;
+        itens.forEach((item) => {
+          const ok = Object.entries(escolha).every(([k, v]) => !v || item.dataset[k] === v);
+          item.hidden = !ok;
+          if (ok) visiveis++;
+        });
+        if (vazio) vazio.hidden = visiveis > 0;
+        if (contagem) {
+          const { singular, plural } = filtro.dataset;
+          contagem.textContent = visiveis === 0
+            ? `${filtro.dataset.vazio} ${singular} encontrad${filtro.dataset.vazio === 'Nenhuma' ? 'a' : 'o'} com esses filtros.`
+            : `Mostrando ${visiveis} ${visiveis === 1 ? singular : plural}.`;
+        }
+        const url = new URL(location.href);
+        Object.entries(escolha).forEach(([k, v]) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k)));
+        history.replaceState(history.state, '', url);
+      };
+
+      const comTransicao = (mudar: () => void) => {
+        if (movimentoReduzido || !('startViewTransition' in document)) return mudar();
+        itens.forEach((el, i) => (el.style.viewTransitionName = `item-filtro-${i}`));
+        const t = document.startViewTransition(mudar);
+        t.finished.finally(() => itens.forEach((el) => (el.style.viewTransitionName = '')));
+      };
+
+      grupos.forEach((g) => {
+        const chave = g.dataset.grupo!;
+        const valoresValidos = [...g.querySelectorAll<HTMLButtonElement>('.chip')].map((b) => b.dataset.valor);
+        const inicial = params.get(chave) ?? '';
+        escolha[chave] = valoresValidos.includes(inicial) ? inicial : '';
+        g.addEventListener('click', (e) => {
+          const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip');
+          if (!b) return;
+          escolha[chave] = b.dataset.valor ?? '';
+          marcar();
+          comTransicao(aplicar);
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('[data-limpar-filtros]').forEach((b) =>
+        b.addEventListener('click', () => {
+          Object.keys(escolha).forEach((k) => (escolha[k] = ''));
+          marcar();
+          comTransicao(aplicar);
+        }),
+      );
+
+      marcar();
+      aplicar();
+    });
+  }
+  document.addEventListener('astro:page-load', iniciarFiltros);
+</script>
+
+<style is:global>
+  ::view-transition-group(*) { animation-duration: 0.35s; animation-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1); }
+</style>

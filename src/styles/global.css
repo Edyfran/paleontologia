@@ -34,6 +34,7 @@
   a { color: var(--color-link); text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; }
   a:hover { text-decoration-thickness: 0.14em; }
   img, svg { max-width: 100%; }
+  [hidden] { display: none !important; }
   ::selection { background: var(--color-ocre); color: var(--color-folhelho); }
 
   :focus-visible {

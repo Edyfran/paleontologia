@@ -1,0 +1,151 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import CardAcao from '../../components/CardAcao.astro';
+import DivisorEstrato from '../../components/DivisorEstrato.astro';
+import ImagemPlaceholder from '../../components/ImagemPlaceholder.astro';
+import Icone from '../../components/Icone.astro';
+import T from '../../components/T.astro';
+import { acoesOrdenadas } from '../../lib/util';
+
+export async function getStaticPaths() {
+  const frentes = await getCollection('frentes');
+  return frentes.map((frente) => ({ params: { id: frente.id }, props: { frente } }));
+}
+
+const { frente } = Astro.props;
+const d = frente.data;
+const { Content } = await render(frente);
+const acoes = (await acoesOrdenadas()).filter((a) => a.data.frente.id === frente.id);
+const breve = d.fase !== '1';
+
+const ficha: [string, string | string[]][] = [
+  ['Grupo responsável', d.grupo_responsavel],
+  ['Coordenação', d.coordenacao],
+  ['Equipe', d.equipe.length ? d.equipe : ['[Nomes da equipe]']],
+  ['Período', d.periodo],
+  ['Situação', d.situacao],
+  ['Financiador', d.financiador],
+  ['Nº do processo', d.processo],
+  ['Linha de pesquisa', d.linha_pesquisa],
+  ['Municípios', d.municipios.length ? d.municipios : ['[Municípios]']],
+];
+---
+<Base titulo={d.titulo} descricao={d.resumo} imagem={d.capa} fundoFinal="var(--color-arenito)">
+  <CabecalhoPagina titulo={d.titulo} intro={d.resumo} migalhas={[{ texto: 'Frentes', href: '/frentes' }, { texto: d.titulo_curto }]}>
+    <p class="mt-5 flex flex-wrap items-center gap-2 relative z-[1]">
+      <span class="selo selo-frente"><Icone nome={d.icone} class="w-4 h-4" />{d.titulo_curto}</span>
+      {breve && <span class="selo selo-breve">Em breve, fase {d.fase}</span>}
+    </p>
+    {d.fase_texto && <p class="mt-3 text-sm text-[#4a382c] relative z-[1] max-w-xl">{d.fase_texto}</p>}
+  </CabecalhoPagina>
+
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site grid gap-10 lg:grid-cols-[1.5fr_1fr]">
+      <div>
+        <h2 class="titulo-3">Sobre a frente</h2>
+        <div class="prosa mt-4"><Content /></div>
+
+        <h2 class="titulo-3 mt-12">Objetivos</h2>
+        <ul class="lista-pegadas mt-4">
+          {d.objetivos.map((o) => <li><T texto={o} /></li>)}
+        </ul>
+
+        <h2 class="titulo-3 mt-12">Importância para a comunidade</h2>
+        <p class="mt-4 max-w-[var(--container-texto)]"><T texto={d.importancia} /></p>
+
+        <h2 class="titulo-3 mt-12">Resultados e produtos</h2>
+        {d.resultados.length ? (
+          <ul class="lista-pegadas mt-4">{d.resultados.map((r) => <li><T texto={r} /></li>)}</ul>
+        ) : (
+          <p class="mt-4"><span class="ph">[Resultados e produtos — enviados pelo grupo]</span></p>
+        )}
+
+        {d.link_externo && (
+          <a href={d.link_externo.url} class="botao mt-10">{d.link_externo.texto} <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+        )}
+      </div>
+
+      <aside aria-labelledby="titulo-ficha">
+        <div class="ficha">
+          <h2 id="titulo-ficha" class="titulo-3">Ficha da frente</h2>
+          <dl class="mt-4">
+            {ficha.map(([rotulo, valor]) => (
+              <div class="ficha-linha">
+                <dt>{rotulo}</dt>
+                <dd>{Array.isArray(valor) ? valor.map((v, i) => <><T texto={v} />{i < valor.length - 1 ? ', ' : ''}</>) : <T texto={valor} />}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Fotos e vídeos -->
+  <section class="faixa faixa-osso pt-0" aria-labelledby="titulo-midia">
+    <div class="container-site">
+      <h2 id="titulo-midia" class="titulo-3">Fotos e vídeos</h2>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        {d.capa ? (
+          <img src={d.capa} alt={d.capa_alt ?? ''} loading="lazy" class="midia" />
+        ) : (
+          <div class="midia"><ImagemPlaceholder tema={frente.id === 'museu-vale' ? 'museu' : frente.id === 'educacao-patrimonial' ? 'escola' : 'estratos'} semente={d.ordem} legenda="Foto da frente, com autorização de imagem" proporcao="16/10" /></div>
+        )}
+        {d.videos.length && d.videos[0].url ? (
+          <div class="midia video"><iframe src={d.videos[0].url} title={d.videos[0].titulo} loading="lazy" allowfullscreen></iframe></div>
+        ) : (
+          <div class="midia video-ph">
+            <Icone nome="play" class="w-12 h-12" />
+            <p><span class="ph">[Vídeo da frente — link do YouTube enviado pelo grupo]</span></p>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <DivisorEstrato de="var(--color-osso)" para="var(--color-arenito)" />
+  <section class="faixa faixa-arenito" aria-labelledby="titulo-acoes-frente">
+    <div class="container-site">
+      <h2 id="titulo-acoes-frente" class="titulo-2">Ações desta frente</h2>
+      {acoes.length ? (
+        <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
+          {acoes.map((a, i) => <li><CardAcao acao={a} semente={i + d.ordem} /></li>)}
+        </ul>
+      ) : (
+        <p class="mt-6 texto-intro">
+          {breve ? 'Esta frente começa a publicar ações na próxima fase do projeto.' : 'Ainda não há ações publicadas nesta frente.'}
+          {' '}<a href="/acoes">Veja todas as ações do projeto</a>.
+        </p>
+      )}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lista-pegadas { max-width: var(--container-texto); }
+  .lista-pegadas li { position: relative; padding-left: 2rem; }
+  .lista-pegadas li + li { margin-top: 0.6rem; }
+  .lista-pegadas li::before {
+    content: ''; position: absolute; left: 0.1rem; top: 0.2rem; width: 1.2rem; height: 1.2rem;
+    background: var(--color-caatinga); mask: url('/icones/pegada.svg') center / contain no-repeat;
+  }
+  .ficha {
+    position: sticky; top: 6rem;
+    padding: 1.4rem;
+    background: var(--color-superficie);
+    border: 2px solid var(--color-folhelho);
+    border-radius: var(--radius-seixo-b);
+    box-shadow: 5px 6px 0 var(--color-folhelho);
+  }
+  .ficha-linha { padding-block: 0.7rem; border-top: 1.5px dashed var(--color-borda); }
+  .ficha-linha:first-child { border-top: 0; padding-top: 0; }
+  .ficha dt { font-weight: 750; font-size: 0.85rem; color: var(--color-texto-suave); }
+  .ficha dd { margin-top: 0.15rem; }
+  .midia { border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); overflow: hidden; width: 100%; aspect-ratio: 16/10; object-fit: cover; }
+  .video iframe { width: 100%; height: 100%; border: 0; }
+  .video-ph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; text-align: center; background: var(--color-folhelho); color: var(--color-osso); --color-texto: var(--color-osso); }
+  .video-ph :global(.ph) { outline-color: #f0b84aaa; }
+  .video-ph :global(svg) { color: var(--color-ocre); }
+</style>

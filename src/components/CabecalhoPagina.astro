@@ -1,0 +1,45 @@
+---
+/** Abertura das páginas internas: título, introdução e trilha de navegação. */
+import DivisorEstrato from './DivisorEstrato.astro';
+import { trilha } from '../lib/desenhos';
+
+interface Props {
+  titulo: string;
+  intro?: string;
+  migalhas?: { texto: string; href?: string }[];
+  para?: string; // cor da faixa seguinte
+  semente?: number;
+}
+const { titulo, intro, migalhas = [], para = 'var(--color-osso)' } = Astro.props;
+const deco = trilha({ de: [20, 230], para: [380, 20], passos: 6, escala: 0.9, cor: '#9a3b1f', opacidade: 0.22, afastamento: 16 });
+---
+<div class="cab">
+  <div class="container-site relative">
+    {migalhas.length > 0 && (
+      <nav aria-label="Você está em" class="migalhas">
+        <ol>
+          <li><a href="/">Início</a></li>
+          {migalhas.map((m) => <li>{m.href ? <a href={m.href}>{m.texto}</a> : <span aria-current="page">{m.texto}</span>}</li>)}
+        </ol>
+      </nav>
+    )}
+    <h1 class:list={["titulo-1 cab-titulo", { "cab-titulo-longo": titulo.length > 40 }]}><slot name="titulo">{titulo}</slot></h1>
+    {intro && <p class="texto-intro mt-4">{intro}</p>}
+    <slot />
+    <svg class="cab-deco" viewBox="0 0 400 250" aria-hidden="true" focusable="false" set:html={deco} />
+  </div>
+</div>
+<DivisorEstrato de="var(--color-arenito)" para={para} variante={3} veio="var(--color-arenito-escuro)" />
+
+<style>
+  .cab { background: var(--color-arenito); padding-block: clamp(2rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem); overflow: hidden; }
+  .cab-titulo { max-width: 16ch; position: relative; z-index: 1; font-size: clamp(2.8rem, 1.8rem + 4.5vw, 6rem); }
+  .cab-titulo-longo { max-width: 22ch; font-size: clamp(2.3rem, 1.5rem + 3vw, 4.25rem); }
+  .cab :global(.texto-intro) { position: relative; z-index: 1; color: #4a382c; }
+  .cab-deco { position: absolute; right: 0; bottom: -2rem; width: min(26rem, 55%); pointer-events: none; }
+  .migalhas ol { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; font-size: 0.875rem; margin-bottom: 1rem; position: relative; z-index: 1; }
+  .migalhas li { display: flex; align-items: center; gap: 0.5rem; }
+  .migalhas li + li::before { content: '/'; color: #7a6352; }
+  .migalhas a { color: var(--color-folhelho); }
+  .migalhas [aria-current] { color: #4a382c; }
+</style>

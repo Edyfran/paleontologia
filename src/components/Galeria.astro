@@ -1,0 +1,93 @@
+---
+/**
+ * Galeria de fotos com rolagem horizontal (arraste no celular, setas no computador).
+ * Sem fotos, mostra quadros provisórios.
+ */
+import Icone from './Icone.astro';
+import ImagemPlaceholder from './ImagemPlaceholder.astro';
+
+interface Props {
+  fotos: { src: string; alt: string; credito?: string }[];
+  titulo?: string;
+  tema?: 'pegadas' | 'estratos' | 'caatinga' | 'laboratorio' | 'escola' | 'museu';
+}
+const { fotos, titulo = 'Fotos', tema = 'pegadas' } = Astro.props;
+const provisorias = fotos.length === 0;
+const temas = [tema, 'caatinga', 'estratos', 'pegadas'] as const;
+const id = `galeria-${Math.random().toString(36).slice(2, 8)}`;
+---
+<section class="galeria" aria-labelledby={`${id}-titulo`} data-galeria>
+  <div class="container-site flex items-end justify-between gap-4">
+    <h2 id={`${id}-titulo`} class="titulo-3">{titulo}</h2>
+    <div class="hidden md:flex gap-2">
+      <button type="button" class="galeria-seta" data-dir="-1" aria-controls={id}><Icone nome="seta-esq" class="w-5 h-5" /><span class="sr-only">Fotos anteriores</span></button>
+      <button type="button" class="galeria-seta" data-dir="1" aria-controls={id}><Icone nome="seta" class="w-5 h-5" /><span class="sr-only">Próximas fotos</span></button>
+    </div>
+  </div>
+  {provisorias && (
+    <p class="container-site mt-2 text-sm text-[var(--color-texto-suave)]">
+      <span class="ph">[Fotos da ação: de 3 a 6, todas com autorização de imagem e convertidas com npm run fotos]</span>
+    </p>
+  )}
+  <div id={id} class="galeria-trilho" tabindex="0" role="region" aria-label={`${titulo} (role para o lado)`}>
+    <ul class="galeria-lista" role="list">
+      {provisorias
+        ? temas.map((t, i) => (
+            <li class="galeria-item"><ImagemPlaceholder tema={t} semente={i + 3} legenda={`Foto ${i + 1}`} proporcao="4/3" /></li>
+          ))
+        : fotos.map((f) => (
+            <li class="galeria-item">
+              <figure>
+                <img src={f.src} alt={f.alt} loading="lazy" decoding="async" />
+                {f.credito && <figcaption class="galeria-credito">Foto: {f.credito}</figcaption>}
+              </figure>
+            </li>
+          ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .galeria-trilho {
+    --recuo: max(var(--spacing-margem), calc((100vw - var(--container-site)) / 2 + var(--spacing-margem)));
+    margin-top: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--recuo);
+    scroll-behavior: smooth;
+    padding-bottom: 1rem;
+    scrollbar-color: var(--color-arenito-escuro) transparent;
+  }
+  .galeria-trilho:focus-visible { outline-offset: -3px; }
+  .galeria-lista { display: grid; grid-auto-flow: column; grid-auto-columns: min(80vw, 30rem); gap: 1rem; padding-inline: var(--recuo); width: max-content; }
+  .galeria-item { scroll-snap-align: start; }
+  .galeria-item :global(.ilustra), .galeria-item img {
+    display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover;
+    border: 2px solid var(--color-folhelho);
+    border-radius: var(--radius-seixo);
+  }
+  .galeria-item:nth-child(even) :global(.ilustra), .galeria-item:nth-child(even) img { border-radius: var(--radius-seixo-b); }
+  .galeria-credito { font-size: 0.8rem; color: var(--color-texto-suave); margin-top: 0.4rem; }
+  .galeria-seta {
+    display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+    border: 2px solid var(--color-folhelho); border-radius: 50%;
+    background: var(--color-superficie); color: var(--color-folhelho); cursor: pointer;
+    box-shadow: 0 3px 0 var(--color-folhelho);
+    transition: transform 0.15s, box-shadow 0.15s, background-color 0.2s;
+  }
+  .galeria-seta:hover { background: var(--color-ocre); }
+  .galeria-seta:active { transform: translateY(3px); box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) { .galeria-trilho { scroll-behavior: auto; } }
+</style>
+
+<script>
+  function iniciarGalerias() {
+    document.querySelectorAll<HTMLElement>('[data-galeria]').forEach((g) => {
+      const trilho = g.querySelector<HTMLElement>('.galeria-trilho');
+      g.querySelectorAll<HTMLButtonElement>('.galeria-seta').forEach((b) => {
+        b.addEventListener('click', () => trilho?.scrollBy({ left: Number(b.dataset.dir) * trilho.clientWidth * 0.8 }));
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', iniciarGalerias);
+</script>

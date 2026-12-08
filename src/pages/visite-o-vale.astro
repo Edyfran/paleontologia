@@ -1,0 +1,136 @@
+---
+import Base from '../layouts/Base.astro';
+import CabecalhoPagina from '../components/CabecalhoPagina.astro';
+import DivisorEstrato from '../components/DivisorEstrato.astro';
+import ImagemPlaceholder from '../components/ImagemPlaceholder.astro';
+import CardEmBreve from '../components/CardEmBreve.astro';
+import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
+import { TOUR_VIRTUAL_URL } from '../config';
+
+const infos = [
+  { icone: 'relogio', rotulo: 'Horário', valor: '[Dias e horários de funcionamento — a confirmar com o IF Sertão PB]' },
+  { icone: 'ingresso', rotulo: 'Ingresso', valor: '[Valor ou gratuidade — a confirmar]' },
+  { icone: 'local', rotulo: 'Endereço', valor: 'Sousa, Paraíba. [Endereço completo — a confirmar]' },
+  { icone: 'email', rotulo: 'Agendamento de grupos e escolas', valor: '[Telefone ou e-mail — a confirmar]' },
+];
+---
+<Base titulo="Visite o Vale dos Dinossauros" descricao="O museu do Centro de Visitantes do Monumento Natural Vale dos Dinossauros, em Sousa (PB): como chegar, o que ver e o tour virtual.">
+  <CabecalhoPagina
+    titulo="Visite o Vale dos Dinossauros"
+    intro="O Monumento Natural Vale dos Dinossauros fica em Sousa, no sertão da Paraíba. Aqui você encontra o que precisa para visitar o museu do Centro de Visitantes."
+    migalhas={[{ texto: 'Visite o Vale' }]}
+  />
+
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-museu">
+    <div class="container-site grid gap-10 lg:grid-cols-2 items-start">
+      <div>
+        <h2 id="titulo-museu" class="titulo-2">O museu do Centro de Visitantes</h2>
+        <div class="prosa mt-5">
+          <p class="ph ph-bloco">[Texto sobre o museu: o que o visitante encontra, quanto tempo leva a visita, acessibilidade — enviado pelo IF Sertão PB]</p>
+        </div>
+        <ul class="mt-8 grid gap-4 sm:grid-cols-2" role="list">
+          {infos.map((i) => (
+            <li class="info">
+              <Icone nome={i.icone} class="w-6 h-6 text-[var(--color-oxido)]" />
+              <p class="font-bold mt-2">{i.rotulo}</p>
+              <p class="text-sm mt-1"><T texto={i.valor} /></p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="foto-museu">
+        <ImagemPlaceholder tema="museu" semente={4} legenda="Foto do museu, com autorização de imagem" proporcao="4/5" />
+      </div>
+    </div>
+  </section>
+
+  <DivisorEstrato de="var(--color-osso)" para="var(--color-folhelho)" veio="var(--color-oxido)" variante={2} />
+  <section class="faixa faixa-folhelho" aria-labelledby="titulo-tour">
+    <div class="container-site">
+      <h2 id="titulo-tour" class="titulo-2">Tour virtual</h2>
+      <p class="texto-intro mt-3">Passeie pelo museu sem sair de casa.</p>
+      <div class="tour mt-8">
+        {TOUR_VIRTUAL_URL ? (
+          <iframe src={TOUR_VIRTUAL_URL} title="Tour virtual do museu do Centro de Visitantes do Vale dos Dinossauros" loading="lazy" allowfullscreen allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer"></iframe>
+        ) : (
+          <div class="tour-ph">
+            <span class="tour-play"><Icone nome="tour" class="w-10 h-10" /></span>
+            <p class="titulo-3">O tour virtual vai aparecer aqui</p>
+            <p class="text-sm max-w-md"><span class="ph">[Link do tour virtual — enviado pelo IF Sertão PB. Cole em src/config.ts, no campo TOUR_VIRTUAL_URL.]</span></p>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+  <DivisorEstrato de="var(--color-folhelho)" para="var(--color-osso)" veio="var(--color-ocre)" />
+
+  <section class="faixa faixa-osso pt-10" aria-labelledby="titulo-chegar">
+    <div class="container-site grid gap-10 lg:grid-cols-[1fr_1.2fr]">
+      <div>
+        <h2 id="titulo-chegar" class="titulo-2">Como chegar</h2>
+        <div class="prosa mt-5">
+          <p>O Vale fica no município de Sousa, no sertão da Paraíba.</p>
+          <ul>
+            <li><T texto="[De carro: rota a partir de João Pessoa e de Campina Grande — a confirmar]" /></li>
+            <li><T texto="[De ônibus: linhas e paradas — a confirmar]" /></li>
+            <li><T texto="[Da cidade de Sousa até o Vale — a confirmar]" /></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mapa-ph">
+        <Icone nome="mapa" class="w-10 h-10" />
+        <p class="font-bold">Mapa do Centro de Visitantes</p>
+        <p class="text-sm"><span class="ph">[Mapa incorporado com a localização do Centro de Visitantes, que é aberto ao público. Sítios de pesquisa nunca aparecem no mapa.]</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="faixa faixa-osso pt-0" aria-labelledby="titulo-mais-vale">
+    <div class="container-site">
+      <h2 id="titulo-mais-vale" class="titulo-3">Aproveite a visita</h2>
+      <ul class="mt-6 grid gap-5 md:grid-cols-3" role="list">
+        <li>
+          <a href="/catalogo-artesaos" class="atalho">
+            <Icone nome="pote" class="w-7 h-7" />
+            <span class="titulo-3 block mt-3">Catálogo dos artesãos</span>
+            <span class="text-sm block mt-2">Peças feitas por artesãos da região.</span>
+          </a>
+        </li>
+        <li><CardEmBreve titulo="Roteiro geoturístico" texto="Os geossítios com pegadas abertos à visitação, com mapa." fase="3" icone="rota" /></li>
+        <li><CardEmBreve titulo="Acervo digital" texto="Os registros fossilíferos e arqueológicos, abertos para consulta." fase="3" icone="acervo" /></li>
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .info { padding: 1.1rem; background: var(--color-superficie); border: 2px solid var(--color-borda); border-radius: var(--radius-seixo-b); }
+  .foto-museu :global(.ilustra) { border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); box-shadow: 6px 7px 0 var(--color-folhelho); }
+  .tour { aspect-ratio: 16/9; border: 2px solid #5a463a; border-radius: var(--radius-seixo); overflow: hidden; background: var(--color-folhelho-claro); }
+  .tour iframe { width: 100%; height: 100%; border: 0; }
+  .tour-ph {
+    height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; padding: 1.5rem; text-align: center;
+    background: repeating-linear-gradient(-45deg, #ffffff08 0 10px, transparent 10px 20px);
+  }
+  @media (max-width: 40rem) { .tour { aspect-ratio: 4/5; } }
+  .tour-play { display: grid; place-items: center; width: 5rem; height: 5rem; border-radius: 50%; background: var(--color-ocre); color: var(--color-folhelho); }
+  @media (prefers-reduced-motion: no-preference) {
+    .tour-play { animation: pulsar 2.4s ease-in-out 3; }
+  }
+  @keyframes pulsar { 0%, 100% { box-shadow: 0 0 0 0 #f0b84a66; } 50% { box-shadow: 0 0 0 16px #f0b84a00; } }
+  .mapa-ph {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; text-align: center;
+    min-height: 18rem; padding: 1.5rem;
+    border: 2px dashed var(--color-arenito-escuro); border-radius: var(--radius-seixo);
+    background: var(--color-superficie);
+  }
+  .atalho {
+    display: block; height: 100%; padding: 1.2rem;
+    background: var(--color-ocre); color: var(--color-folhelho); text-decoration: none;
+    border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo);
+    box-shadow: 4px 5px 0 var(--color-folhelho);
+    transition: transform 0.3s var(--ease-pisada), box-shadow 0.3s var(--ease-pisada);
+  }
+  .atalho:hover { transform: translate(-2px, -3px); box-shadow: 7px 8px 0 var(--color-folhelho); }
+</style>

@@ -1,0 +1,98 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Galeria from '../../components/Galeria.astro';
+import CardAcao from '../../components/CardAcao.astro';
+import ImagemPlaceholder from '../../components/ImagemPlaceholder.astro';
+import DivisorEstrato from '../../components/DivisorEstrato.astro';
+import Icone from '../../components/Icone.astro';
+import { TIPOS_ACAO } from '../../content.config';
+import { acoesOrdenadas, formatarData, dataISO, temaPorTipo } from '../../lib/util';
+
+export async function getStaticPaths() {
+  const acoes = await acoesOrdenadas();
+  return acoes.map((acao) => ({ params: { id: acao.id }, props: { acao } }));
+}
+
+const { acao } = Astro.props;
+const d = acao.data;
+const frente = (await getEntry(d.frente))!;
+const { Content } = await render(acao);
+const relacionadas = (await acoesOrdenadas()).filter((a) => a.data.frente.id === d.frente.id && a.id !== acao.id).slice(0, 3);
+---
+<Base titulo={d.titulo} descricao={d.resumo} imagem={d.capa} imagemAlt={d.capa_alt} tipo="article" publicadoEm={d.data} fundoFinal={relacionadas.length ? 'var(--color-arenito)' : 'var(--color-osso)'}>
+  <article>
+    <header class="acao-cab">
+      <div class="container-site">
+        <nav aria-label="Você está em" class="text-sm mb-5">
+          <a href="/acoes" class="inline-flex items-center gap-1.5 font-bold text-[var(--color-folhelho)]"><Icone nome="seta-esq" class="w-4 h-4" />Ações e notícias</a>
+        </nav>
+        <p class="flex flex-wrap gap-2">
+          <a href={`/acoes?tipo=${d.tipo}`} class="selo no-underline">{TIPOS_ACAO[d.tipo]}</a>
+          <a href={`/frentes/${frente.id}`} class="selo selo-frente no-underline">{frente.data.titulo_curto}</a>
+          {d.exemplo && <span class="selo selo-exemplo">EXEMPLO</span>}
+        </p>
+        <h1 class="titulo-2 mt-4 max-w-[20ch]">{d.titulo}</h1>
+        <p class="texto-intro mt-4">{d.resumo}</p>
+        <p class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[var(--color-texto-suave)]">
+          <span class="inline-flex items-center gap-1.5"><Icone nome="calendario" class="w-5 h-5" /><time datetime={dataISO(d.data)}>{formatarData(d.data)}</time></span>
+          <span class="inline-flex items-center gap-1.5"><Icone nome="local" class="w-5 h-5" /><span class:list={{ ph: d.municipio.startsWith('[') }}>{d.municipio}</span></span>
+        </p>
+      </div>
+    </header>
+
+    <div class="container-site">
+      <div class="acao-capa" transition:name={`capa-${acao.id}`}>
+        {d.capa ? (
+          <img src={d.capa} alt={d.capa_alt ?? ''} width="1600" height="1000" fetchpriority="high" />
+        ) : (
+          <ImagemPlaceholder tema={temaPorTipo[d.tipo]} semente={3} legenda="Foto de capa da ação, com autorização de imagem" proporcao="16/8" />
+        )}
+      </div>
+    </div>
+
+    <div class="faixa faixa-osso pt-10">
+      <div class="container-site">
+        {d.exemplo && (
+          <p class="aviso-exemplo">
+            <Icone nome="info" class="w-5 h-5 shrink-0" />
+            <span><strong>Ação de exemplo.</strong> Título, data, texto e fotos são fictícios e mostram como a página fica. Substitua ou apague antes de publicar.</span>
+          </p>
+        )}
+        <div class="prosa mt-8"><Content /></div>
+      </div>
+    </div>
+  </article>
+
+  <div class="pb-16"><Galeria fotos={d.galeria} titulo="Fotos da ação" tema={temaPorTipo[d.tipo]} /></div>
+
+  {relacionadas.length > 0 && (
+    <>
+      <DivisorEstrato de="var(--color-osso)" para="var(--color-arenito)" />
+      <section class="faixa faixa-arenito" aria-labelledby="titulo-mais">
+        <div class="container-site">
+          <h2 id="titulo-mais" class="titulo-3">Mais ações de {frente.data.titulo_curto}</h2>
+          <ul class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
+            {relacionadas.map((a, i) => <li><CardAcao acao={a} semente={i + 9} /></li>)}
+          </ul>
+          <a href={`/frentes/${frente.id}`} class="botao botao-claro mt-8">Ver a frente {frente.data.titulo_curto}</a>
+        </div>
+      </section>
+    </>
+  )}
+</Base>
+
+<style>
+  .acao-cab { background: var(--color-arenito); padding-block: 2rem 7rem; }
+  .acao-capa { margin-top: -5rem; border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); overflow: hidden; box-shadow: 6px 7px 0 var(--color-folhelho); background: var(--color-arenito); }
+  .acao-capa img { display: block; width: 100%; height: auto; aspect-ratio: 16/8; object-fit: cover; }
+  .aviso-exemplo {
+    display: flex; gap: 0.75rem; align-items: flex-start;
+    max-width: var(--container-texto);
+    padding: 0.9rem 1.1rem;
+    background: var(--color-folhelho); color: var(--color-osso);
+    border-radius: var(--radius-seixo-b);
+    font-size: var(--text-sm);
+  }
+  .aviso-exemplo strong { color: var(--color-ocre-claro); }
+</style>

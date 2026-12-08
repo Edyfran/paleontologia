@@ -1,0 +1,141 @@
+---
+import Base from '../layouts/Base.astro';
+import CabecalhoPagina from '../components/CabecalhoPagina.astro';
+import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
+import grupos from '../data/grupos.json';
+---
+<Base titulo="Contato" descricao="Fale com as equipes do projeto na UFPB, no IF Sertão PB e na UFCG.">
+  <CabecalhoPagina
+    titulo="Contato"
+    intro="Dúvidas, convites para escolas, imprensa ou parcerias: escreva para o projeto ou fale direto com um dos grupos."
+    migalhas={[{ texto: 'Contato' }]}
+  />
+
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site grid gap-12 lg:grid-cols-[1.3fr_1fr]">
+      <div>
+        <h2 class="titulo-3">Envie uma mensagem</h2>
+        <p class="mt-2 text-sm text-[var(--color-texto-suave)]">Campos marcados com * são obrigatórios.</p>
+
+        <form class="form mt-6" data-form-contato novalidate>
+          <div class="campo">
+            <label for="nome">Nome *</label>
+            <input id="nome" name="nome" type="text" autocomplete="name" required />
+          </div>
+          <div class="campo">
+            <label for="email">E-mail *</label>
+            <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-ajuda" />
+            <p id="email-ajuda" class="ajuda">A resposta chega neste endereço.</p>
+          </div>
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div class="campo">
+              <label for="grupo">Para qual grupo?</label>
+              <select id="grupo" name="grupo">
+                <option value="">Qualquer um (o projeto encaminha)</option>
+                {grupos.map((g) => <option value={g.id}>{g.instituicao}</option>)}
+              </select>
+            </div>
+            <div class="campo">
+              <label for="assunto">Assunto</label>
+              <select id="assunto" name="assunto">
+                <option>Dúvida sobre o projeto</option>
+                <option>Ação na minha escola ou cidade</option>
+                <option>Visita ao Vale dos Dinossauros</option>
+                <option>Imprensa</option>
+                <option>Parceria</option>
+                <option>Outro</option>
+              </select>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="mensagem">Mensagem *</label>
+            <textarea id="mensagem" name="mensagem" rows="6" required></textarea>
+          </div>
+          <div class="campo-check">
+            <input id="lgpd" name="lgpd" type="checkbox" required aria-describedby="lgpd-texto" />
+            <label for="lgpd">Concordo com o uso dos meus dados para receber uma resposta. *</label>
+          </div>
+          <p id="lgpd-texto" class="ajuda -mt-2">
+            Seus dados servem só para responder a esta mensagem e não são repassados a ninguém.
+            <span class="ph">[Aviso de privacidade (LGPD) completo — a validar com a SECTIES]</span>
+          </p>
+          <button type="submit" class="botao self-start">Enviar mensagem <Icone nome="pegada" class="botao-icone w-5 h-5" /></button>
+          <p class="retorno" role="status" aria-live="polite" data-retorno></p>
+        </form>
+      </div>
+
+      <aside aria-labelledby="titulo-grupos">
+        <h2 id="titulo-grupos" class="titulo-3">Fale direto com os grupos</h2>
+        <ul class="mt-6 space-y-4" role="list">
+          {grupos.map((g) => (
+            <li class="grupo">
+              <p class="titulo-3 text-2xl">{g.instituicao}</p>
+              <p class="text-sm text-[var(--color-texto-suave)] mt-1">{g.nome}</p>
+              <p class="mt-3 flex items-center gap-2"><Icone nome="email" class="w-5 h-5 shrink-0" /><T texto={g.email} /></p>
+              {g.instagram && (
+                <p class="mt-2">
+                  <a href={`https://www.instagram.com/${g.instagram}/`} class="inline-flex items-center gap-2 font-bold" target="_blank" rel="noopener">
+                    <Icone nome="arroba" class="w-5 h-5" />{g.instagram}<span class="sr-only"> no Instagram (abre em nova aba)</span>
+                  </a>
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .form { display: flex; flex-direction: column; gap: 1.25rem; }
+  .campo { display: flex; flex-direction: column; gap: 0.4rem; }
+  .campo label { font-weight: 700; }
+  .campo input, .campo select, .campo textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 0.9rem;
+    font: inherit;
+    color: var(--color-texto);
+    background: var(--color-superficie);
+    border: 2px solid var(--color-folhelho);
+    border-radius: 0.6rem 0.9rem 0.7rem 0.8rem;
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .campo input:focus-visible, .campo select:focus-visible, .campo textarea:focus-visible { outline: 3px solid var(--color-oxido); outline-offset: 2px; box-shadow: 4px 4px 0 var(--color-ocre); }
+  .campo [aria-invalid='true'] { border-color: var(--color-oxido); background: #9a3b1f0d; }
+  .campo-check { display: flex; gap: 0.75rem; align-items: flex-start; }
+  .campo-check input { width: 1.4rem; height: 1.4rem; margin-top: 0.15rem; accent-color: var(--color-oxido); flex-shrink: 0; }
+  .ajuda { font-size: 0.875rem; color: var(--color-texto-suave); }
+  .retorno:empty { display: none; }
+  .retorno { padding: 0.9rem 1.1rem; border-radius: var(--radius-seixo-b); background: var(--color-arenito); border: 2px solid var(--color-folhelho); font-weight: 600; }
+  .retorno[data-tipo='erro'] { background: #9a3b1f1a; border-color: var(--color-oxido); }
+  .grupo { padding: 1.2rem; border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); background: var(--color-superficie); }
+</style>
+
+<script>
+  // Protótipo: o formulário só valida os campos. Nada é enviado.
+  // Na versão final, use um Google Forms ou Tally incorporado (ver README).
+  function iniciarContato() {
+    const form = document.querySelector<HTMLFormElement>('[data-form-contato]');
+    const retorno = document.querySelector<HTMLElement>('[data-retorno]');
+    if (!form || !retorno) return;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const invalidos = [...form.querySelectorAll<HTMLInputElement>('[required]')].filter((c) => !c.checkValidity());
+      form.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+      if (invalidos.length) {
+        invalidos.forEach((c) => c.setAttribute('aria-invalid', 'true'));
+        retorno.dataset.tipo = 'erro';
+        const nomes = invalidos.map((c) => form.querySelector(`label[for="${c.id}"]`)?.textContent?.replace(' *', '').replace(/\.$/, '')).join(', ');
+        retorno.textContent = `Preencha os campos: ${nomes}.`;
+        invalidos[0].focus();
+        return;
+      }
+      retorno.dataset.tipo = 'ok';
+      retorno.textContent = 'Este é um protótipo: a mensagem não foi enviada. Na versão final, ela chega por e-mail ao grupo escolhido.';
+    });
+  }
+  document.addEventListener('astro:page-load', iniciarContato);
+</script>

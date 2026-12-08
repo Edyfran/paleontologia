@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import CardAcao from '../../components/CardAcao.astro';
+import Filtro from '../../components/Filtro.astro';
+import Icone from '../../components/Icone.astro';
+import { TIPOS_ACAO } from '../../content.config';
+import { acoesOrdenadas, frentesOrdenadas } from '../../lib/util';
+
+const acoes = await acoesOrdenadas();
+const frentes = await frentesOrdenadas();
+const nomeFrente = Object.fromEntries(frentes.map((f) => [f.id, f.data.titulo_curto]));
+
+// Só mostra no filtro os tipos e frentes que têm ações
+const tiposUsados = new Set(acoes.map((a) => a.data.tipo));
+const frentesUsadas = new Set(acoes.map((a) => a.data.frente.id));
+const grupos = [
+  {
+    chave: 'tipo',
+    rotulo: 'Tipo de ação',
+    opcoes: Object.entries(TIPOS_ACAO).filter(([v]) => tiposUsados.has(v as never)).map(([valor, texto]) => ({ valor, texto })),
+  },
+  {
+    chave: 'frente',
+    rotulo: 'Frente do projeto',
+    opcoes: frentes.filter((f) => frentesUsadas.has(f.id)).map((f) => ({ valor: f.id, texto: f.data.titulo_curto })),
+  },
+];
+---
+<Base titulo="Ações e notícias" descricao="Campo, laboratório, oficinas, escolas, exposições: as ações do projeto de pesquisa e preservação do patrimônio da Bacia do Rio do Peixe.">
+  <CabecalhoPagina
+    titulo="Ações e notícias"
+    intro="Tudo o que as equipes fazem vira notícia aqui: do campo e do laboratório às escolas e ao museu. Filtre por tipo de ação ou por frente do projeto."
+    migalhas={[{ texto: 'Ações e notícias' }]}
+  />
+
+  <section class="faixa faixa-osso pt-8" aria-label="Lista de ações">
+    <div class="container-site">
+      <Filtro grupos={grupos} singular="ação" plural="ações" feminino />
+
+      <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list" data-filtro-lista>
+        {acoes.map((a, i) => (
+          <li data-item data-tipo={a.data.tipo} data-frente={a.data.frente.id}>
+            <CardAcao acao={a} frente={nomeFrente[a.data.frente.id]} nivelTitulo="h2" semente={i + 1} />
+          </li>
+        ))}
+      </ul>
+
+      <div class="vazio" data-filtro-vazio hidden>
+        <Icone nome="pegada" class="w-12 h-12 text-[var(--color-oxido)] opacity-50" />
+        <p class="titulo-3">Nenhuma ação com esses filtros, ainda.</p>
+        <p class="text-[var(--color-texto-suave)]">Tente outro tipo ou outra frente.</p>
+        <button type="button" class="botao" data-limpar-filtros>Mostrar todas as ações</button>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .vazio {
+    display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+    text-align: center; padding: 3rem 1rem;
+    border: 2px dashed var(--color-arenito-escuro); border-radius: var(--radius-seixo);
+    margin-top: 2rem;
+  }
+</style>

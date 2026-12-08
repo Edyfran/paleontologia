@@ -1,0 +1,19 @@
+---
+/** Página provisória dos idiomas que ainda não têm conteúdo (RF13 e RF16). */
+import Base from '../layouts/Base.astro';
+import Icone from './Icone.astro';
+import { trilha } from '../lib/desenhos';
+interface Props { titulo: string; texto: string; voltar: string; lang: 'en' | 'es' }
+const { titulo, texto, voltar, lang } = Astro.props;
+const deco = trilha({ de: [30, 200], para: [370, 40], passos: 5, escala: 1, cor: '#9a3b1f', opacidade: 0.35, afastamento: 18 });
+---
+<Base titulo={titulo} descricao={texto}>
+  <section class="faixa faixa-osso" lang={lang}>
+    <div class="container-site max-w-3xl text-center flex flex-col items-center">
+      <svg viewBox="0 0 400 240" class="w-64" aria-hidden="true" focusable="false" set:html={deco} />
+      <h1 class="titulo-2 mt-4">{titulo}</h1>
+      <p class="texto-intro mt-4 mx-auto">{texto}</p>
+      <a href="/" class="botao mt-8" lang="pt-BR" hreflang="pt-BR"><Icone nome="seta-esq" class="w-5 h-5" />{voltar}</a>
+    </div>
+  </section>
+</Base>

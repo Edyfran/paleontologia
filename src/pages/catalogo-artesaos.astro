@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import CabecalhoPagina from '../components/CabecalhoPagina.astro';
+import ImagemPlaceholder from '../components/ImagemPlaceholder.astro';
+import Icone from '../components/Icone.astro';
+import { CATALOGO_ARTESAOS_URL } from '../config';
+---
+<Base titulo="Catálogo dos artesãos" descricao="Catálogo digital dos artesãos da região do Vale dos Dinossauros, uma ação de empreendedorismo cultural do projeto.">
+  <CabecalhoPagina
+    titulo="Catálogo dos artesãos"
+    intro="Peças feitas por artesãos da região, muitas inspiradas no Vale dos Dinossauros. O catálogo faz parte da frente de empreendedorismo cultural."
+    migalhas={[{ texto: 'Frentes', href: '/frentes' }, { texto: 'Empreendedorismo cultural', href: '/frentes/empreendedorismo-cultural' }, { texto: 'Catálogo' }]}
+  />
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site">
+      {CATALOGO_ARTESAOS_URL ? (
+        <>
+          <div class="catalogo">
+            <iframe src={CATALOGO_ARTESAOS_URL} title="Catálogo digital dos artesãos" loading="lazy"></iframe>
+          </div>
+          <a href={CATALOGO_ARTESAOS_URL} class="botao mt-6" target="_blank" rel="noopener">Abrir o catálogo em tela cheia <Icone nome="externo" class="botao-icone w-5 h-5" /></a>
+        </>
+      ) : (
+        <div class="grid gap-8 md:grid-cols-[1.2fr_1fr] items-center">
+          <div>
+            <p class="selo selo-breve">Em produção</p>
+            <h2 class="titulo-2 mt-4">O catálogo está sendo preparado</h2>
+            <p class="texto-intro mt-4">Assim que estiver pronto, ele vai aparecer nesta página, com as peças e o contato de cada artesão.</p>
+            <p class="mt-4 text-sm"><span class="ph">[Link do catálogo — enviado pelo IF Sertão PB. Cole em src/config.ts, no campo CATALOGO_ARTESAOS_URL.]</span></p>
+            <a href="/frentes/empreendedorismo-cultural" class="botao botao-claro mt-6">Conheça a frente de empreendedorismo cultural</a>
+          </div>
+          <ul class="grid grid-cols-2 gap-4" role="list" aria-label="Prévia do catálogo (ilustrações provisórias)">
+            {[1, 2, 3, 4].map((n) => (
+              <li class="peca"><ImagemPlaceholder tema={n % 2 ? 'pegadas' : 'estratos'} semente={n * 7} legenda={`Peça ${n}`} proporcao="1/1" /></li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .catalogo { height: min(80vh, 50rem); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); overflow: hidden; }
+  .catalogo iframe { width: 100%; height: 100%; border: 0; }
+  .peca :global(.ilustra) { border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); }
+  .peca:nth-child(odd) { translate: 0 1rem; }
+</style>

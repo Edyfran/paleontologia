@@ -1,0 +1,117 @@
+---
+import Base from '../layouts/Base.astro';
+import CabecalhoPagina from '../components/CabecalhoPagina.astro';
+import DivisorEstrato from '../components/DivisorEstrato.astro';
+import ColunaFrentes from '../components/ColunaFrentes.astro';
+import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
+import grupos from '../data/grupos.json';
+import { frentesOrdenadas } from '../lib/util';
+
+const frentes = await frentesOrdenadas();
+---
+<Base titulo="Sobre o projeto" descricao="Pesquisa e preservação do patrimônio geopaleontológico e arqueológico da Bacia do Rio do Peixe: geoconservação, geoturismo e educação.">
+  <CabecalhoPagina
+    titulo="Sobre o projeto"
+    intro="Pesquisa e Preservação do Patrimônio Geopaleontológico e Arqueológico da Bacia do Rio do Peixe, na Paraíba."
+    migalhas={[{ texto: 'Sobre' }]}
+  />
+
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-apresentacao">
+    <div class="container-site grid gap-10 lg:grid-cols-[1.4fr_1fr]">
+      <div>
+        <h2 id="titulo-apresentacao" class="titulo-3">Apresentação</h2>
+        <div class="prosa mt-4">
+          <p class="ph ph-bloco">[Texto de apresentação do projeto — enviado pelos grupos, até 1.000 caracteres. Pode contar o que é a Bacia do Rio do Peixe, por que ela é importante e o que o projeto faz.]</p>
+          <p>
+            O projeto reúne equipes da UFPB, do IF Sertão PB e da UFCG, com financiamento da SECTIES-PB.
+            O trabalho vai do campo e do laboratório às escolas, ao museu do Vale dos Dinossauros e aos artesãos da região.
+          </p>
+        </div>
+      </div>
+      <figure class="citacao">
+        <Icone nome="pegada" class="w-10 h-10 text-[var(--color-ocre)]" />
+        <blockquote class="titulo-3 mt-3">Quem entende o valor de uma pegada fóssil ajuda a protegê-la.</blockquote>
+        <figcaption class="mt-3 text-sm text-[var(--color-texto-suave)]">Por isso educação e pesquisa caminham juntas neste projeto.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="faixa faixa-osso pt-0" aria-labelledby="titulo-objetivos">
+    <div class="container-site">
+      <h2 id="titulo-objetivos" class="titulo-2">Um fim duplo</h2>
+      <div class="mt-8 grid gap-6 md:grid-cols-2">
+        <article class="objetivo">
+          <span class="objetivo-icone"><Icone nome="lupa" class="w-7 h-7" /></span>
+          <h3 class="titulo-3">Geoconservação</h3>
+          <p>Estudar, registrar e proteger os registros fossilíferos e arqueológicos da Bacia do Rio do Peixe, para que continuem no lugar e possam ser estudados por muitas gerações.</p>
+          <p class="text-sm"><T texto="[Detalhamento do objetivo — enviado pelos grupos]" /></p>
+        </article>
+        <article class="objetivo objetivo-b">
+          <span class="objetivo-icone"><Icone nome="rota" class="w-7 h-7" /></span>
+          <h3 class="titulo-3">Geoturismo</h3>
+          <p>Fortalecer o turismo no Vale dos Dinossauros e nos geossítios abertos à visitação, com um museu mais acolhedor, um roteiro pelos sítios com pegadas e o trabalho dos artesãos da região.</p>
+          <p class="text-sm"><T texto="[Detalhamento do objetivo — enviado pelos grupos]" /></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <DivisorEstrato de="var(--color-osso)" para="var(--color-folhelho)" veio="var(--color-oxido)" variante={2} />
+  <section class="faixa faixa-folhelho" aria-labelledby="titulo-educacao">
+    <div class="container-site grid gap-8 md:grid-cols-[1fr_1.2fr] items-start">
+      <h2 id="titulo-educacao" class="titulo-2 revelar">Por que educação?</h2>
+      <div class="prosa revelar">
+        <p>
+          Um fóssil só faz sentido no lugar onde foi encontrado. Quando alguém arranca uma pegada da rocha, perde-se o registro e a história que ela conta.
+          Conhecer esse patrimônio é o primeiro passo para cuidar dele.
+        </p>
+        <p>
+          Por isso o projeto leva oficinas, palestras e materiais a escolas e comunidades dos municípios da Bacia, e trabalha com o museu e com quem recebe os visitantes no Vale.
+        </p>
+        <p class="ph ph-bloco">[Texto sobre a importância da educação na preservação do patrimônio fossilífero — enviado pela UFPB]</p>
+      </div>
+    </div>
+  </section>
+  <DivisorEstrato de="var(--color-folhelho)" para="var(--color-osso)" veio="var(--color-ocre)" />
+
+  <section class="faixa faixa-osso pt-10" aria-labelledby="titulo-organizacao">
+    <div class="container-site grid gap-10 lg:grid-cols-[1fr_1.5fr]">
+      <div>
+        <h2 id="titulo-organizacao" class="titulo-2">Como o projeto se organiza</h2>
+        <p class="texto-intro mt-4">Seis frentes de trabalho. Cada uma tem um grupo responsável.</p>
+        <h3 class="titulo-3 mt-10">Grupos</h3>
+        <ul class="mt-4 space-y-4">
+          {grupos.map((g) => (
+            <li>
+              <p class="font-bold">{g.instituicao}</p>
+              <p class="text-sm text-[var(--color-texto-suave)]">{g.nome}. {g.vinculo}.</p>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-6 text-sm">Financiamento: SECTIES-PB.</p>
+      </div>
+      <ColunaFrentes frentes={frentes} mostrarResumo={false} />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .citacao {
+    padding: 1.5rem;
+    background: var(--color-arenito);
+    border-radius: var(--radius-seixo);
+    border: 2px solid var(--color-folhelho);
+    align-self: start;
+  }
+  .objetivo {
+    display: flex; flex-direction: column; gap: 0.75rem;
+    padding: 1.5rem;
+    background: var(--color-superficie);
+    border: 2px solid var(--color-folhelho);
+    border-radius: var(--radius-seixo);
+    box-shadow: 5px 6px 0 var(--color-caatinga);
+  }
+  .objetivo-b { border-radius: var(--radius-seixo-b); box-shadow: 5px 6px 0 var(--color-oxido); }
+  .objetivo-icone { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--color-arenito); }
+</style>

@@ -1,0 +1,73 @@
+---
+import Icone from './Icone.astro';
+import T from './T.astro';
+
+interface Props {
+  nome: string;
+  funcao: string;
+  grupo: string; // nome curto da instituição
+  foto?: string;
+  lattes?: string;
+  orcid?: string;
+  semente?: number;
+}
+const { nome, funcao, grupo, foto, lattes, orcid, semente = 0 } = Astro.props;
+const fundos = ['#e3c9a0', '#d0a66c', '#a7b47c', '#ecd3a6'];
+const fundo = fundos[semente % fundos.length];
+---
+<article class="membro">
+  <div class="membro-foto" style={`background:${fundo}`}>
+    {foto ? (
+      <img src={foto} alt={`Foto de ${nome}`} loading="lazy" decoding="async" />
+    ) : (
+      <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+        <circle cx="60" cy="46" r="22" fill="#2a1e17" opacity=".22" />
+        <path d="M18 120c3-26 20-40 42-40s39 14 42 40z" fill="#2a1e17" opacity=".22" />
+        <text x="60" y="114" text-anchor="middle" font-size="9" font-weight="700" fill="#2a1e17" opacity=".7">[foto]</text>
+      </svg>
+    )}
+  </div>
+  <div class="membro-corpo">
+    <h3 class="membro-nome"><T texto={nome} /></h3>
+    <p class="membro-funcao"><T texto={funcao} /></p>
+    <p><span class="selo">{grupo}</span></p>
+    <ul class="membro-links" role="list">
+      <li>
+        {lattes ? (
+          <a href={lattes} target="_blank" rel="noopener"><Icone nome="documento" class="w-4 h-4" />Lattes<span class="sr-only"> de {nome} (abre em nova aba)</span></a>
+        ) : (
+          <span class="sem-link"><Icone nome="documento" class="w-4 h-4" /><span class="ph">[link do Lattes]</span></span>
+        )}
+      </li>
+      <li>
+        {orcid ? (
+          <a href={orcid} target="_blank" rel="noopener"><Icone nome="externo" class="w-4 h-4" />ORCID<span class="sr-only"> de {nome} (abre em nova aba)</span></a>
+        ) : (
+          <span class="sem-link"><Icone nome="externo" class="w-4 h-4" /><span class="ph">[ORCID]</span></span>
+        )}
+      </li>
+    </ul>
+  </div>
+</article>
+
+<style>
+  .membro {
+    display: flex; flex-direction: column; height: 100%;
+    background: var(--color-superficie);
+    border: 2px solid var(--color-folhelho);
+    border-radius: var(--radius-seixo-b);
+    overflow: hidden;
+    transition: transform 0.3s var(--ease-pisada), box-shadow 0.3s var(--ease-pisada);
+    box-shadow: 0 0 0 var(--color-folhelho);
+  }
+  .membro:hover, .membro:focus-within { transform: translateY(-4px); box-shadow: 4px 6px 0 var(--color-folhelho); }
+  .membro-foto { aspect-ratio: 1; border-bottom: 2px solid var(--color-folhelho); }
+  .membro-foto img, .membro-foto svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .membro-corpo { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.1rem 1.2rem; flex: 1; }
+  .membro-nome { font-size: 1.4rem; line-height: 1.1; }
+  .membro-funcao { font-size: var(--text-sm); color: var(--color-texto-suave); }
+  .membro-links { margin-top: auto; padding-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.875rem; }
+  .membro-links a, .sem-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; font-weight: 700; }
+  .sem-link { font-weight: 400; }
+  @media (prefers-reduced-motion: reduce) { .membro:hover, .membro:focus-within { transform: none; } }
+</style>

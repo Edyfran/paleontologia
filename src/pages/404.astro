@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import Icone from '../components/Icone.astro';
+import { trilha } from '../lib/desenhos';
+const deco = trilha({ de: [40, 210], para: [300, 60], passos: 5, escala: 1, cor: '#9a3b1f', opacidade: 0.6, afastamento: 18 });
+---
+<Base titulo="Página não encontrada">
+  <section class="faixa faixa-osso">
+    <div class="container-site grid gap-8 md:grid-cols-[1fr_1.2fr] items-center">
+      <svg viewBox="0 0 400 260" class="w-full max-w-sm" aria-hidden="true" focusable="false">
+        <g set:html={deco} />
+        <text x="330" y="70" font-size="64" font-weight="800" fill="#9a3b1f" opacity=".6" font-family="Big Shoulders Display Variable, sans-serif">?</text>
+      </svg>
+      <div>
+        <h1 class="titulo-2">Esta trilha acaba aqui</h1>
+        <p class="texto-intro mt-4">A página que você procura não existe ou mudou de endereço. Volte ao início ou veja as ações do projeto.</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="/" class="botao">Ir para o início <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+          <a href="/acoes" class="botao botao-claro">Ver as ações</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
