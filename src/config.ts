@@ -6,6 +6,12 @@
 export const PROTOTIPO = true;
 
 /**
+ * INDEXAR = false pede ao Google e a outros buscadores que NÃO mostrem o site.
+ * Use false enquanto houver conteúdo provisório. Mude para true no lançamento.
+ */
+export const INDEXAR = false;
+
+/**
  * Endereços para incorporar (iframe). Deixe vazio ('') enquanto não existirem.
  * Quando o IF Sertão PB enviar os links, cole aqui entre as aspas.
  */

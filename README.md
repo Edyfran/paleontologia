@@ -207,6 +207,18 @@ Quando não sobrar nenhum, desligue a faixa amarela "Protótipo" no topo: em `sr
 3. Para ver a versão final antes de enviar: `npm run preview`, e abra http://localhost:4321.
 4. Envie **o conteúdo da pasta `dist/`** para a hospedagem. A forma de envio depende de onde o site ficar (servidor da SECTIES ou plano B). A coordenação vai combinar isso com a TI.
 
+### Prévia para mostrar a outras pessoas (Netlify)
+
+Enquanto o site oficial não existe, há uma prévia em **https://paleo-rio-do-peixe.netlify.app**. Ela fica fora do Google: o campo `INDEXAR` de `src/config.ts` está em `false`.
+
+Para atualizar a prévia depois de mudar algo, rode:
+
+```
+npm run publicar-previa
+```
+
+Na primeira vez num computador novo, entre na conta do Netlify com `npx netlify-cli login`. Os dados da prévia ficam em `.netlify/previa.json`, que não vai para o git.
+
 > O endereço do site está em `astro.config.mjs`, no campo `site`. Ele é usado nas prévias do WhatsApp e do Instagram. Troque pelo endereço definitivo quando ele existir.
 
 ---
@@ -327,5 +339,6 @@ src/components/          peças reutilizáveis (cartões, menu, rodapé...)
 | `npm run verificar-fotos` | Conferir se alguma imagem de `public/` tem metadados |
 | `npm run build` | Montar o site para publicar (pasta `dist/`) |
 | `npm run preview` | Ver a versão montada |
+| `npm run publicar-previa` | Atualizar a prévia no Netlify |
 | `npm run og` | Gerar de novo a imagem de prévia |
 | `npm run telas` | Screenshots em 375, 768 e 1440 px (desenvolvimento) |

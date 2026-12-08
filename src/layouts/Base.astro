@@ -4,6 +4,7 @@ import { ClientRouter } from 'astro:transitions';
 import Cabecalho from '../components/Cabecalho.astro';
 import Rodape from '../components/Rodape.astro';
 import { useTraducao, idiomaDaUrl } from '../i18n/ui';
+import { INDEXAR } from '../config';
 
 interface Props {
   titulo?: string;
@@ -51,7 +52,7 @@ const ogLocale = { pt: 'pt_BR', en: 'en_US', es: 'es_ES' }[lang];
     <link rel="canonical" href={canonica} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#2a1e17" />
-    {Astro.url.pathname.startsWith('/guia-de-estilo') && <meta name="robots" content="noindex" />}
+    {(!INDEXAR || Astro.url.pathname.startsWith('/guia-de-estilo')) && <meta name="robots" content="noindex, nofollow" />}
 
     <!-- Prévia ao compartilhar (Open Graph): WhatsApp, Instagram, Facebook -->
     <meta property="og:type" content={tipo} />

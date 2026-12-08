@@ -12,7 +12,8 @@
     "verificar-fotos": "node scripts/verificar-fotos.mjs",
     "og": "node scripts/gerar-og.mjs",
     "telas": "python scripts/capturar-telas.py",
-    "astro": "astro"
+    "astro": "astro",
+    "publicar-previa": "node scripts/publicar-previa.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",
