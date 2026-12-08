@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+fotos-originais/*
+!fotos-originais/LEIA-ME.txt
+telas/
+.DS_Store

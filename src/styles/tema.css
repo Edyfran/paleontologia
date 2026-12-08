@@ -1,0 +1,63 @@
+/* ==========================================================================
+   TEMA DO SITE: cores, fontes, tamanhos e espaçamentos
+   --------------------------------------------------------------------------
+   Este é o ÚNICO lugar para mudar a identidade visual.
+   Se a SECTIES exigir outro padrão, troque os valores da "Paleta base" e,
+   se preciso, os "Papéis". Os componentes só usam os papéis.
+   ========================================================================== */
+
+@theme {
+  /* ---------- Paleta base (inspirada no Vale dos Dinossauros) ---------- */
+  --color-folhelho: #2a1e17;        /* rocha escura: texto e faixas escuras */
+  --color-folhelho-claro: #3f2e24;  /* superfície sobre faixas escuras */
+  --color-osso: #f1ebdf;            /* branco osso: fundo */
+  --color-osso-claro: #faf6ee;      /* cartões e campos de formulário */
+  --color-arenito: #e3c9a0;         /* faixas e superfícies */
+  --color-arenito-escuro: #c9a777;  /* bordas sobre arenito */
+  --color-ocre: #d49a2a;            /* botões e destaques (sempre com texto escuro) */
+  --color-ocre-claro: #f0b84a;      /* foco e destaques sobre fundo escuro */
+  --color-oxido: #9a3b1f;           /* links e detalhes (siltito avermelhado) */
+  --color-caatinga: #56613a;        /* selos das frentes e ícones */
+  --color-caatinga-claro: #a7b47c;  /* ilustrações */
+  --color-ceu: #f4ddb0;             /* céu das ilustrações */
+
+  /* ---------- Papéis: o que cada cor faz ---------- */
+  --color-fundo: var(--color-osso);
+  --color-superficie: var(--color-osso-claro);
+  --color-texto: var(--color-folhelho);
+  --color-texto-suave: #5b4a3e;
+  --color-link: var(--color-oxido);
+  --color-destaque: var(--color-ocre);
+  --color-borda: #d8ccb6;
+
+  /* ---------- Fontes ---------- */
+  --font-display: "Big Shoulders Display Variable", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, sans-serif;
+
+  /* ---------- Escala de texto (razão ~1,25) ---------- */
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-titulo-3: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+  --text-titulo-2: clamp(2.4rem, 1.6rem + 3.4vw, 4.25rem);
+  --text-titulo-1: clamp(3.1rem, 1.8rem + 6.2vw, 7.5rem);
+
+  /* ---------- Espaços e formas ---------- */
+  --spacing-secao: clamp(3.5rem, 2rem + 6vw, 7.5rem);
+  --spacing-margem: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+  --container-site: 76rem;
+  --container-texto: 42rem;
+
+  /* Cantos irregulares, como seixos: use em cartões e fotos */
+  --radius-seixo: 1.4rem 0.6rem 1.6rem 0.8rem;
+  --radius-seixo-b: 0.7rem 1.5rem 0.8rem 1.7rem;
+  --radius-botao: 999px;
+
+  --shadow-pedra: 0 1px 0 #00000014, 0 10px 24px -14px #2a1e1766;
+  --shadow-pedra-alta: 0 2px 0 #00000014, 0 22px 40px -18px #2a1e1788;
+
+  /* ---------- Movimento ---------- */
+  --ease-pisada: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  --ease-suave: cubic-bezier(0.25, 0.8, 0.3, 1);
+}

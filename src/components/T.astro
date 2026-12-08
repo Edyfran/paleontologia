@@ -1,0 +1,11 @@
+---
+/**
+ * Mostra um texto e destaca tudo o que estiver [entre colchetes]
+ * como placeholder (conteúdo que o grupo ainda precisa enviar).
+ */
+import { partesTexto } from '../lib/util';
+interface Props { texto?: string }
+const { texto = '' } = Astro.props;
+const partes = partesTexto(texto);
+---
+{partes.map((p) => (p.ph ? <span class="ph" title="Conteúdo a ser enviado pelo grupo">{p.texto}</span> : p.texto))}

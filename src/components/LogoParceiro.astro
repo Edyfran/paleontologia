@@ -1,0 +1,46 @@
+---
+/**
+ * Logo de instituição. Enquanto não houver arquivo (campo "logo" vazio em
+ * src/data/parceiros.json), mostra um selo provisório com o nome.
+ */
+import { temPlaceholder } from '../lib/util';
+interface Props {
+  nome: string;
+  descricao?: string;
+  logo?: string;
+  url?: string;
+  claro?: boolean;
+}
+const { nome, descricao, logo, url, claro = false } = Astro.props;
+const Tag = url ? 'a' : 'div';
+const ph = temPlaceholder(nome);
+---
+<Tag href={url || undefined} class:list={['logo', { 'logo-claro': claro, 'logo-ph': !logo }]} title={descricao}>
+  {logo ? (
+    <img src={logo} alt={`Logo: ${descricao ?? nome}`} loading="lazy" decoding="async" />
+  ) : (
+    <>
+      <span class:list={['logo-nome', { ph }]}>{nome}</span>
+      <span class="logo-aviso">logo provisório</span>
+    </>
+  )}
+</Tag>
+
+<style>
+  .logo {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 5.5rem; padding: 0.9rem 1rem;
+    text-align: center; text-decoration: none;
+    color: var(--color-folhelho);
+  }
+  .logo img { max-height: 3.5rem; width: auto; object-fit: contain; }
+  .logo-ph {
+    background: var(--color-osso-claro);
+    border: 2px dashed var(--color-arenito-escuro);
+    border-radius: var(--radius-seixo-b);
+  }
+  .logo-claro.logo-ph { background: #ffffff0d; border-color: #ffffff40; color: var(--color-osso); }
+  .logo-nome { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; line-height: 1.05; }
+  .logo-nome.ph { font-family: var(--font-sans); font-size: 0.85rem; font-weight: 700; line-height: 1.3; }
+  .logo-aviso { font-size: 0.72rem; opacity: 0.75; margin-top: 0.25rem; }
+</style>

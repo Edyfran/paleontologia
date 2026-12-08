@@ -1,0 +1,8 @@
+[
+  { "nome": "SECTIES-PB", "descricao": "Secretaria de Estado da Ciência, Tecnologia, Inovação e Ensino Superior", "papel": "Financiador", "logo": "", "url": "" },
+  { "nome": "[Fundação de amparo à pesquisa]", "descricao": "[Nome completo a confirmar]", "papel": "Fomento", "logo": "", "url": "" },
+  { "nome": "UFPB", "descricao": "Universidade Federal da Paraíba", "papel": "Execução", "logo": "", "url": "" },
+  { "nome": "IF Sertão PB", "descricao": "Instituto Federal do Sertão Paraibano", "papel": "Execução", "logo": "", "url": "" },
+  { "nome": "UFCG", "descricao": "Universidade Federal de Campina Grande", "papel": "Execução", "logo": "", "url": "" },
+  { "nome": "[Parceiro]", "descricao": "[Nome do parceiro a confirmar]", "papel": "Parceiro", "logo": "", "url": "" }
+]

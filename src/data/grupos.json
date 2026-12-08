@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ufpb",
+    "instituicao": "UFPB",
+    "nome": "Subprojeto Ações de Educação Patrimonial e Ambiental",
+    "vinculo": "Departamento de Biociências, CCA, Campus Areia",
+    "email": "[e-mail do grupo UFPB]",
+    "instagram": "paleoevo.ufpb"
+  },
+  {
+    "id": "ifsertao",
+    "instituicao": "IF Sertão PB",
+    "nome": "Vale dos Dinossauros de Sousa",
+    "vinculo": "Instituto Federal do Sertão Paraibano",
+    "email": "[e-mail do grupo IF Sertão PB]",
+    "instagram": ""
+  },
+  {
+    "id": "ufcg",
+    "instituicao": "UFCG",
+    "nome": "LAPEZC – Laboratório de Pesquisa em Ensino, Zoologia e Conservação",
+    "vinculo": "UACB, Universidade Federal de Campina Grande",
+    "email": "[e-mail do LAPEZC]",
+    "instagram": "lapezc.ufcg"
+  }
+]

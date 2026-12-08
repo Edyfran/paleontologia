@@ -1,0 +1,40 @@
+---
+/**
+ * Borda irregular entre duas faixas, como o contato entre duas camadas de rocha.
+ * "de" = cor da faixa de cima; "para" = cor da faixa de baixo.
+ */
+interface Props {
+  de: string;
+  para: string;
+  veio?: string; // cor da camada fina entre as duas
+  variante?: 1 | 2 | 3;
+  class?: string;
+}
+const { de, para, veio = 'var(--color-ocre)', variante = 1, class: classe = '' } = Astro.props;
+
+const formas = {
+  1: {
+    veio: 'M0 34 C120 22 210 40 330 30 S560 12 700 26 S930 44 1060 28 S1300 14 1440 26 V80 H0Z',
+    base: 'M0 44 C140 34 240 50 360 42 S590 24 720 36 S950 54 1080 40 S1310 26 1440 36 V80 H0Z',
+  },
+  2: {
+    veio: 'M0 22 C180 36 300 18 470 26 S760 44 900 30 S1180 12 1440 30 V80 H0Z',
+    base: 'M0 34 C190 48 320 30 480 38 S770 54 910 42 S1190 26 1440 42 V80 H0Z',
+  },
+  3: {
+    veio: 'M0 30 L160 24 L300 34 L470 20 L640 30 L800 18 L980 32 L1150 22 L1300 30 L1440 20 V80 H0Z',
+    base: 'M0 40 L150 34 L310 44 L480 32 L650 42 L810 30 L990 44 L1160 34 L1310 42 L1440 32 V80 H0Z',
+  },
+}[variante];
+---
+<div class={`divisor ${classe}`} style={`background:${de}`} aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" focusable="false">
+    <path d={formas.veio} fill={veio} />
+    <path d={formas.base} fill={para} />
+  </svg>
+</div>
+
+<style>
+  .divisor { line-height: 0; margin-top: -1px; margin-bottom: -1px; }
+  .divisor svg { display: block; width: 100%; height: clamp(28px, 4.5vw, 64px); }
+</style>

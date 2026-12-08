@@ -1,0 +1,98 @@
+---
+/**
+ * As seis frentes como uma coluna de camadas de rocha: cada frente é um estrato.
+ * Quanto mais funda a camada, mais escura a cor.
+ */
+import Icone from './Icone.astro';
+import T from './T.astro';
+import type { Frente } from '../lib/util';
+
+interface Props { frentes: Frente[]; nivelTitulo?: 'h2' | 'h3'; mostrarResumo?: boolean }
+const { frentes, nivelTitulo = 'h3', mostrarResumo = true } = Astro.props;
+const Titulo = nivelTitulo;
+
+const camadas = [
+  { fundo: '#ecd3a6', texto: 'escuro' },
+  { fundo: '#e0bd88', texto: 'escuro' },
+  { fundo: '#d0a66c', texto: 'escuro' },
+  { fundo: '#9a3b1f', texto: 'claro' },
+  { fundo: '#74391f', texto: 'claro' },
+  { fundo: '#4f3020', texto: 'claro' },
+];
+---
+<ol class="coluna">
+  {frentes.map((f, i) => {
+    const c = camadas[i % camadas.length];
+    const breve = f.data.fase !== '1';
+    return (
+      <li class:list={['camada', `camada-${c.texto}`, { 'camada-breve': breve }]} style={`--fundo:${c.fundo};--i:${i}`}>
+        <span class="camada-icone"><Icone nome={f.data.icone} class="w-7 h-7" /></span>
+        <div class="camada-texto">
+          <Titulo class="camada-titulo">
+            <a href={`/frentes/${f.id}`} class="camada-link">{f.data.titulo}</a>
+          </Titulo>
+          {mostrarResumo && <p class="camada-resumo">{f.data.resumo}</p>}
+        </div>
+        <div class="camada-info">
+          {breve && <span class="selo selo-breve">Em breve, fase {f.data.fase}</span>}
+          <span class="camada-grupo"><T texto={f.data.grupo_responsavel} /></span>
+        </div>
+        <span class="camada-seta" aria-hidden="true"><Icone nome="pegada" class="w-6 h-6" /></span>
+      </li>
+    );
+  })}
+</ol>
+
+<style>
+  .coluna { border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); overflow: hidden; box-shadow: 5px 6px 0 var(--color-folhelho); }
+  .camada {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'icone texto seta' 'icone info seta';
+    gap: 0.4rem 1rem;
+    align-items: center;
+    padding: 1.3rem clamp(1rem, 3vw, 2rem);
+    background: var(--fundo);
+    transition: padding 0.4s var(--ease-pisada), filter 0.3s;
+  }
+  .camada + .camada { border-top: 2px solid #2a1e1740; }
+  .camada:nth-child(3n + 2) { padding-block: 1.6rem; }
+  .camada-escuro { color: var(--color-folhelho); --color-texto-suave: #4a382c; }
+  .camada-claro { color: var(--color-osso); --color-texto-suave: #eadcc6; }
+  .camada-claro :focus-visible { outline-color: var(--color-ocre-claro); }
+  .camada-breve { background-image: repeating-linear-gradient(-45deg, #ffffff14 0 8px, transparent 8px 16px); }
+
+  .camada-icone {
+    grid-area: icone;
+    display: grid; place-items: center;
+    width: 3.25rem; height: 3.25rem;
+    border-radius: var(--radius-seixo-b);
+    border: 2px solid currentColor;
+    background: #ffffff26;
+  }
+  .camada-texto { grid-area: texto; }
+  .camada-titulo { font-size: clamp(1.45rem, 1.1rem + 1.2vw, 2.1rem); line-height: 1; }
+  .camada-link { color: inherit; text-decoration: none; }
+  .camada-link::after { content: ''; position: absolute; inset: 0; }
+  .camada-link:focus-visible { outline: none; }
+  .camada:has(.camada-link:focus-visible) { outline: 3px solid var(--color-ocre-claro); outline-offset: -6px; }
+  .camada-resumo { margin-top: 0.4rem; max-width: 46rem; color: var(--color-texto-suave); font-size: var(--text-sm); line-height: 1.5; }
+  .camada-info { grid-area: info; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; font-size: 0.85rem; }
+  .camada-grupo { color: var(--color-texto-suave); }
+  .camada-claro .camada-grupo :global(.ph) { color: var(--color-osso); outline-color: #f0b84aaa; }
+  .camada-seta { grid-area: seta; opacity: 0.35; rotate: 90deg; transition: transform 0.4s var(--ease-pisada), opacity 0.3s; }
+
+  .camada:hover { padding-inline-start: clamp(1.5rem, 4vw, 3rem); filter: saturate(1.15); }
+  .camada:hover .camada-seta { opacity: 1; transform: translateY(-0.5rem); }
+  .camada:hover .camada-link { text-decoration: underline; text-decoration-thickness: 0.08em; }
+
+  @media (max-width: 40rem) {
+    .camada { grid-template-columns: auto 1fr; grid-template-areas: 'icone texto' 'info info'; }
+    .camada-seta { display: none; }
+    .camada-icone { width: 2.75rem; height: 2.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .camada:hover { padding-inline-start: clamp(1rem, 3vw, 2rem); }
+  }
+</style>

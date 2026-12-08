@@ -1,0 +1,80 @@
+---
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Cabecalho from '../components/Cabecalho.astro';
+import Rodape from '../components/Rodape.astro';
+import { useTraducao, idiomaDaUrl } from '../i18n/ui';
+
+interface Props {
+  titulo?: string;
+  descricao?: string;
+  /** Caminho de uma imagem em /public para a prévia no WhatsApp/Instagram */
+  imagem?: string;
+  imagemAlt?: string;
+  tipo?: 'website' | 'article';
+  publicadoEm?: Date;
+  /** Cor da última faixa da página, para a borda do rodapé combinar */
+  fundoFinal?: string;
+}
+
+const lang = idiomaDaUrl(Astro.url);
+const t = useTraducao(lang);
+const {
+  titulo,
+  descricao = t('site.descricao'),
+  imagem = '/og/padrao.png',
+  imagemAlt = 'Pegadas fósseis estilizadas sobre camadas de rocha, com o nome do projeto',
+  tipo = 'website',
+  publicadoEm,
+  fundoFinal,
+} = Astro.props;
+
+const nomeSite = t('site.nome');
+const tituloCompleto = titulo ? `${titulo} | ${nomeSite}` : `${nomeSite}: ${t('site.subnome')}`;
+const canonica = new URL(Astro.url.pathname, Astro.site);
+
+// Fotos .webp de ações têm uma versão .jpg em /fotos/og/ (gerada por "npm run fotos"),
+// porque o WhatsApp nem sempre mostra prévias em WebP.
+const imagemOg = imagem.startsWith('/fotos/') && imagem.endsWith('.webp')
+  ? imagem.replace(/^\/fotos\//, '/fotos/og/').replace(/\.webp$/, '.jpg')
+  : imagem;
+const urlImagem = new URL(imagemOg, Astro.site);
+const ogLocale = { pt: 'pt_BR', en: 'en_US', es: 'es_ES' }[lang];
+---
+<!doctype html>
+<html lang={lang === 'pt' ? 'pt-BR' : lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <link rel="canonical" href={canonica} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#2a1e17" />
+    {Astro.url.pathname.startsWith('/guia-de-estilo') && <meta name="robots" content="noindex" />}
+
+    <!-- Prévia ao compartilhar (Open Graph): WhatsApp, Instagram, Facebook -->
+    <meta property="og:type" content={tipo} />
+    <meta property="og:site_name" content={nomeSite} />
+    <meta property="og:title" content={titulo ?? tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonica} />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:image" content={urlImagem} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imagemAlt} />
+    {publicadoEm && <meta property="article:published_time" content={publicadoEm.toISOString()} />}
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <ClientRouter />
+  </head>
+  <body class="flex flex-col">
+    <a href="#conteudo" class="pular-conteudo">{t('a11y.pular')}</a>
+    <Cabecalho />
+    <main id="conteudo" tabindex="-1" class="flex-1 outline-none">
+      <slot />
+    </main>
+    <Rodape de={fundoFinal} />
+  </body>
+</html>

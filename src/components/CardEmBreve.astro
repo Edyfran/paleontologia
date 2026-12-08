@@ -1,0 +1,25 @@
+---
+import Icone from './Icone.astro';
+interface Props { titulo: string; texto: string; fase: string; icone: string }
+const { titulo, texto, fase, icone } = Astro.props;
+---
+<article class="breve">
+  <span class="breve-icone"><Icone nome={icone} class="w-6 h-6" /></span>
+  <h3 class="breve-titulo">{titulo}</h3>
+  <p class="breve-texto">{texto}</p>
+  <p class="mt-auto"><span class="selo selo-breve">Em breve, fase {fase}</span></p>
+</article>
+
+<style>
+  .breve {
+    display: flex; flex-direction: column; gap: 0.6rem;
+    height: 100%;
+    padding: 1.2rem;
+    border: 2px dashed var(--color-arenito-escuro);
+    border-radius: var(--radius-seixo-b);
+    background: var(--color-superficie);
+  }
+  .breve-icone { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-arenito); color: var(--color-folhelho); }
+  .breve-titulo { font-size: 1.5rem; line-height: 1; }
+  .breve-texto { font-size: var(--text-sm); color: var(--color-texto-suave); line-height: 1.5; }
+</style>

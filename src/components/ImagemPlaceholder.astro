@@ -1,0 +1,86 @@
+---
+/**
+ * Ilustração provisória no lugar de uma foto que ainda não chegou.
+ * Todos os desenhos são originais (pegadas, estratos, caatinga).
+ */
+import { pegada, trilha, ondaCamada, arvoreCaatinga, cacto, sorteio } from '../lib/desenhos';
+
+type Tema = 'pegadas' | 'estratos' | 'caatinga' | 'laboratorio' | 'escola' | 'museu';
+interface Props {
+  tema?: Tema;
+  legenda?: string;
+  semente?: number;
+  class?: string;
+  proporcao?: string; // ex.: "4/3"
+  semLegenda?: boolean;
+}
+const { tema = 'pegadas', legenda = 'Foto a ser enviada pelo grupo', semente = 1, class: classe = '', proporcao = '4/3', semLegenda = false } = Astro.props;
+
+const W = 400, H = 300;
+const r = sorteio(semente * 97 + tema.length);
+let fundo = '';
+let svg = '';
+
+if (tema === 'pegadas') {
+  fundo = 'linear-gradient(160deg,#ead2a8,#d6b07a)';
+  for (let i = 0; i < 7; i++) svg += `<path d="${ondaCamada(W, 30 + i * 42 + r() * 10, 6, semente + i, 5)}" stroke="#b98e5a" stroke-width="1.2" fill="none" opacity=".55"/>`;
+  svg += trilha({ de: [40 + r() * 30, 270], para: [330 + r() * 30, 40], passos: 6, escala: 0.75, cor: '#9a3b1f', opacidade: 0.75, afastamento: 18 });
+  svg += pegada({ x: 330, y: 230, escala: 1.1, giro: -30, cor: '#7c5a36', opacidade: 0.35, redonda: true });
+} else if (tema === 'estratos') {
+  fundo = '#e3c9a0';
+  const cores = ['#f0dcb6', '#d9b98a', '#b9643a', '#e6c48d', '#c9a777', '#9a3b1f', '#d8b47c', '#8f6a45'];
+  cores.forEach((c, i) => (svg += `<path d="${ondaCamada(W, 10 + i * 38, 8, semente * 3 + i, 6, H)}" fill="${c}"/>`));
+  svg += pegada({ x: 290, y: 150, escala: 1.4, giro: 18, cor: '#2a1e17', opacidade: 0.22 });
+} else if (tema === 'caatinga') {
+  fundo = 'linear-gradient(180deg,#f4ddb0 0%,#f0c987 70%)';
+  svg += `<circle cx="${300 + r() * 50}" cy="70" r="34" fill="#f8e7c4" opacity=".9"/>`;
+  svg += `<path d="M0 190 L60 170 L120 172 L150 150 L230 148 L260 165 L330 160 L400 175 V300 H0Z" fill="#c9a777" opacity=".7"/>`;
+  svg += `<path d="${ondaCamada(W, 215, 10, semente, 5, H)}" fill="#a7b47c"/>`;
+  for (let i = 0; i < 6; i++) svg += arvoreCaatinga(20 + i * 70 + r() * 30, 230 + r() * 8, 60 + r() * 40, '#56613a', semente * 10 + i);
+  svg += cacto(150 + r() * 120, 245, 80, '#3f4a2a', semente);
+  svg += `<path d="${ondaCamada(W, 255, 6, semente + 5, 4, H)}" fill="#d6b07a"/>`;
+} else if (tema === 'laboratorio') {
+  fundo = '#faf6ee';
+  svg += `<rect x="0" y="210" width="400" height="90" fill="#e3c9a0"/>`;
+  for (let i = 0; i < 4; i++) {
+    const x = 60 + i * 95, y = 225 + (i % 2) * 18;
+    svg += `<ellipse cx="${x}" cy="${y}" rx="38" ry="12" fill="#f1ebdf" stroke="#2a1e17" stroke-width="2"/>`;
+    svg += `<ellipse cx="${x - 6}" cy="${y - 2}" rx="12" ry="4" fill="#9a3b1f" opacity=".7"/>`;
+  }
+  svg += `<g stroke="#2a1e17" stroke-width="6" fill="none" stroke-linecap="round"><circle cx="250" cy="110" r="52" fill="#ffffff66"/><path d="M288 148 L340 200"/></g>`;
+  svg += pegada({ x: 250, y: 110, escala: 1.2, giro: -12, cor: '#9a3b1f', opacidade: 0.8 });
+  svg += `<g stroke="#c9a777" stroke-width="1.5">${Array.from({ length: 8 }, (_, i) => `<path d="M30 ${30 + i * 20} H150"/>`).join('')}</g>`;
+} else if (tema === 'escola') {
+  fundo = '#56613a';
+  svg += `<rect x="18" y="18" width="364" height="210" rx="10" fill="#4a5432" stroke="#c9a777" stroke-width="8"/>`;
+  svg += trilha({ de: [60, 190], para: [330, 60], passos: 5, escala: 0.7, cor: '#f1ebdf', opacidade: 0.85, afastamento: 16 });
+  svg += `<path d="M60 70 q30 -30 60 0 t60 0" stroke="#f0b84a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  svg += `<rect x="0" y="240" width="400" height="60" fill="#3f2e24"/>`;
+  svg += `<rect x="290" y="232" width="50" height="10" rx="3" fill="#f1ebdf"/><rect x="250" y="234" width="30" height="8" rx="3" fill="#f0b84a"/>`;
+} else if (tema === 'museu') {
+  fundo = 'linear-gradient(180deg,#3f2e24,#2a1e17)';
+  svg += `<path d="M150 0 L250 0 L320 220 L80 220Z" fill="#f0b84a" opacity=".14"/>`;
+  svg += `<rect x="110" y="200" width="180" height="70" fill="#5a463a"/><rect x="100" y="192" width="200" height="12" fill="#c9a777"/>`;
+  svg += `<rect x="130" y="110" width="140" height="84" rx="4" fill="#e3c9a0"/>`;
+  svg += pegada({ x: 200, y: 152, escala: 1.1, giro: 8, cor: '#9a3b1f', opacidade: 0.85 });
+  svg += `<rect x="20" y="90" width="60" height="80" fill="none" stroke="#c9a777" stroke-width="3"/><rect x="320" y="90" width="60" height="80" fill="none" stroke="#c9a777" stroke-width="3"/>`;
+  svg += `<path d="M0 270 H400 V300 H0Z" fill="#1f1611"/>`;
+}
+---
+<figure class={`ilustra ${classe}`} style={`aspect-ratio:${proporcao};background:${fundo}`}>
+  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" set:html={svg} />
+  {!semLegenda && <figcaption class="ilustra-legenda">[{legenda}]</figcaption>}
+</figure>
+
+<style>
+  .ilustra { position: relative; overflow: hidden; margin: 0; width: 100%; }
+  .ilustra svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ilustra-legenda {
+    position: absolute; left: 0.6rem; bottom: 0.6rem; max-width: calc(100% - 1.2rem);
+    font-size: 0.72rem; font-weight: 700; line-height: 1.25;
+    padding: 0.25rem 0.55rem;
+    background: #2a1e17d9; color: #f1ebdf;
+    border-radius: 0.4rem;
+    font-style: italic;
+  }
+</style>

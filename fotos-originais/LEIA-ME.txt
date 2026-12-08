@@ -1,0 +1,8 @@
+Coloque aqui as fotos ORIGINAIS (do celular ou da câmera), uma pasta por ação.
+Exemplo:  fotos-originais/2027-03-oficina-escola-sousa/foto1.jpg
+
+Depois rode no terminal:  npm run fotos
+
+As fotos prontas vão para public/fotos/ em WebP (até ~300 KB),
+SEM localização GPS e sem nenhum outro metadado.
+Esta pasta não vai para o site nem para o git.

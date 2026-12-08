@@ -1,0 +1,43 @@
+---
+/** Seletor de idioma (RNF08). Inglês e espanhol ainda levam a uma página "em breve". */
+import Icone from './Icone.astro';
+import { idiomas, idiomaDaUrl, type Idioma } from '../i18n/ui';
+const atual = idiomaDaUrl(Astro.url);
+---
+<div class="seletor" role="group" aria-label="Idioma / Language / Idioma">
+  <Icone nome="idioma" class="w-4 h-4 opacity-70" />
+  {(Object.keys(idiomas) as Idioma[]).map((cod) => (
+    <a
+      href={idiomas[cod].inicio}
+      lang={cod === 'pt' ? 'pt-BR' : cod}
+      hreflang={cod === 'pt' ? 'pt-BR' : cod}
+      aria-current={cod === atual ? 'true' : undefined}
+      title={idiomas[cod].nome}
+    >
+      <span aria-hidden="true">{idiomas[cod].rotulo}</span>
+      <span class="sr-only">{idiomas[cod].nome}</span>
+    </a>
+  ))}
+</div>
+
+<style>
+  .seletor {
+    display: inline-flex; align-items: center; gap: 0.15rem;
+    padding: 0.2rem 0.25rem 0.2rem 0.6rem;
+    border: 1.5px solid var(--color-borda);
+    border-radius: var(--radius-botao);
+    color: var(--color-texto);
+  }
+  .seletor a {
+    display: grid; place-items: center;
+    min-width: 2.2rem; min-height: 2.2rem;
+    border-radius: var(--radius-botao);
+    font-size: 0.8rem; font-weight: 750; letter-spacing: 0.03em;
+    color: inherit; text-decoration: none;
+    transition: background-color 0.2s;
+  }
+  .seletor a:hover { background: color-mix(in srgb, var(--color-arenito) 60%, transparent); }
+  .seletor a[aria-current='true'] { background: var(--color-folhelho); color: var(--color-osso); }
+  :global(.menu-movel) .seletor { border-color: #ffffff33; color: var(--color-osso); }
+  :global(.menu-movel) .seletor a[aria-current='true'] { background: var(--color-ocre); color: var(--color-folhelho); }
+</style>

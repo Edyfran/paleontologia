@@ -1,0 +1,160 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import CardAcao from '../components/CardAcao.astro';
+import ColunaFrentes from '../components/ColunaFrentes.astro';
+import CardEmBreve from '../components/CardEmBreve.astro';
+import DivisorEstrato from '../components/DivisorEstrato.astro';
+import LogoParceiro from '../components/LogoParceiro.astro';
+import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
+import emBreve from '../data/em-breve.json';
+import grupos from '../data/grupos.json';
+import { acoesOrdenadas, frentesOrdenadas } from '../lib/util';
+import { trilha } from '../lib/desenhos';
+
+const acoes = await acoesOrdenadas();
+const frentes = await frentesOrdenadas();
+const nomeFrente = Object.fromEntries(frentes.map((f) => [f.id, f.data.titulo_curto]));
+
+const principal = acoes.find((a) => a.data.destaque) ?? acoes[0];
+const outras = acoes.filter((a) => a !== principal).slice(0, 3);
+
+// Trilha decorativa da faixa "Visite o Vale"
+const trilhaVale = trilha({
+  de: [40, 380], para: [560, 30], passos: 8, escala: 1.25, cor: '#f0b84a', opacidade: 0.9, afastamento: 22,
+  classe: 'pegada-pisa',
+});
+---
+<Base fundoFinal="var(--color-osso)">
+  <Hero />
+  <DivisorEstrato de="#dcb886" para="var(--color-osso)" veio="#c9a777" variante={3} />
+
+  <!-- Últimas ações -->
+  <section class="faixa faixa-osso pt-12" aria-labelledby="titulo-acoes">
+    <div class="container-site">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="titulo-acoes" class="titulo-2">Últimas ações</h2>
+          <p class="texto-intro mt-3">Campo, laboratório, escolas e museu: o que as equipes andam fazendo.</p>
+        </div>
+        <a href="/acoes" class="botao botao-claro">Ver todas as ações</a>
+      </div>
+
+      <div class="mt-10 grid gap-6 lg:grid-cols-12 items-start">
+        <div class="lg:col-span-7">
+          <CardAcao acao={principal} frente={nomeFrente[principal.data.frente.id]} variante="grande" semente={2} />
+        </div>
+        <ul class="lg:col-span-5 grid gap-5" role="list">
+          {outras.map((a, i) => (
+            <li><CardAcao acao={a} frente={nomeFrente[a.data.frente.id]} variante="compacto" semente={i + 5} /></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <DivisorEstrato de="var(--color-osso)" para="var(--color-arenito)" variante={1} />
+
+  <!-- Frentes -->
+  <section class="faixa faixa-arenito" aria-labelledby="titulo-frentes">
+    <div class="container-site">
+      <div class="grid gap-6 lg:grid-cols-[1fr_1.6fr] lg:gap-12">
+        <div class="lg:sticky lg:top-28 self-start">
+          <h2 id="titulo-frentes" class="titulo-2">Seis frentes, um patrimônio</h2>
+          <p class="texto-intro mt-4">
+            O projeto se organiza em seis frentes de trabalho, da pesquisa no campo ao museu e às escolas.
+            Cada frente tem um grupo responsável e reúne as suas ações.
+          </p>
+          <a href="/frentes" class="botao mt-6">Conheça as frentes <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+        </div>
+        <ColunaFrentes frentes={frentes} />
+      </div>
+    </div>
+  </section>
+
+  <DivisorEstrato de="var(--color-arenito)" para="var(--color-folhelho)" veio="var(--color-oxido)" variante={2} />
+
+  <!-- Visite o Vale -->
+  <section class="faixa faixa-folhelho overflow-hidden" aria-labelledby="titulo-vale">
+    <div class="container-site grid gap-10 md:grid-cols-2 items-center">
+      <div class="revelar">
+        <h2 id="titulo-vale" class="titulo-2">Visite o Vale dos Dinossauros</h2>
+        <p class="texto-intro mt-4">
+          Veja como chegar ao Monumento Natural Vale dos Dinossauros, em Sousa, e o que encontrar no museu do Centro de Visitantes.
+          O tour virtual também vai estar aqui.
+        </p>
+        <a href="/visite-o-vale" class="botao mt-6">Planeje a sua visita <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+      </div>
+      <svg viewBox="0 0 600 420" class="w-full max-w-xl justify-self-end" aria-hidden="true" focusable="false" set:html={trilhaVale} />
+    </div>
+  </section>
+
+  <DivisorEstrato de="var(--color-folhelho)" para="var(--color-osso)" veio="var(--color-ocre)" variante={1} />
+
+  <!-- Em breve -->
+  <section class="faixa faixa-osso pt-12" aria-labelledby="titulo-breve">
+    <div class="container-site">
+      <h2 id="titulo-breve" class="titulo-2">O que vem por aí</h2>
+      <p class="texto-intro mt-3">O site cresce em fases. Estas seções chegam em 2027.</p>
+    </div>
+    <div class="trilho mt-8" tabindex="0" role="region" aria-label="Seções que chegam nas próximas fases (role para o lado)">
+      <ul class="trilho-lista" role="list">
+        {emBreve.map((item) => (
+          <li><CardEmBreve {...item} /></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Quem faz -->
+  <section class="faixa faixa-osso pt-4" aria-labelledby="titulo-quem">
+    <div class="container-site">
+      <h2 id="titulo-quem" class="titulo-2">Quem faz o projeto</h2>
+      <p class="texto-intro mt-3">Três equipes, um projeto financiado pela SECTIES-PB.</p>
+      <ul class="mt-8 grid gap-5 md:grid-cols-3" role="list">
+        {grupos.map((g) => (
+          <li class="grupo">
+            <LogoParceiro nome={g.instituicao} descricao={g.nome} />
+            <div class="p-5">
+              <h3 class="text-2xl">{g.nome}</h3>
+              <p class="mt-2 text-sm text-[var(--color-texto-suave)]">{g.vinculo}</p>
+              {g.instagram && (
+                <a href={`https://www.instagram.com/${g.instagram}/`} class="mt-3 inline-flex items-center gap-1.5 font-bold" target="_blank" rel="noopener">
+                  <Icone nome="arroba" class="w-4 h-4" />{g.instagram}<span class="sr-only"> (Instagram, abre em nova aba)</span>
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-8 text-sm text-[var(--color-texto-suave)]">
+        Financiamento: SECTIES-PB. Fomento: <T texto="[Fundação estadual de amparo à pesquisa]" />.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .trilho {
+    --recuo: max(var(--spacing-margem), calc((100vw - var(--container-site)) / 2 + var(--spacing-margem)));
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--recuo); padding-bottom: 1rem; scrollbar-color: var(--color-arenito-escuro) transparent; }
+  .trilho:focus-visible { outline-offset: -3px; }
+  .trilho-lista {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(15rem, 17rem);
+    gap: 1rem;
+    padding-inline: var(--recuo);
+    width: max-content;
+  }
+  .trilho-lista > li { scroll-snap-align: start; }
+
+  .grupo {
+    border: 2px solid var(--color-folhelho);
+    border-radius: var(--radius-seixo);
+    background: var(--color-superficie);
+    overflow: hidden;
+  }
+  .grupo :global(.logo) { border-width: 0 0 2px; border-radius: 0; min-height: 7rem; background: var(--color-arenito); }
+</style>

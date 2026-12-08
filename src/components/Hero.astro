@@ -1,0 +1,139 @@
+---
+/**
+ * Hero da página inicial: um corte do sertão em camadas (serra, caatinga,
+ * estratos de rocha e o leito com pegadas). Ao rolar, as camadas se movem em
+ * velocidades diferentes e novas pegadas "pisam" na rocha.
+ * Tudo em CSS (scroll-driven animations). Sem suporte ou com movimento
+ * reduzido, a cena fica parada e completa.
+ */
+import Icone from './Icone.astro';
+import { trilha, ondaCamada, arvoreCaatinga, cacto, sorteio } from '../lib/desenhos';
+
+const W = 1440;
+const H = 560;
+const r = sorteio(42);
+
+// Serra ao fundo: chapadas de topo plano
+const serraLonge = 'M0 150 L90 128 L210 126 L260 104 L420 100 L470 122 L640 126 L700 96 L900 92 L950 118 L1110 120 L1170 98 L1330 96 L1440 116 V560 H0Z';
+const serraPerto = 'M0 182 L140 160 L300 158 L350 140 L520 138 L580 166 L760 170 L820 146 L1000 142 L1060 168 L1240 172 L1300 150 L1440 152 V560 H0Z';
+
+// Caatinga: árvores e cactos sobre uma faixa de morros
+let vegetacao = '';
+for (let i = 0; i < 22; i++) {
+  const x = i * 68 + r() * 40;
+  const base = 238 + r() * 14;
+  vegetacao += i % 5 === 2 ? cacto(x, base, 50 + r() * 40, '#3f4a2a', i) : arvoreCaatinga(x, base, 46 + r() * 46, i % 3 ? '#56613a' : '#4a5432', i + 7);
+}
+
+// Estratos: camadas onduladas de arenito e siltito
+const coresEstrato = ['#e6c48d', '#b9643a', '#dcb886', '#9a3b1f', '#e3c9a0', '#c9a777'];
+const estratos = coresEstrato.map((c, i) => `<path d="${ondaCamada(W, 262 + i * 26, 7, 11 + i, 9, H)}" fill="${c}"/>`).join('');
+
+// Leito de rocha com a trilha: as 3 primeiras pegadas aparecem ao carregar,
+// as outras "pisam" conforme a rolagem.
+const passos = 9;
+const pegadasLeito = trilha({
+  de: [540, 515],
+  para: [1010, 384],
+  passos,
+  escala: (i) => 2.1 - i * 0.15,
+  cor: '#7a3a1e',
+  opacidade: 0.85,
+  afastamento: 22,
+  classe: (i) => (i < 3 ? 'passo passo-inicial' : 'passo passo-rolagem'),
+});
+const linhasLeito = Array.from({ length: 6 }, (_, i) => `<path d="${ondaCamada(W, 410 + i * 26, 5, 70 + i, 7)}" stroke="#b8925e" stroke-width="1.4" fill="none" opacity=".6"/>`).join('');
+const leito = `<path d="${ondaCamada(W, 392, 6, 5, 8, H)}" fill="#dcb886"/>${linhasLeito}`;
+---
+<section class="hero" aria-labelledby="hero-titulo">
+  <div class="hero-sol" aria-hidden="true"></div>
+  <div class="container-site hero-texto">
+    <h1 id="hero-titulo" class="titulo-1 hero-titulo">Pegadas na pedra, história no sertão</h1>
+    <p class="hero-sub">
+      Pesquisa e preservação do patrimônio geopaleontológico e arqueológico da Bacia do Rio do Peixe, na Paraíba.
+      Um projeto da UFPB, do IF Sertão PB e da UFCG, financiado pela SECTIES-PB.
+    </p>
+    <div class="hero-acoes">
+      <a href="/frentes" class="botao">Conheça as frentes <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+      <a href="/visite-o-vale" class="botao botao-claro">Visite o Vale dos Dinossauros</a>
+    </div>
+  </div>
+
+  <div class="hero-cena" aria-hidden="true">
+    <svg class="camada camada-serra" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" focusable="false">
+      <path d={serraLonge} fill="#e2c493" />
+      <path d={serraPerto} fill="#d4b383" />
+    </svg>
+    <svg class="camada camada-caatinga" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" focusable="false">
+      <path d={ondaCamada(W, 214, 14, 3, 7, H)} fill="#a7b47c" />
+      <g set:html={vegetacao} />
+    </svg>
+    <svg class="camada camada-estratos" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" focusable="false" set:html={estratos} />
+    <svg class="camada camada-leito" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" focusable="false" set:html={leito + pegadasLeito} />
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #f6e5c3 0%, #f2d39c 55%, #eec27f 100%);
+    display: flex;
+    flex-direction: column;
+    min-height: min(calc(100svh - 6.5rem), 58rem);
+  }
+  .hero-sol {
+    position: absolute;
+    right: 12%;
+    top: 14%;
+    width: clamp(7rem, 16vw, 15rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fbefd4 0 55%, #fbefd400 70%);
+  }
+  .hero-texto { position: relative; z-index: 2; padding-top: clamp(2.5rem, 7vh, 5.5rem); }
+  .hero-titulo { max-width: 11ch; color: var(--color-folhelho); }
+  .hero-sub { margin-top: 1.25rem; max-width: 36rem; font-size: var(--text-lg); line-height: 1.5; color: #3f2e24; }
+  .hero-acoes { margin-top: 1.75rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+  .hero-cena {
+    position: relative;
+    flex: 1;
+    min-height: clamp(15rem, 42vh, 30rem);
+    margin-top: -1.5rem;
+  }
+  .camada { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  @media (min-width: 64rem) {
+    .hero-cena { margin-top: -3rem; min-height: 30rem; }
+    .hero-titulo { max-width: 12ch; }
+  }
+
+  /* ---------- Movimento ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-titulo { animation: titulo-sobe 0.9s var(--ease-suave) both; }
+    .hero-sub { animation: titulo-sobe 0.9s 0.12s var(--ease-suave) both; }
+    .hero-acoes { animation: titulo-sobe 0.9s 0.22s var(--ease-suave) both; }
+    .hero-cena :global(.passo-inicial) { animation: pisar 0.55s var(--ease-pisada) both; animation-delay: calc(var(--i) * 260ms + 450ms); }
+
+    @supports (animation-timeline: scroll()) {
+      .camada, .hero-sol {
+        animation: parallax linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100vh;
+      }
+      .hero-sol { --desloc: 9rem; }
+      .camada-serra { --desloc: 6rem; }
+      .camada-caatinga { --desloc: 3.5rem; }
+      .camada-estratos { --desloc: 1.5rem; }
+      .camada-leito { --desloc: 0rem; }
+      .hero-cena :global(.passo-rolagem) {
+        animation: pisar linear both;
+        animation-timeline: scroll(root);
+        animation-range: calc((var(--i) - 3) * 7vh + 2vh) calc((var(--i) - 3) * 7vh + 9vh);
+      }
+    }
+  }
+  @keyframes parallax { to { translate: 0 var(--desloc); } }
+  @keyframes titulo-sobe { from { opacity: 0; translate: 0 1.5rem; } to { opacity: 1; translate: 0 0; } }
+</style>

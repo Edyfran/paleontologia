@@ -1,0 +1,222 @@
+@import "tailwindcss";
+@import "@fontsource-variable/big-shoulders-display";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "./tema.css";
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+@layer base {
+  html {
+    background: var(--color-fundo);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5.5rem;
+  }
+  body {
+    font-size: var(--text-base);
+    line-height: 1.6;
+    min-height: 100dvh;
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  h3, h4 { line-height: 1.05; font-weight: 750; }
+  p { text-wrap: pretty; }
+  a { color: var(--color-link); text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; }
+  a:hover { text-decoration-thickness: 0.14em; }
+  img, svg { max-width: 100%; }
+  ::selection { background: var(--color-ocre); color: var(--color-folhelho); }
+
+  :focus-visible {
+    outline: 3px solid var(--color-oxido);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+/* ==========================================================================
+   Utilitários do projeto
+   ========================================================================== */
+@layer components {
+  .container-site {
+    width: 100%;
+    max-width: var(--container-site);
+    margin-inline: auto;
+    padding-inline: var(--spacing-margem);
+  }
+
+  .pular-conteudo {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    background: var(--color-folhelho);
+    color: var(--color-osso);
+    padding: 0.75rem 1.25rem;
+    border-radius: 0 0 0.75rem 0.75rem;
+    font-weight: 700;
+    transition: top 0.2s;
+  }
+  .pular-conteudo:focus { top: 0; }
+
+  /* ---------- Faixas (estratos) ---------- */
+  .faixa { padding-block: var(--spacing-secao); position: relative; }
+  .faixa-osso { background: var(--color-osso); }
+  .faixa-arenito { background: var(--color-arenito); --color-borda: var(--color-arenito-escuro); }
+  .faixa-folhelho {
+    background: var(--color-folhelho);
+    color: var(--color-osso);
+    --color-texto: var(--color-osso);
+    --color-texto-suave: #d9cdb9;
+    --color-link: var(--color-ocre-claro);
+    --color-borda: #5a463a;
+    --color-superficie: var(--color-folhelho-claro);
+  }
+  .faixa-folhelho :focus-visible { outline-color: var(--color-ocre-claro); }
+
+  .titulo-1, .titulo-2, .titulo-3 { font-family: var(--font-display); font-weight: 800; line-height: 0.95; text-wrap: balance; }
+  .titulo-1 { font-size: var(--text-titulo-1); }
+  .titulo-2 { font-size: var(--text-titulo-2); }
+  .titulo-3 { font-size: var(--text-titulo-3); line-height: 1.05; }
+  .texto-intro { font-size: var(--text-lg); line-height: 1.55; color: var(--color-texto-suave); max-width: var(--container-texto); }
+
+  /* ---------- Botões ---------- */
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.4rem;
+    border-radius: var(--radius-botao);
+    background: var(--color-ocre);
+    color: var(--color-folhelho);
+    font-weight: 750;
+    text-decoration: none;
+    border: 2px solid var(--color-folhelho);
+    box-shadow: 0 3px 0 var(--color-folhelho);
+    transition: transform 0.18s var(--ease-pisada), box-shadow 0.18s var(--ease-pisada), background-color 0.2s;
+    cursor: pointer;
+  }
+  .botao:hover { background: var(--color-ocre-claro); }
+  .botao:active { transform: translateY(3px); box-shadow: 0 0 0 var(--color-folhelho); }
+  .botao .botao-icone { transition: transform 0.3s var(--ease-pisada); }
+  .botao:hover .botao-icone { transform: translateX(4px) rotate(8deg); }
+  .botao-claro {
+    background: transparent;
+    color: var(--color-texto);
+    border-color: currentColor;
+    box-shadow: 0 3px 0 currentColor;
+  }
+  .botao-claro:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  .faixa-folhelho .botao { border-color: var(--color-osso); box-shadow: 0 3px 0 var(--color-osso); }
+
+  /* ---------- Selos (tags) ---------- */
+  .selo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 0.4rem 0.9rem 0.5rem 0.8rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.4;
+    background: var(--color-osso-claro);
+    color: var(--color-folhelho);
+    border: 1.5px solid var(--color-folhelho);
+    white-space: nowrap;
+  }
+  .selo-frente { background: var(--color-caatinga); color: var(--color-osso-claro); border-color: var(--color-caatinga); }
+  .selo-exemplo { background: var(--color-folhelho); color: var(--color-ocre-claro); border-color: var(--color-folhelho); letter-spacing: 0.04em; }
+  .selo-breve { background: var(--color-ocre); border-style: dashed; }
+
+  /* ---------- Placeholder: conteúdo que os grupos ainda vão enviar ---------- */
+  .ph {
+    background: repeating-linear-gradient(-45deg, #9a3b1f10 0 6px, transparent 6px 12px);
+    outline: 2px dashed #9a3b1f99;
+    outline-offset: 1px;
+    border-radius: 0.35rem;
+    padding-inline: 0.3em;
+    color: var(--color-texto);
+    font-style: italic;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .faixa-folhelho .ph { outline-color: #f0b84aaa; background: repeating-linear-gradient(-45deg, #f0b84a1a 0 6px, transparent 6px 12px); }
+  .ph-bloco { display: block; padding: 0.9rem 1.1rem; }
+
+  /* ---------- Texto corrido (Markdown) ---------- */
+  .prosa { max-width: var(--container-texto); }
+  .prosa > * + * { margin-top: 1.1em; }
+  .prosa h2 { font-size: var(--text-titulo-3); margin-top: 2em; }
+  .prosa h3 { font-size: var(--text-xl); margin-top: 1.6em; }
+  .prosa ul { list-style: none; padding-left: 0; }
+  .prosa ul li { padding-left: 1.6rem; position: relative; }
+  .prosa ul li + li { margin-top: 0.4em; }
+  .prosa ul li::before {
+    content: "";
+    position: absolute;
+    left: 0.15rem;
+    top: 0.55em;
+    width: 0.75rem;
+    height: 0.75rem;
+    background: var(--color-oxido);
+    mask: url("/icones/pegada.svg") center / contain no-repeat;
+  }
+  .prosa blockquote { border-left: 4px solid var(--color-ocre); padding-left: 1rem; font-size: var(--text-lg); }
+  .prosa strong { font-weight: 750; }
+}
+
+/* ==========================================================================
+   Movimento: só para quem não pediu redução de movimento
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Revelação de seções ao rolar (usada com moderação) */
+    .revelar {
+      animation: revelar linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    /* Pegada que "pisa" ao entrar na tela */
+    .pegada-pisa {
+      animation: pisar linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 70%;
+    }
+  }
+}
+
+@keyframes revelar {
+  from { opacity: 0; transform: translateY(2.5rem); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pisar {
+  0% { opacity: 0; scale: 1.6; filter: blur(3px); }
+  60% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; scale: 1; }
+}
+
+/* Transições entre páginas */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.28s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}

@@ -1,0 +1,70 @@
+---
+/**
+ * Página interna (não aparece no menu nem no Google): mostra as cores,
+ * fontes e componentes do tema. Útil para comparar com o padrão da SECTIES.
+ */
+import Base from '../layouts/Base.astro';
+import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
+
+const cores = [
+  ['folhelho', '#2a1e17', 'Texto e faixas escuras'],
+  ['osso', '#f1ebdf', 'Fundo'],
+  ['arenito', '#e3c9a0', 'Faixas e superfícies'],
+  ['ocre', '#d49a2a', 'Botões e destaques'],
+  ['oxido', '#9a3b1f', 'Links e detalhes'],
+  ['caatinga', '#56613a', 'Selos das frentes'],
+];
+---
+<Base titulo="Guia de estilo">
+  <section class="faixa faixa-osso">
+    <div class="container-site">
+      <h1 class="titulo-1">Guia de estilo</h1>
+      <p class="texto-intro mt-4">Cores, fontes e componentes do tema. Para mudar, edite <code>src/styles/tema.css</code>.</p>
+
+      <h2 class="titulo-3 mt-12">Cores</h2>
+      <ul class="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        {cores.map(([nome, hex, uso]) => (
+          <li>
+            <div class="h-24 border-2 border-[var(--color-folhelho)]" style={`background:var(--color-${nome});border-radius:var(--radius-seixo)`}></div>
+            <p class="mt-2 font-bold">{nome}</p>
+            <p class="text-sm text-[var(--color-texto-suave)]">{hex}, {uso}</p>
+          </li>
+        ))}
+      </ul>
+
+      <h2 class="titulo-3 mt-12">Tipografia</h2>
+      <p class="titulo-1 mt-4">Pegadas na pedra</p>
+      <p class="titulo-2 mt-2">Patrimônio geopaleontológico</p>
+      <p class="titulo-3 mt-2">Educação patrimonial e ambiental</p>
+      <p class="mt-4 max-w-[var(--container-texto)]">Texto corrido em Atkinson Hyperlegible Next, uma fonte feita para leitura fácil, inclusive para pessoas com baixa visão. Títulos em Big Shoulders Display, condensada como as placas de trilha.</p>
+
+      <h2 class="titulo-3 mt-12">Botões e selos</h2>
+      <div class="mt-4 flex flex-wrap gap-3 items-center">
+        <a href="#" class="botao">Conheça as frentes <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+        <a href="#" class="botao botao-claro">Ver todas as ações</a>
+        <span class="selo">Oficina</span>
+        <span class="selo selo-frente">Educação patrimonial</span>
+        <span class="selo selo-exemplo">EXEMPLO</span>
+        <span class="selo selo-breve">Em breve</span>
+      </div>
+
+      <h2 class="titulo-3 mt-12">Placeholder</h2>
+      <p class="mt-4"><T texto="Coordenação: [Nome da coordenação], com apoio de [Nome do membro]." /></p>
+
+      <h2 class="titulo-3 mt-12">Ícones</h2>
+      <div class="mt-4 flex flex-wrap gap-4 text-[var(--color-caatinga)]">
+        {['pegada', 'pegada-redonda', 'lupa', 'museu', 'livro', 'pote', 'rota', 'acervo', 'escola', 'calendario', 'local', 'email', 'arroba', 'relogio', 'ingresso', 'estrada', 'tour', 'pessoas', 'documento', 'pergunta', 'mapa', 'cubo', 'grafico'].map((n) => (
+          <span class="grid place-items-center w-14 h-14 bg-[var(--color-osso-claro)] rounded-xl" title={n}><Icone nome={n} class="w-8 h-8" /></span>
+        ))}
+      </div>
+    </div>
+  </section>
+  <section class="faixa faixa-folhelho">
+    <div class="container-site">
+      <h2 class="titulo-2">Faixa escura</h2>
+      <p class="mt-4 texto-intro">Texto suave sobre folhelho. <a href="#">Link sobre fundo escuro</a>.</p>
+      <div class="mt-6 flex gap-3"><a href="#" class="botao">Botão</a><span class="selo selo-exemplo">EXEMPLO</span></div>
+    </div>
+  </section>
+</Base>
