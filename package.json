@@ -5,10 +5,13 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node scripts/verificar-fotos.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "fotos": "node scripts/otimizar-fotos.mjs",
+    "verificar-fotos": "node scripts/verificar-fotos.mjs",
     "og": "node scripts/gerar-og.mjs",
+    "telas": "python scripts/capturar-telas.py",
     "astro": "astro"
   },
   "dependencies": {

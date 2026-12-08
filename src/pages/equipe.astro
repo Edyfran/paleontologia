@@ -15,8 +15,9 @@ const opcoes = grupos.map((g) => ({ valor: g.id, texto: g.instituicao }));
     intro="Quem faz o projeto nas três instituições. Filtre por grupo e acesse o currículo Lattes e o ORCID de cada pessoa."
     migalhas={[{ texto: 'Equipe' }]}
   />
-  <section class="faixa faixa-osso pt-8" aria-label="Membros da equipe">
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-membros">
     <div class="container-site">
+      <h2 id="titulo-membros" class="sr-only">Membros da equipe</h2>
       <Filtro grupos={[{ chave: 'grupo', rotulo: 'Grupo', opcoes }]} singular="pessoa" plural="pessoas" feminino />
       <ul class="mt-8 grid gap-5 grid-cols-2 md:grid-cols-3 lg:grid-cols-4" role="list" data-filtro-lista>
         {equipe.map((m, i) => (

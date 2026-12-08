@@ -17,11 +17,12 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
 )}
 <header class="cabecalho" data-cabecalho>
   <div class="container-site flex items-center justify-between gap-4 h-[4.5rem]">
-    <a href="/" class="marca" aria-label={`${t('site.nome')}: página inicial`}>
+    <a href="/" class="marca">
       <span class="marca-selo"><Icone nome="pegada" class="w-7 h-7" /></span>
       <span class="flex flex-col leading-none">
         <span class="marca-nome">{t('site.nome')}</span>
         <span class="marca-sub">{t('site.subnome')}</span>
+        <span class="sr-only">(página inicial)</span>
       </span>
     </a>
 

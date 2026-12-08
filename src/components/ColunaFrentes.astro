@@ -37,7 +37,7 @@ const camadas = [
           {breve && <span class="selo selo-breve">Em breve, fase {f.data.fase}</span>}
           <span class="camada-grupo"><T texto={f.data.grupo_responsavel} /></span>
         </div>
-        <span class="camada-seta" aria-hidden="true"><Icone nome="pegada" class="w-6 h-6" /></span>
+        <span class="camada-seta" aria-hidden="true"><Icone nome="seta" class="w-6 h-6" /></span>
       </li>
     );
   })}
@@ -81,10 +81,10 @@ const camadas = [
   .camada-info { grid-area: info; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; font-size: 0.85rem; }
   .camada-grupo { color: var(--color-texto-suave); }
   .camada-claro .camada-grupo :global(.ph) { color: var(--color-osso); outline-color: #f0b84aaa; }
-  .camada-seta { grid-area: seta; opacity: 0.35; rotate: 90deg; transition: transform 0.4s var(--ease-pisada), opacity 0.3s; }
+  .camada-seta { grid-area: seta; opacity: 0.45; transition: transform 0.4s var(--ease-pisada), opacity 0.3s; }
 
   .camada:hover { padding-inline-start: clamp(1.5rem, 4vw, 3rem); filter: saturate(1.15); }
-  .camada:hover .camada-seta { opacity: 1; transform: translateY(-0.5rem); }
+  .camada:hover .camada-seta { opacity: 1; transform: translateX(0.4rem); }
   .camada:hover .camada-link { text-decoration: underline; text-decoration-thickness: 0.08em; }
 
   @media (max-width: 40rem) {
