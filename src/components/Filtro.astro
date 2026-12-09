@@ -1,25 +1,25 @@
 ---
 /**
  * Filtro por botões. Os itens filtrados são os elementos [data-item] dentro de
- * [data-filtro-lista], com atributos data-<chave> (ex.: data-tipo, data-frente).
+ * [data-filtro-lista], com atributos data-<chave> (ex.: data-tipo, data-subprojeto).
  * A escolha fica no endereço da página (?tipo=oficina), para poder ser compartilhada.
  */
 interface Opcao { valor: string; texto: string }
 interface Props {
-  grupos: { chave: string; rotulo: string; opcoes: Opcao[] }[];
+  /** `todos`: texto do botão que limpa o grupo; concorda com o rótulo (padrão "Todos"). */
+  grupos: { chave: string; rotulo: string; opcoes: Opcao[]; todos?: string }[];
   singular: string;
   plural: string;
   feminino?: boolean;
 }
 const { grupos, singular, plural, feminino = false } = Astro.props;
-const todos = feminino ? 'Todas' : 'Todos';
 ---
 <div class="filtro" data-filtro data-singular={singular} data-plural={plural} data-vazio={feminino ? 'Nenhuma' : 'Nenhum'}>
   {grupos.map((g) => (
     <fieldset class="filtro-grupo" data-grupo={g.chave}>
       <legend class="filtro-rotulo">{g.rotulo}</legend>
       <div class="filtro-opcoes" data-muitas={g.opcoes.length > 4 ? "" : undefined}>
-        <button type="button" class="chip" data-valor="" aria-pressed="true">{todos}</button>
+        <button type="button" class="chip" data-valor="" aria-pressed="true">{g.todos ?? 'Todos'}</button>
         {g.opcoes.map((o) => (
           <button type="button" class="chip" data-valor={o.valor} aria-pressed="false">{o.texto}</button>
         ))}

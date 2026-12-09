@@ -10,14 +10,14 @@ import T from '../../components/T.astro';
 import { acoesOrdenadas } from '../../lib/util';
 
 export async function getStaticPaths() {
-  const frentes = await getCollection('frentes');
-  return frentes.map((frente) => ({ params: { id: frente.id }, props: { frente } }));
+  const subprojetos = await getCollection('subprojetos');
+  return subprojetos.map((subprojeto) => ({ params: { id: subprojeto.id }, props: { subprojeto } }));
 }
 
-const { frente } = Astro.props;
-const d = frente.data;
-const { Content } = await render(frente);
-const acoes = (await acoesOrdenadas()).filter((a) => a.data.frente.id === frente.id);
+const { subprojeto } = Astro.props;
+const d = subprojeto.data;
+const { Content } = await render(subprojeto);
+const acoes = (await acoesOrdenadas()).filter((a) => a.data.subprojeto.id === subprojeto.id);
 const breve = d.fase !== '1';
 
 const ficha: [string, string | string[]][] = [
@@ -33,9 +33,9 @@ const ficha: [string, string | string[]][] = [
 ];
 ---
 <Base titulo={d.titulo} descricao={d.resumo} imagem={d.capa} fundoFinal="var(--color-arenito)">
-  <CabecalhoPagina titulo={d.titulo} intro={d.resumo} migalhas={[{ texto: 'Frentes', href: '/frentes' }, { texto: d.titulo_curto }]}>
+  <CabecalhoPagina titulo={d.titulo} intro={d.resumo} migalhas={[{ texto: 'Subprojetos', href: '/subprojetos' }, { texto: d.titulo_curto }]}>
     <p class="mt-5 flex flex-wrap items-center gap-2 relative z-[1]">
-      <span class="selo selo-frente"><Icone nome={d.icone} class="w-4 h-4" />{d.titulo_curto}</span>
+      <span class="selo selo-subprojeto"><Icone nome={d.icone} class="w-4 h-4" />{d.titulo_curto}</span>
       {breve && <span class="selo selo-breve">Em breve, fase {d.fase}</span>}
     </p>
     {d.fase_texto && <p class="mt-3 text-sm text-[#4a382c] relative z-[1] max-w-xl">{d.fase_texto}</p>}
@@ -44,7 +44,7 @@ const ficha: [string, string | string[]][] = [
   <section class="faixa faixa-osso pt-8">
     <div class="container-site grid gap-10 lg:grid-cols-[1.5fr_1fr]">
       <div>
-        <h2 class="titulo-3">Sobre a frente</h2>
+        <h2 class="titulo-3">Sobre o subprojeto</h2>
         <div class="prosa mt-4"><Content /></div>
 
         <h2 class="titulo-3 mt-12">Objetivos</h2>
@@ -69,7 +69,7 @@ const ficha: [string, string | string[]][] = [
 
       <aside aria-labelledby="titulo-ficha">
         <div class="ficha">
-          <h2 id="titulo-ficha" class="titulo-3">Ficha da frente</h2>
+          <h2 id="titulo-ficha" class="titulo-3">Ficha do subprojeto</h2>
           <dl class="mt-4">
             {ficha.map(([rotulo, valor]) => (
               <div class="ficha-linha">
@@ -91,14 +91,14 @@ const ficha: [string, string | string[]][] = [
         {d.capa ? (
           <img src={d.capa} alt={d.capa_alt ?? ''} loading="lazy" class="midia" />
         ) : (
-          <div class="midia"><ImagemPlaceholder tema={frente.id === 'museu-vale' ? 'museu' : frente.id === 'educacao-patrimonial' ? 'escola' : 'estratos'} semente={d.ordem} legenda="Foto da frente, com autorização de imagem" proporcao="16/10" /></div>
+          <div class="midia"><ImagemPlaceholder tema={subprojeto.id === 'museu-vale' ? 'museu' : subprojeto.id === 'educacao-patrimonial' ? 'escola' : 'estratos'} semente={d.ordem} legenda="Foto do subprojeto, com autorização de imagem" proporcao="16/10" /></div>
         )}
         {d.videos.length && d.videos[0].url ? (
           <div class="midia video"><iframe src={d.videos[0].url} title={d.videos[0].titulo} loading="lazy" allowfullscreen></iframe></div>
         ) : (
           <div class="midia video-ph">
             <Icone nome="play" class="w-12 h-12" />
-            <p><span class="ph">[Vídeo da frente — link do YouTube enviado pelo grupo]</span></p>
+            <p><span class="ph">[Vídeo do subprojeto — link do YouTube enviado pelo grupo]</span></p>
           </div>
         )}
       </div>
@@ -106,16 +106,16 @@ const ficha: [string, string | string[]][] = [
   </section>
 
   <DivisorEstrato de="var(--color-osso)" para="var(--color-arenito)" />
-  <section class="faixa faixa-arenito" aria-labelledby="titulo-acoes-frente">
+  <section class="faixa faixa-arenito" aria-labelledby="titulo-acoes-subprojeto">
     <div class="container-site">
-      <h2 id="titulo-acoes-frente" class="titulo-2">Ações desta frente</h2>
+      <h2 id="titulo-acoes-subprojeto" class="titulo-2">Ações deste subprojeto</h2>
       {acoes.length ? (
         <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
           {acoes.map((a, i) => <li><CardAcao acao={a} semente={i + d.ordem} /></li>)}
         </ul>
       ) : (
         <p class="mt-6 texto-intro">
-          {breve ? 'Esta frente começa a publicar ações na próxima fase do projeto.' : 'Ainda não há ações publicadas nesta frente.'}
+          {breve ? 'Este subprojeto começa a publicar ações na próxima fase do projeto.' : 'Ainda não há ações publicadas neste subprojeto.'}
           {' '}<a href="/acoes">Veja todas as ações do projeto</a>.
         </p>
       )}

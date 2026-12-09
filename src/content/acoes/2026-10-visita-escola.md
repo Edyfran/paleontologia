@@ -3,7 +3,7 @@ titulo: "Projeto visita escola da rede municipal"
 data: 2026-10-28
 resumo: "A equipe levou réplicas, fotos e jogos para uma conversa sobre o patrimônio fossilífero da Bacia do Rio do Peixe."
 tipo: escola
-frente: educacao-patrimonial
+subprojeto: educacao-patrimonial
 municipio: "[Município]"
 exemplo: true
 ---

@@ -135,7 +135,7 @@
     border: 1.5px solid var(--color-folhelho);
     white-space: nowrap;
   }
-  .selo-frente { background: var(--color-caatinga); color: var(--color-osso-claro); border-color: var(--color-caatinga); }
+  .selo-subprojeto { background: var(--color-caatinga); color: var(--color-osso-claro); border-color: var(--color-caatinga); }
   .selo-exemplo { background: var(--color-folhelho); color: var(--color-ocre-claro); border-color: var(--color-folhelho); letter-spacing: 0.04em; }
   .selo-breve { background: var(--color-ocre); border-style: dashed; }
 

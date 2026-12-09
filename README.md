@@ -15,7 +15,7 @@ Este guia é para quem vai cuidar do site no dia a dia, **mesmo sem experiência
 3. [Ver o site no seu computador](#3-ver-o-site-no-seu-computador)
 4. [Publicar uma nova ação (passo a passo)](#4-publicar-uma-nova-ação-passo-a-passo)
 5. [Trocar ou acrescentar fotos](#5-trocar-ou-acrescentar-fotos)
-6. [Editar equipe, grupos, parceiros e frentes](#6-editar-equipe-grupos-parceiros-e-frentes)
+6. [Editar equipe, grupos, parceiros e subprojetos](#6-editar-equipe-grupos-parceiros-e-subprojetos)
 7. [Textos provisórios entre colchetes](#7-textos-provisórios-entre-colchetes)
 8. [Publicar o site na internet](#8-publicar-o-site-na-internet)
 9. [Trocar cores e fontes](#9-trocar-cores-e-fontes)
@@ -103,7 +103,7 @@ Tempo estimado: 15 minutos. Tenha em mãos: data, município, de 3 a 6 fotos **a
 | `data` | Data da ação: ano-mês-dia | `2027-03-15` |
 | `resumo` | Uma ou duas frases (até 240 caracteres) | `"Estudantes fizeram..."` |
 | `tipo` | Um destes: `campo`, `laboratorio`, `oficina`, `palestra`, `escola`, `exposicao`, `defesa`, `material-didatico` | `oficina` |
-| `frente` | Um destes: `pesquisa-registros`, `museu-vale`, `educacao-patrimonial`, `empreendedorismo-cultural`, `roteiro-geossitios`, `acervo-digital` | `educacao-patrimonial` |
+| `subprojeto` | Um destes: `pesquisa-registros`, `museu-vale`, `educacao-patrimonial`, `empreendedorismo-cultural`, `roteiro-geossitios`, `acervo-digital` | `educacao-patrimonial` |
 | `municipio` | **Só o município** | `"Sousa"` |
 | `capa` | Caminho da foto principal, começando em `/fotos/` | `"/fotos/2027-03-oficina-escola-sousa/img-0001.webp"` |
 | `capa_alt` | O que aparece na foto | `"Estudantes moldam pegadas em argila"` |
@@ -132,7 +132,7 @@ Sempre: **original em `fotos-originais/` → `npm run fotos` → usar o caminho 
 | O quê | Onde mudar |
 |---|---|
 | Capa e galeria de uma ação | Campos `capa`, `capa_alt` e `galeria` do arquivo da ação |
-| Foto de uma frente | Campos `capa` e `capa_alt` do arquivo em `src/content/frentes/` |
+| Foto de um subprojeto | Campos `capa` e `capa_alt` do arquivo em `src/content/subprojetos/` |
 | Foto de um membro da equipe | Campo `foto` em `src/data/equipe.json` (ex.: `"/fotos/equipe/maria.webp"`) |
 | Logos | Campo `logo` em `src/data/parceiros.json`. Logos em SVG ou PNG podem ir direto para `public/logos/`, sem `npm run fotos`, desde que não sejam fotos |
 
@@ -144,7 +144,7 @@ Se precisar converter todas as fotos de novo: `npm run fotos -- --tudo`.
 
 ---
 
-## 6. Editar equipe, grupos, parceiros e frentes
+## 6. Editar equipe, grupos, parceiros e subprojetos
 
 Os arquivos `.json` são listas. Cada item fica entre `{ }`, e os itens são separados por vírgula. **O último item não leva vírgula depois.**
 
@@ -171,9 +171,9 @@ Nome, vínculo, e-mail e Instagram de cada grupo. Aparecem no rodapé, na págin
 
 Instituições do rodapé. Quando chegar a logo, preencha `logo` e `url`.
 
-### Frentes: `src/content/frentes/*.md`
+### Subprojetos: `src/content/subprojetos/*.md`
 
-Cada arquivo é uma frente, com todos os campos do RF03: objetivos, período, situação, coordenação, equipe, grupo responsável, financiador, número do processo, linha de pesquisa, municípios, importância, resultados e vídeos. O texto de apresentação fica abaixo do segundo `---`.
+Cada arquivo é um subprojeto, com todos os campos do RF03: objetivos, período, situação, coordenação, equipe, grupo responsável, financiador, número do processo, linha de pesquisa, municípios, importância, resultados e vídeos. O texto de apresentação fica abaixo do segundo `---`.
 
 Para vídeo do YouTube, use o endereço de incorporação: `https://www.youtube.com/embed/CODIGO`.
 
@@ -272,13 +272,13 @@ A plataforma provável na SECTIES é o **Ghost**. Este protótipo organiza o con
 | `capa` / `capa_alt` | Imagem de destaque (`feature_image` / `feature_image_alt`) | Envie a versão `.webp` já sem metadados |
 | `galeria` | **Cartão de galeria** no corpo do post | Uma galeria com as mesmas fotos e descrições |
 | `tipo` | **Tag pública** do tipo | Ex.: tag "Oficina" (slug `oficina`) |
-| `frente` | **Tag pública** da frente | Ex.: tag "Educação patrimonial" (slug `educacao-patrimonial`) |
+| `subprojeto` | **Tag pública** do subprojeto | Ex.: tag "Educação patrimonial" (slug `educacao-patrimonial`) |
 | `municipio` | Primeira linha do post + **tag interna** `#municipio-sousa` | A tag interna não aparece para o público; serve para o futuro mapa de impacto |
 | `destaque: true` | Post em destaque (`featured`) | |
 | `exemplo: true` | **Não migrar** | Ações fictícias do protótipo |
 | Texto em Markdown | Corpo do post | Cole no editor; subtítulos `##` viram títulos |
-| Frente (`src/content/frentes/*.md`) | **Página** + **tag** com o mesmo slug | A página tem a ficha do RF03; a tag reúne as ações |
-| Campos da frente (período, processo etc.) | Bloco "Ficha da frente" na página | O Ghost não tem campos personalizados: use um cartão HTML copiado de um modelo |
+| Subprojeto (`src/content/subprojetos/*.md`) | **Página** + **tag** com o mesmo slug | A página tem a ficha do RF03; a tag reúne as ações |
+| Campos do subprojeto (período, processo etc.) | Bloco "Ficha do subprojeto" na página | O Ghost não tem campos personalizados: use um cartão HTML copiado de um modelo |
 | `src/data/equipe.json` | Página "Equipe" com cartões em HTML | Modelo de cartão para copiar e colar |
 | `src/data/parceiros.json` | Rodapé do tema (`partials/footer.hbs`) | Logos em `assets/` do tema |
 | `src/data/grupos.json` | Página "Contato" e rodapé | |
@@ -289,16 +289,16 @@ A plataforma provável na SECTIES é o **Ghost**. Este protótipo organiza o con
 
 ### Rotas sugeridas (`routes.yaml` do Ghost)
 
-Um exemplo para validar com a TI da SECTIES. Ele faz cada frente ter endereço próprio, mostrando o conteúdo da página e, embaixo, as ações com a tag dela:
+Um exemplo para validar com a TI da SECTIES. Ele faz cada subprojeto ter endereço próprio, mostrando o conteúdo da página e, embaixo, as ações com a tag dela:
 
 ```yaml
 routes:
-  /frentes/educacao-patrimonial/:
+  /subprojetos/educacao-patrimonial/:
     controller: channel
     filter: tag:educacao-patrimonial
-    template: frente
+    template: subprojeto
     data: page.educacao-patrimonial
-  # repita para as outras cinco frentes
+  # repita para os outros cinco subprojetos
 
 collections:
   /acoes/:
@@ -312,10 +312,10 @@ taxonomies:
 
 ### Ordem recomendada da migração
 
-1. Criar as **tags**: os 8 tipos e as 6 frentes, com os mesmos slugs deste protótipo.
-2. Criar as **páginas**: Sobre, as 6 frentes, Equipe, Visite o Vale, Catálogo, Contato.
+1. Criar as **tags**: os 8 tipos e os 6 subprojetos, com os mesmos slugs deste protótipo.
+2. Criar as **páginas**: Sobre, os 6 subprojetos, Equipe, Visite o Vale, Catálogo, Contato.
 3. Criar os **posts** das ações, do mais antigo para o mais novo, enviando as fotos `.webp` de `public/fotos/`.
-4. Adaptar o tema: cores de `tema.css`, rodapé com logos e templates `frente.hbs` e `acoes.hbs`.
+4. Adaptar o tema: cores de `tema.css`, rodapé com logos e templates `subprojeto.hbs` e `acoes.hbs`.
 5. Conferir a prévia de alguns links no WhatsApp antes de divulgar.
 
 Com muitas ações, dá para automatizar os passos 3 e 4 pela Admin API do Ghost. Os arquivos `.md` já têm todos os campos necessários.
@@ -331,7 +331,7 @@ public/fotos/            fotos prontas (geradas pelo npm run fotos)
 public/og/               imagem de prévia para WhatsApp/Instagram
 scripts/                 comandos: fotos, verificação, imagem de prévia, screenshots
 src/content/acoes/       uma ação por arquivo (+ modelo para copiar)
-src/content/frentes/     uma frente por arquivo
+src/content/subprojetos/ um subprojeto por arquivo
 src/data/                equipe, grupos, parceiros, itens "em breve"
 src/config.ts            faixa de protótipo, links do tour e do catálogo
 src/styles/tema.css      cores, fontes e espaçamentos

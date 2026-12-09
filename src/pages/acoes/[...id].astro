@@ -16,9 +16,9 @@ export async function getStaticPaths() {
 
 const { acao } = Astro.props;
 const d = acao.data;
-const frente = (await getEntry(d.frente))!;
+const subprojeto = (await getEntry(d.subprojeto))!;
 const { Content } = await render(acao);
-const relacionadas = (await acoesOrdenadas()).filter((a) => a.data.frente.id === d.frente.id && a.id !== acao.id).slice(0, 3);
+const relacionadas = (await acoesOrdenadas()).filter((a) => a.data.subprojeto.id === d.subprojeto.id && a.id !== acao.id).slice(0, 3);
 ---
 <Base titulo={d.titulo} descricao={d.resumo} imagem={d.capa} imagemAlt={d.capa_alt} tipo="article" publicadoEm={d.data} fundoFinal={relacionadas.length ? 'var(--color-arenito)' : 'var(--color-osso)'}>
   <article>
@@ -29,7 +29,7 @@ const relacionadas = (await acoesOrdenadas()).filter((a) => a.data.frente.id ===
         </nav>
         <p class="flex flex-wrap gap-2">
           <a href={`/acoes?tipo=${d.tipo}`} class="selo no-underline">{TIPOS_ACAO[d.tipo]}</a>
-          <a href={`/frentes/${frente.id}`} class="selo selo-frente no-underline">{frente.data.titulo_curto}</a>
+          <a href={`/subprojetos/${subprojeto.id}`} class="selo selo-subprojeto no-underline">{subprojeto.data.titulo_curto}</a>
           {d.exemplo && <span class="selo selo-exemplo">EXEMPLO</span>}
         </p>
         <h1 class="titulo-2 mt-4 max-w-[20ch]">{d.titulo}</h1>
@@ -71,11 +71,11 @@ const relacionadas = (await acoesOrdenadas()).filter((a) => a.data.frente.id ===
       <DivisorEstrato de="var(--color-osso)" para="var(--color-arenito)" />
       <section class="faixa faixa-arenito" aria-labelledby="titulo-mais">
         <div class="container-site">
-          <h2 id="titulo-mais" class="titulo-3">Mais ações de {frente.data.titulo_curto}</h2>
+          <h2 id="titulo-mais" class="titulo-3">Mais ações de {subprojeto.data.titulo_curto}</h2>
           <ul class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
             {relacionadas.map((a, i) => <li><CardAcao acao={a} semente={i + 9} /></li>)}
           </ul>
-          <a href={`/frentes/${frente.id}`} class="botao botao-claro mt-8">Ver a frente {frente.data.titulo_curto}</a>
+          <a href={`/subprojetos/${subprojeto.id}`} class="botao botao-claro mt-8">Ver o subprojeto {subprojeto.data.titulo_curto}</a>
         </div>
       </section>
     </>

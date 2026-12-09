@@ -3,7 +3,7 @@ titulo: "Kit de réplicas de pegadas para professores"
 data: 2026-10-15
 resumo: "Um kit com réplicas e um roteiro de aula para professores tratarem de fósseis e preservação em sala."
 tipo: material-didatico
-frente: educacao-patrimonial
+subprojeto: educacao-patrimonial
 municipio: "[Município]"
 exemplo: true
 ---

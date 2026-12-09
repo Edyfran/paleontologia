@@ -20,7 +20,7 @@ export const ui = {
       'Projeto da UFPB, do IF Sertão PB e da UFCG, financiado pela SECTIES-PB, para pesquisar, preservar e divulgar os fósseis e registros arqueológicos da Bacia do Rio do Peixe, na Paraíba.',
     'nav.inicio': 'Início',
     'nav.sobre': 'Sobre',
-    'nav.frentes': 'Frentes',
+    'nav.subprojetos': 'Subprojetos',
     'nav.acoes': 'Ações e notícias',
     'nav.equipe': 'Equipe',
     'nav.vale': 'Visite o Vale',
@@ -37,7 +37,7 @@ export const ui = {
   en: {
     'nav.inicio': 'Home',
     'nav.sobre': 'About',
-    'nav.frentes': 'Project areas',
+    'nav.subprojetos': 'Subprojects',
     'nav.acoes': 'News',
     'nav.equipe': 'Team',
     'nav.vale': 'Visit the Valley',
@@ -47,7 +47,7 @@ export const ui = {
   es: {
     'nav.inicio': 'Inicio',
     'nav.sobre': 'Sobre',
-    'nav.frentes': 'Frentes',
+    'nav.subprojetos': 'Subproyectos',
     'nav.acoes': 'Noticias',
     'nav.equipe': 'Equipo',
     'nav.vale': 'Visita el Valle',
@@ -70,7 +70,7 @@ export function idiomaDaUrl(url: URL): Idioma {
 export const menu = [
   { href: '/', chave: 'nav.inicio' },
   { href: '/sobre', chave: 'nav.sobre' },
-  { href: '/frentes', chave: 'nav.frentes' },
+  { href: '/subprojetos', chave: 'nav.subprojetos' },
   { href: '/acoes', chave: 'nav.acoes' },
   { href: '/equipe', chave: 'nav.equipe' },
   { href: '/visite-o-vale', chave: 'nav.vale' },

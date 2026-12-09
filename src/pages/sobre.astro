@@ -2,13 +2,13 @@
 import Base from '../layouts/Base.astro';
 import CabecalhoPagina from '../components/CabecalhoPagina.astro';
 import DivisorEstrato from '../components/DivisorEstrato.astro';
-import ColunaFrentes from '../components/ColunaFrentes.astro';
+import ColunaSubprojetos from '../components/ColunaSubprojetos.astro';
 import Icone from '../components/Icone.astro';
 import T from '../components/T.astro';
 import grupos from '../data/grupos.json';
-import { frentesOrdenadas } from '../lib/util';
+import { subprojetosOrdenados } from '../lib/util';
 
-const frentes = await frentesOrdenadas();
+const subprojetos = await subprojetosOrdenados();
 ---
 <Base titulo="Sobre o projeto" descricao="Pesquisa e preservação do patrimônio geopaleontológico e arqueológico da Bacia do Rio do Peixe: geoconservação, geoturismo e educação.">
   <CabecalhoPagina
@@ -79,7 +79,7 @@ const frentes = await frentesOrdenadas();
     <div class="container-site grid gap-10 lg:grid-cols-[1fr_1.5fr]">
       <div>
         <h2 id="titulo-organizacao" class="titulo-2">Como o projeto se organiza</h2>
-        <p class="texto-intro mt-4">Seis frentes de trabalho. Cada uma tem um grupo responsável.</p>
+        <p class="texto-intro mt-4">Seis subprojetos. Cada um tem um grupo responsável.</p>
         <h3 class="titulo-3 mt-10">Grupos</h3>
         <ul class="mt-4 space-y-4">
           {grupos.map((g) => (
@@ -91,7 +91,7 @@ const frentes = await frentesOrdenadas();
         </ul>
         <p class="mt-6 text-sm">Financiamento: SECTIES-PB.</p>
       </div>
-      <ColunaFrentes frentes={frentes} mostrarResumo={false} />
+      <ColunaSubprojetos subprojetos={subprojetos} mostrarResumo={false} />
     </div>
   </section>
 </Base>

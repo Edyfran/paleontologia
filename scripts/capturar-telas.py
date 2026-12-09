@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 BASE = "http://127.0.0.1:4321"
 LARGURAS = {"celular": 375, "tablet": 768, "desktop": 1440}
 PAGINAS = sys.argv[1:] or [
-    "/", "/sobre", "/frentes", "/frentes/educacao-patrimonial", "/acoes",
+    "/", "/sobre", "/subprojetos", "/subprojetos/educacao-patrimonial", "/acoes",
     "/acoes/2026-11-oficina-pegada-fossil", "/equipe", "/visite-o-vale",
     "/catalogo-artesaos", "/contato", "/en", "/404",
 ]

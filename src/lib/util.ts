@@ -23,9 +23,9 @@ export async function acoesOrdenadas() {
   return acoes.sort((a, b) => b.data.data.valueOf() - a.data.data.valueOf());
 }
 
-export async function frentesOrdenadas() {
-  const frentes = await getCollection('frentes');
-  return frentes.sort((a, b) => a.data.ordem - b.data.ordem);
+export async function subprojetosOrdenados() {
+  const subprojetos = await getCollection('subprojetos');
+  return subprojetos.sort((a, b) => a.data.ordem - b.data.ordem);
 }
 
 /** Tema da ilustração provisória de cada tipo de ação (enquanto não há fotos). */
@@ -41,4 +41,4 @@ export const temaPorTipo: Record<string, 'pegadas' | 'estratos' | 'caatinga' | '
 };
 
 export type Acao = CollectionEntry<'acoes'>;
-export type Frente = CollectionEntry<'frentes'>;
+export type Subprojeto = CollectionEntry<'subprojetos'>;

@@ -31,4 +31,4 @@ videos:
     url: ""
 ---
 
-[Texto de apresentação da frente — enviado pela UFPB, até 1.000 caracteres.]
+[Texto de apresentação do subprojeto — enviado pela UFPB, até 1.000 caracteres.]

@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import CardAcao from '../components/CardAcao.astro';
-import ColunaFrentes from '../components/ColunaFrentes.astro';
+import ColunaSubprojetos from '../components/ColunaSubprojetos.astro';
 import CardEmBreve from '../components/CardEmBreve.astro';
 import DivisorEstrato from '../components/DivisorEstrato.astro';
 import LogoParceiro from '../components/LogoParceiro.astro';
@@ -10,12 +10,12 @@ import Icone from '../components/Icone.astro';
 import T from '../components/T.astro';
 import emBreve from '../data/em-breve.json';
 import grupos from '../data/grupos.json';
-import { acoesOrdenadas, frentesOrdenadas } from '../lib/util';
+import { acoesOrdenadas, subprojetosOrdenados } from '../lib/util';
 import { trilha } from '../lib/desenhos';
 
 const acoes = await acoesOrdenadas();
-const frentes = await frentesOrdenadas();
-const nomeFrente = Object.fromEntries(frentes.map((f) => [f.id, f.data.titulo_curto]));
+const subprojetos = await subprojetosOrdenados();
+const nomeSubprojeto = Object.fromEntries(subprojetos.map((f) => [f.id, f.data.titulo_curto]));
 
 const principal = acoes.find((a) => a.data.destaque) ?? acoes[0];
 const outras = acoes.filter((a) => a !== principal).slice(0, 3);
@@ -43,11 +43,11 @@ const trilhaVale = trilha({
 
       <div class="mt-10 grid gap-6 lg:grid-cols-12 items-start">
         <div class="lg:col-span-7">
-          <CardAcao acao={principal} frente={nomeFrente[principal.data.frente.id]} variante="grande" semente={2} />
+          <CardAcao acao={principal} subprojeto={nomeSubprojeto[principal.data.subprojeto.id]} variante="grande" semente={2} />
         </div>
         <ul class="lg:col-span-5 grid gap-5" role="list">
           {outras.map((a, i) => (
-            <li><CardAcao acao={a} frente={nomeFrente[a.data.frente.id]} variante="compacto" semente={i + 5} /></li>
+            <li><CardAcao acao={a} subprojeto={nomeSubprojeto[a.data.subprojeto.id]} variante="compacto" semente={i + 5} /></li>
           ))}
         </ul>
       </div>
@@ -56,19 +56,19 @@ const trilhaVale = trilha({
 
   <DivisorEstrato de="var(--color-osso)" para="var(--color-arenito)" variante={1} />
 
-  <!-- Frentes -->
-  <section class="faixa faixa-arenito" aria-labelledby="titulo-frentes">
+  <!-- Subprojetos -->
+  <section class="faixa faixa-arenito" aria-labelledby="titulo-subprojetos">
     <div class="container-site">
       <div class="grid gap-6 lg:grid-cols-[1fr_1.6fr] lg:gap-12">
         <div class="lg:sticky lg:top-28 self-start">
-          <h2 id="titulo-frentes" class="titulo-2">Seis frentes, um patrimônio</h2>
+          <h2 id="titulo-subprojetos" class="titulo-2">Seis subprojetos, um patrimônio</h2>
           <p class="texto-intro mt-4">
-            O projeto se organiza em seis frentes de trabalho, da pesquisa no campo ao museu e às escolas.
-            Cada frente tem um grupo responsável e reúne as suas ações.
+            O projeto se organiza em seis subprojetos, da pesquisa no campo ao museu e às escolas.
+            Cada subprojeto tem um grupo responsável e reúne as suas ações.
           </p>
-          <a href="/frentes" class="botao mt-6">Conheça as frentes <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+          <a href="/subprojetos" class="botao mt-6">Conheça os subprojetos <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
         </div>
-        <ColunaFrentes frentes={frentes} />
+        <ColunaSubprojetos subprojetos={subprojetos} />
       </div>
     </div>
   </section>

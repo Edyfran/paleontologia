@@ -28,4 +28,4 @@ link_externo:
   url: /catalogo-artesaos
 ---
 
-[Texto de apresentação da frente — enviado pelo IF Sertão PB, até 1.000 caracteres.]
+[Texto de apresentação do subprojeto — enviado pelo IF Sertão PB, até 1.000 caracteres.]

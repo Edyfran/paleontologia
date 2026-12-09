@@ -3,7 +3,7 @@ titulo: "Saída de campo para registrar pegadas"
 data: 2026-12-02
 resumo: "A equipe percorreu áreas de estudo para fotografar, medir e catalogar pegadas fósseis. Os locais exatos não são divulgados para proteger os sítios."
 tipo: campo
-frente: pesquisa-registros
+subprojeto: pesquisa-registros
 municipio: "[Município]"
 destaque: true
 exemplo: true

@@ -27,6 +27,6 @@ resultados:
 videos: []
 ---
 
-[Texto de apresentação da frente — enviado pelo grupo responsável, até 1.000 caracteres.]
+[Texto de apresentação do subprojeto — enviado pelo grupo responsável, até 1.000 caracteres.]
 
-As publicações desta frente vão aparecer aqui na fase 2 do site.
+As publicações deste subprojeto vão aparecer aqui na fase 2 do site.

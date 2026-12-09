@@ -3,7 +3,7 @@ titulo: "Triagem e catalogação de amostras no laboratório"
 data: 2026-11-21
 resumo: "Bolsistas limparam, numeraram e registraram amostras trazidas do campo, preparando o material para estudo."
 tipo: laboratorio
-frente: pesquisa-registros
+subprojeto: pesquisa-registros
 municipio: "[Município]"
 exemplo: true
 ---

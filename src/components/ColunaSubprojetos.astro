@@ -1,14 +1,14 @@
 ---
 /**
- * As seis frentes como uma coluna de camadas de rocha: cada frente é um estrato.
+ * Os seis subprojetos como uma coluna de camadas de rocha: cada subprojeto é um estrato.
  * Quanto mais funda a camada, mais escura a cor.
  */
 import Icone from './Icone.astro';
 import T from './T.astro';
-import type { Frente } from '../lib/util';
+import type { Subprojeto } from '../lib/util';
 
-interface Props { frentes: Frente[]; nivelTitulo?: 'h2' | 'h3'; mostrarResumo?: boolean }
-const { frentes, nivelTitulo = 'h3', mostrarResumo = true } = Astro.props;
+interface Props { subprojetos: Subprojeto[]; nivelTitulo?: 'h2' | 'h3'; mostrarResumo?: boolean }
+const { subprojetos, nivelTitulo = 'h3', mostrarResumo = true } = Astro.props;
 const Titulo = nivelTitulo;
 
 const camadas = [
@@ -21,7 +21,7 @@ const camadas = [
 ];
 ---
 <ol class="coluna">
-  {frentes.map((f, i) => {
+  {subprojetos.map((f, i) => {
     const c = camadas[i % camadas.length];
     const breve = f.data.fase !== '1';
     return (
@@ -29,7 +29,7 @@ const camadas = [
         <span class="camada-icone"><Icone nome={f.data.icone} class="w-7 h-7" /></span>
         <div class="camada-texto">
           <Titulo class="camada-titulo">
-            <a href={`/frentes/${f.id}`} class="camada-link">{f.data.titulo}</a>
+            <a href={`/subprojetos/${f.id}`} class="camada-link">{f.data.titulo}</a>
           </Titulo>
           {mostrarResumo && <p class="camada-resumo">{f.data.resumo}</p>}
         </div>

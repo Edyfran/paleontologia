@@ -22,4 +22,4 @@ resultados: []
 videos: []
 ---
 
-[Texto de apresentação da frente — enviado pelo grupo responsável.]
+[Texto de apresentação do subprojeto — enviado pelo grupo responsável.]

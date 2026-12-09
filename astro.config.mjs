@@ -17,6 +17,12 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
 
+  // Endereços antigos (antes "frentes", agora "subprojetos"), para links já compartilhados.
+  redirects: {
+    '/frentes': '/subprojetos',
+    '/frentes/[...id]': '/subprojetos/[...id]',
+  },
+
   devToolbar: { enabled: false },
 
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },

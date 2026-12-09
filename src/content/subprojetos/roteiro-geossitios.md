@@ -23,6 +23,6 @@ resultados: []
 videos: []
 ---
 
-[Texto de apresentação da frente — enviado pelo grupo responsável.]
+[Texto de apresentação do subprojeto — enviado pelo grupo responsável.]
 
 O mapa vai mostrar só os geossítios abertos à visitação. Sítios de pesquisa nunca aparecem com localização.

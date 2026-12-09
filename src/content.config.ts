@@ -3,8 +3,8 @@
  *
  * Ele espelha o Ghost para facilitar a migração:
  *  - cada AÇÃO é um "post" do Ghost;
- *  - cada FRENTE é uma "página" do Ghost + uma "tag" com o mesmo nome;
- *  - "tipo" e "frente" funcionam como as tags do post.
+ *  - cada SUBPROJETO é uma "página" do Ghost + uma "tag" com o mesmo nome;
+ *  - "tipo" e "subprojeto" funcionam como as tags do post.
  * Veja a seção "Migração para Ghost" no README.md.
  */
 import { defineCollection, reference } from 'astro:content';
@@ -38,7 +38,7 @@ const acoes = defineCollection({
     data: z.coerce.date(),
     resumo: z.string().max(240, 'O resumo deve ter até 240 caracteres.'),
     tipo: z.enum(Object.keys(TIPOS_ACAO) as [TipoAcao, ...TipoAcao[]]),
-    frente: reference('frentes'),
+    subprojeto: reference('subprojetos'),
     municipio: z.string(), // só o município, NUNCA coordenadas (RNF06)
     capa: z.string().optional(),
     capa_alt: z.string().optional(),
@@ -48,8 +48,8 @@ const acoes = defineCollection({
   }),
 });
 
-const frentes = defineCollection({
-  loader: glob({ pattern: '**/[^_]*.md', base: './src/content/frentes' }),
+const subprojetos = defineCollection({
+  loader: glob({ pattern: '**/[^_]*.md', base: './src/content/subprojetos' }),
   schema: z.object({
     titulo: z.string(),
     titulo_curto: z.string(),
@@ -77,4 +77,4 @@ const frentes = defineCollection({
   }),
 });
 
-export const collections = { acoes, frentes };
+export const collections = { acoes, subprojetos };

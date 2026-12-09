@@ -3,7 +3,7 @@ titulo: "Roda de conversa com artesãos da região"
 data: 2026-09-30
 resumo: "Artesãos e equipe conversaram sobre peças inspiradas nas pegadas e sobre o catálogo digital que vai reunir o trabalho deles."
 tipo: palestra
-frente: empreendedorismo-cultural
+subprojeto: empreendedorismo-cultural
 municipio: "[Município]"
 exemplo: true
 ---

@@ -3,7 +3,7 @@ titulo: "Oficina: como uma pegada vira fóssil"
 data: 2026-11-26
 resumo: "Estudantes fizeram pegadas em argila e acompanharam, passo a passo, como uma marca na lama pode durar milhões de anos."
 tipo: oficina
-frente: educacao-patrimonial
+subprojeto: educacao-patrimonial
 municipio: "[Município]"
 destaque: true
 exemplo: true
