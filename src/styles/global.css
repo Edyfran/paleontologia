@@ -169,8 +169,7 @@
     top: 0.55em;
     width: 0.75rem;
     height: 0.75rem;
-    background: var(--color-oxido);
-    mask: url("/icones/pegada.svg") center / contain no-repeat;
+    background: url("/icones/pegada.webp") center / contain no-repeat;
   }
   .prosa blockquote { border-left: 4px solid var(--color-ocre); padding-left: 1rem; font-size: var(--text-lg); }
   .prosa strong { font-weight: 750; }

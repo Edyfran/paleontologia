@@ -60,7 +60,7 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
         {menu.map((item, i) => (
           <li style={`--i:${i}`}>
             <a href={item.href} aria-current={ativo(item.href) ? 'page' : undefined}>
-              <Icone nome={i % 2 ? 'pegada-redonda' : 'pegada'} class="menu-movel-pegada" />
+              <Icone nome="pegada" class="menu-movel-pegada" />
               {t(item.chave)}
             </a>
           </li>

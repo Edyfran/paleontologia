@@ -229,6 +229,16 @@ Tudo está em **um só arquivo**: `src/styles/tema.css`. Se a SECTIES exigir um 
 
 Depois de mudar as cores, gere de novo a imagem de compartilhamento com `npm run og`. Confira o contraste das cores novas em https://webaim.org/resources/contrastchecker/ (o mínimo é 4,5:1 para texto).
 
+### Trocar a imagem da pegada
+
+A pegada que aparece no logo, nos botões, nas trilhas e nos marcadores de lista é uma só imagem: `public/icones/pegada.webp`. Para trocar:
+
+1. Coloque a imagem nova em `fotos-originais/pegadas.png` (PNG com fundo transparente, de preferência quadrado).
+2. Rode `npm run pegada`. Ele corta as bordas vazias, remove metadados e gera `public/icones/pegada.webp`, o ícone da aba (`public/favicon.png`) e o ícone do celular (`public/apple-touch-icon.png`).
+3. Rode `npm run og` para atualizar a imagem de prévia.
+
+Se a pegada nova apontar para outra direção, ajuste `PEGADA_INCLINACAO` em `src/lib/desenhos.ts` até que, nas trilhas, ela aponte para onde o passo vai.
+
 ---
 
 ## 10. Problemas comuns
@@ -341,4 +351,5 @@ src/components/          peças reutilizáveis (cartões, menu, rodapé...)
 | `npm run preview` | Ver a versão montada |
 | `npm run publicar-previa` | Atualizar a prévia no Netlify |
 | `npm run og` | Gerar de novo a imagem de prévia |
+| `npm run pegada` | Gerar a pegada e os ícones a partir de `fotos-originais/pegadas.png` |
 | `npm run telas` | Screenshots em 375, 768 e 1440 px (desenvolvimento) |

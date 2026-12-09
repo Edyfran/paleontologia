@@ -11,7 +11,7 @@ interface Props {
   semente?: number;
 }
 const { titulo, intro, migalhas = [], para = 'var(--color-osso)' } = Astro.props;
-const deco = trilha({ de: [20, 230], para: [380, 20], passos: 6, escala: 0.9, cor: '#9a3b1f', opacidade: 0.22, afastamento: 16 });
+const deco = trilha({ de: [20, 230], para: [380, 20], passos: 6, escala: 0.9, opacidade: 0.22, afastamento: 16 });
 ---
 <div class="cab">
   <div class="container-site relative">

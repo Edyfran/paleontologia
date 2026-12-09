@@ -1,32 +1,36 @@
 /**
- * Desenhos originais em SVG (pegadas, estratos, caatinga).
+ * Desenhos em SVG (trilhas de pegadas, estratos, caatinga).
  * Cada função devolve um trecho de SVG em texto, para usar com set:html.
  */
 
-/** Pegada de três dedos (terópode), desenhada numa caixa de 64x64 com centro em (32,34). */
-export const PEGADA_D =
-  'M27.4 40C27 28 29.4 14 32 3.5c2.6 10.5 5 24.5 4.6 36.5z M24 44.5C19 35.5 13 24.5 8.2 13.5c8 6.8 16.6 15.2 22.8 24.5z M40 44.5C45 35.5 51 24.5 55.8 13.5c-8 6.8-16.6 15.2-22.8 24.5z M32 58c-5.6 0-8.9-4.6-8.7-10.3C23.5 41.6 27.1 37.5 32 37.5s8.5 4.1 8.7 10.2c.2 5.7-3.1 10.3-8.7 10.3z';
-
-/** Pegada arredondada (saurópode). */
-export const PEGADA_REDONDA =
-  '<path d="M32 61c-11.8 0-19.5-8.6-19.5-20.2C12.5 29.6 20.4 21 32.4 21 44 21 51.5 29.3 51.5 40.3 51.5 52.4 43.6 61 32 61z"/><ellipse cx="19.5" cy="15" rx="4.2" ry="6" transform="rotate(-24 19.5 15)"/><ellipse cx="30.5" cy="10.5" rx="4.2" ry="6.2" transform="rotate(-6 30.5 10.5)"/><ellipse cx="42" cy="12.5" rx="4" ry="5.8" transform="rotate(14 42 12.5)"/>';
+/**
+ * Imagem da pegada (gerada por `npm run pegada` a partir de fotos-originais/pegadas.png).
+ * Na imagem os dedos apontam para cima e para a direita; PEGADA_INCLINACAO desfaz essa
+ * inclinação para que, nas trilhas, a pegada aponte na direção do passo.
+ */
+export const PEGADA_SRC = '/icones/pegada.webp';
+const PEGADA_INCLINACAO = -38;
+const PEGADA_TAMANHO = 46; // lado da imagem numa caixa de 64x64 com centro em (32,34)
 
 interface OpPegada {
   x: number;
   y: number;
   escala?: number;
   giro?: number;
-  cor?: string;
   opacidade?: number;
-  redonda?: boolean;
+  /** Desenha o pé do outro lado (esquerdo/direito), usado nas trilhas. */
+  espelhar?: boolean;
   classe?: string;
   estilo?: string;
+  /** Outro endereço para a imagem (ex.: data URI ao gerar a imagem de prévia). */
+  imagem?: string;
 }
 
 /** Uma pegada posicionada pelo centro. Com classe "pegada-pisa" ela "pisa" ao rolar. */
-export function pegada({ x, y, escala = 1, giro = 0, cor = 'currentColor', opacidade = 1, redonda = false, classe = '', estilo = '' }: OpPegada) {
-  const forma = redonda ? PEGADA_REDONDA : `<path d="${PEGADA_D}"/>`;
-  return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${escala}) translate(-32 -34)"><g class="${classe}" style="transform-box:fill-box;transform-origin:center;${estilo}" fill="${cor}" opacity="${opacidade}">${forma}</g></g>`;
+export function pegada({ x, y, escala = 1, giro = 0, opacidade = 1, espelhar = false, classe = '', estilo = '', imagem = PEGADA_SRC }: OpPegada) {
+  const m = PEGADA_TAMANHO / 2;
+  const forma = `<g transform="translate(32 34) scale(${espelhar ? -1 : 1} 1) rotate(${PEGADA_INCLINACAO}) translate(${-m} ${-m})"><image href="${imagem}" width="${PEGADA_TAMANHO}" height="${PEGADA_TAMANHO}"/></g>`;
+  return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${escala}) translate(-32 -34)"><g class="${classe}" style="transform-box:fill-box;transform-origin:center;${estilo}" opacity="${opacidade}">${forma}</g></g>`;
 }
 
 /** Trilha de passos alternados (esquerdo/direito) ao longo de uma reta. */
@@ -35,13 +39,12 @@ export function trilha(op: {
   para: [number, number];
   passos: number;
   escala?: number | ((i: number) => number);
-  cor?: string;
   opacidade?: number;
   afastamento?: number;
   classe?: string | ((i: number) => string);
-  redonda?: boolean;
+  imagem?: string;
 }) {
-  const { de, para, passos, cor, opacidade, afastamento = 14, redonda } = op;
+  const { de, para, passos, opacidade, afastamento = 14, imagem } = op;
   const dx = para[0] - de[0];
   const dy = para[1] - de[1];
   const ang = (Math.atan2(dy, dx) * 180) / Math.PI + 90; // pegada aponta na direção do passo
@@ -58,9 +61,9 @@ export function trilha(op: {
       y: de[1] + dy * t + ny * afastamento * lado * esc,
       escala: esc,
       giro: ang + lado * 8,
-      cor,
       opacidade,
-      redonda,
+      espelhar: lado === 1,
+      imagem,
       classe: typeof op.classe === 'function' ? op.classe(i) : (op.classe ?? ''),
       estilo: `--i:${i}`,
     });

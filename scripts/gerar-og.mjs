@@ -2,7 +2,7 @@
  * npm run og
  * Gera public/og/padrao.png (1200x630): a imagem que aparece quando alguém
  * compartilha uma página do site no WhatsApp ou no Instagram.
- * Rode de novo se mudar as cores do tema.
+ * Rode de novo se mudar as cores do tema ou a imagem da pegada.
  */
 import sharp from 'sharp';
 import { mkdir } from 'node:fs/promises';
@@ -11,7 +11,10 @@ import { trilha, ondaCamada } from '../src/lib/desenhos.ts';
 const W = 1200, H = 630;
 const camadas = ['#e6c48d', '#b9643a', '#dcb886', '#9a3b1f', '#e3c9a0', '#c9a777']
   .map((c, i) => `<path d="${ondaCamada(W, 380 + i * 30, 8, 11 + i, 8, H)}" fill="${c}"/>`).join('');
-const pegadas = trilha({ de: [700, 640], para: [1150, 420], passos: 5, escala: (i) => 1.9 - i * 0.2, cor: '#7a3a1e', opacidade: 0.9, afastamento: 22 });
+// O sharp não busca /icones/... como o navegador: a pegada vai embutida no SVG.
+const pegadaPng = await sharp('public/icones/pegada.webp').png().toBuffer();
+const imagem = `data:image/png;base64,${pegadaPng.toString('base64')}`;
+const pegadas = trilha({ de: [700, 640], para: [1150, 420], passos: 5, escala: (i) => 1.9 - i * 0.2, opacidade: 0.9, afastamento: 22, imagem });
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e5c3"/><stop offset="1" stop-color="#eec27f"/></linearGradient></defs>

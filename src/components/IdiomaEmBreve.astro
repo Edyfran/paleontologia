@@ -5,7 +5,7 @@ import Icone from './Icone.astro';
 import { trilha } from '../lib/desenhos';
 interface Props { titulo: string; texto: string; voltar: string; lang: 'en' | 'es' }
 const { titulo, texto, voltar, lang } = Astro.props;
-const deco = trilha({ de: [30, 200], para: [370, 40], passos: 5, escala: 1, cor: '#9a3b1f', opacidade: 0.35, afastamento: 18 });
+const deco = trilha({ de: [30, 200], para: [370, 40], passos: 5, escala: 1, opacidade: 0.35, afastamento: 18 });
 ---
 <Base titulo={titulo} descricao={texto}>
   <section class="faixa faixa-osso" lang={lang}>
