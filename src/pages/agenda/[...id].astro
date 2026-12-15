@@ -1,0 +1,134 @@
+---
+/**
+ * Página de um evento (RF05). Muda conforme a data, na hora em que o site é publicado:
+ *  - pré-evento: programação e inscrição;
+ *  - evento: "acontecendo agora" e programação;
+ *  - pós-evento: fotos e relato (ação relacionada).
+ */
+import { getCollection, getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import Galeria from '../../components/Galeria.astro';
+import Icone from '../../components/Icone.astro';
+import T from '../../components/T.astro';
+import { momentoEvento, periodoEvento, ROTULO_MOMENTO, dataISO } from '../../lib/util';
+import { INDEXAR } from '../../config';
+
+export async function getStaticPaths() {
+  const eventos = await getCollection('eventos');
+  return eventos.map((evento) => ({ params: { id: evento.id }, props: { evento } }));
+}
+
+const { evento } = Astro.props;
+const d = evento.data;
+const { Content } = await render(evento);
+const momento = momentoEvento(d);
+const eixos = await Promise.all(d.eixos.map((r) => getEntry(r)));
+const acao = d.acao_relacionada ? await getEntry(d.acao_relacionada) : undefined;
+const inscricaoAberta = momento === 'pre' || momento === 'sem-data';
+
+// Dados estruturados (schema.org/Event) para buscadores, quando o evento tem data
+const jsonLd = d.inicio && INDEXAR ? JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: d.titulo,
+  description: d.resumo,
+  startDate: dataISO(d.inicio),
+  endDate: dataISO(d.fim ?? d.inicio),
+  eventStatus: 'https://schema.org/EventScheduled',
+  location: { '@type': 'Place', name: d.local ?? d.municipio, address: `${d.municipio}, Paraíba` },
+}) : '';
+---
+<Base titulo={d.titulo} descricao={d.resumo} imagem={d.capa} imagemAlt={d.capa_alt}>
+  {jsonLd && <script type="application/ld+json" set:html={jsonLd} slot="head" />}
+  <CabecalhoPagina titulo={d.titulo} intro={d.resumo} migalhas={[{ texto: 'Agenda', href: '/agenda' }, { texto: d.titulo }]}>
+    <p class="mt-5 flex flex-wrap gap-2 relative z-[1]">
+      <span class:list={['selo', { 'selo-breve': momento === 'sem-data', 'selo-agora': momento === 'durante', 'selo-pos': momento === 'pos' }]}>{ROTULO_MOMENTO[momento]}</span>
+      {d.exemplo && <span class="selo selo-exemplo">EXEMPLO</span>}
+    </p>
+  </CabecalhoPagina>
+
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site grid gap-10 lg:grid-cols-[1.5fr_1fr] items-start">
+      <div>
+        <ol class="etapas" aria-label="Etapas do evento">
+          <li aria-current={inscricaoAberta ? 'step' : undefined}>Pré-evento</li>
+          <li aria-current={momento === 'durante' ? 'step' : undefined}>Evento</li>
+          <li aria-current={momento === 'pos' ? 'step' : undefined}>Pós-evento</li>
+        </ol>
+
+        {momento === 'pos' && (
+          <p class="aviso mt-6"><Icone nome="check" class="w-5 h-5 shrink-0" />Este evento já aconteceu. Veja abaixo as fotos e como foi.</p>
+        )}
+        {momento === 'durante' && (
+          <p class="aviso aviso-agora mt-6"><Icone nome="relogio" class="w-5 h-5 shrink-0" />O evento está acontecendo agora.</p>
+        )}
+
+        <h2 class="titulo-3 mt-8">{momento === 'pos' ? 'Como foi' : 'Sobre o evento'}</h2>
+        <div class="prosa mt-4"><Content /></div>
+
+        {d.programacao.length > 0 && (
+          <>
+            <h2 class="titulo-3 mt-12">Programação</h2>
+            <ol class="programacao mt-4">
+              {d.programacao.map((p) => (
+                <li>
+                  {(p.dia || p.hora) && <span class="prog-quando">{[p.dia, p.hora].filter(Boolean).join(', ')}</span>}
+                  <span><T texto={p.atividade} /></span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+
+        {acao && (
+          <a href={`/acoes/${acao.id}`} class="botao mt-10">Leia como foi: {acao.data.titulo} <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+        )}
+      </div>
+
+      <aside class="ficha" aria-labelledby="titulo-quando">
+        <h2 id="titulo-quando" class="titulo-3">Quando e onde</h2>
+        <dl class="mt-4">
+          <div class="ficha-linha"><dt>Data</dt><dd>{d.inicio ? <time datetime={dataISO(d.inicio)}>{periodoEvento(d)}</time> : <T texto={periodoEvento(d)} />}</dd></div>
+          <div class="ficha-linha"><dt>Município</dt><dd><T texto={d.municipio} /></dd></div>
+          {d.local && <div class="ficha-linha"><dt>Local</dt><dd><T texto={d.local} /></dd></div>}
+          {eixos.length > 0 && (
+            <div class="ficha-linha">
+              <dt>Eixos</dt>
+              <dd>{eixos.map((e, i) => e && <><a href={`/complexo-cientifico/${e.id}`}>{e.data.titulo_curto}</a>{i < eixos.length - 1 ? ', ' : ''}</>)}</dd>
+            </div>
+          )}
+        </dl>
+        {inscricaoAberta && (
+          d.inscricao_url ? (
+            <a href={d.inscricao_url} class="botao mt-5 w-full justify-center" target="_blank" rel="noopener">Inscreva-se <Icone nome="externo" class="botao-icone w-5 h-5" /><span class="sr-only"> (abre em nova aba)</span></a>
+          ) : (
+            <p class="mt-5 text-sm"><T texto={d.inscricao_texto ?? '[Link de inscrição]'} /></p>
+          )
+        )}
+      </aside>
+    </div>
+  </section>
+
+  {momento === 'pos' && (
+    <div class="pb-16"><Galeria fotos={d.fotos} titulo="Fotos do evento" tema="museu" /></div>
+  )}
+</Base>
+
+<style>
+  .etapas { display: flex; flex-wrap: wrap; gap: 0.4rem; counter-reset: etapa; }
+  .etapas li { counter-increment: etapa; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.9rem 0.35rem 0.4rem; border: 2px dashed var(--color-arenito-escuro); border-radius: 999px; font-weight: 700; font-size: 0.9rem; color: var(--color-texto-suave); }
+  .etapas li::before { content: counter(etapa); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--color-arenito); color: var(--color-folhelho); font-size: 0.8rem; }
+  .etapas li[aria-current] { border-style: solid; border-color: var(--color-folhelho); background: var(--color-ocre); color: var(--color-folhelho); }
+  .etapas li[aria-current]::before { background: var(--color-folhelho); color: var(--color-ocre-claro); }
+  .aviso { display: flex; gap: 0.6rem; align-items: center; max-width: var(--container-texto); padding: 0.8rem 1rem; border-radius: var(--radius-seixo-b); background: var(--color-arenito); border: 2px solid var(--color-folhelho); font-weight: 650; }
+  .aviso-agora { background: var(--color-oxido); color: var(--color-osso-claro); border-color: var(--color-oxido); }
+  .programacao { max-width: var(--container-texto); border-left: 3px solid var(--color-ocre); }
+  .programacao li { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; padding: 0.6rem 0 0.6rem 1.1rem; position: relative; }
+  .programacao li::before { content: ''; position: absolute; left: -0.5rem; top: 1rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--color-folhelho); }
+  .prog-quando { font-weight: 750; min-width: 6rem; }
+  .ficha { position: sticky; top: 6rem; padding: 1.4rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); box-shadow: 5px 6px 0 var(--color-folhelho); }
+  .ficha-linha { padding-block: 0.65rem; border-top: 1.5px dashed var(--color-borda); }
+  .ficha-linha:first-child { border-top: 0; padding-top: 0; }
+  .ficha dt { font-weight: 750; font-size: 0.85rem; color: var(--color-texto-suave); }
+</style>

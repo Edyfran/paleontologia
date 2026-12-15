@@ -1,0 +1,123 @@
+---
+/**
+ * Área do Complexo Científico do Sertão (IF Sertão PB, grupo Vale dos Dinossauros de Sousa).
+ * Reúne os eixos do cronograma de entregas (RF01) e os produtos de cada um.
+ */
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import CardEixo from '../../components/CardEixo.astro';
+import CardEvento from '../../components/CardEvento.astro';
+import Atalhos from '../../components/Atalhos.astro';
+import DivisorEstrato from '../../components/DivisorEstrato.astro';
+import Icone from '../../components/Icone.astro';
+import T from '../../components/T.astro';
+import equipe from '../../data/equipe.json';
+import { eixosOrdenados, momentoEvento } from '../../lib/util';
+
+const todos = await eixosOrdenados();
+const eixos = todos.filter((e) => !e.data.em_definicao);
+const emDefinicao = todos.filter((e) => e.data.em_definicao);
+const eventos = (await getCollection('eventos')).filter((e) => momentoEvento(e.data) !== 'pos');
+const pessoas = equipe.filter((m) => m.grupo === 'ifsertao');
+---
+<Base titulo="Complexo Científico do Sertão" descricao="Projeto do grupo Vale dos Dinossauros de Sousa (IF Sertão PB): comunidade e turismo, artesãos, Caatinga, modelos 3D, cursos FIC e vídeos 360." fundoFinal="var(--color-osso)">
+  <CabecalhoPagina
+    titulo="Complexo Científico do Sertão"
+    intro="O projeto Complexo Científico do Sertão Geopaleontológico e Arqueológico, do grupo Vale dos Dinossauros de Sousa (IF Sertão PB), trabalha em seis eixos: da comunidade e dos artesãos à Caatinga, aos modelos 3D, aos cursos e aos vídeos 360."
+    migalhas={[{ texto: 'Complexo Científico' }]}
+  >
+    <p class="mt-4 text-sm relative z-[1] text-[#4a382c]">Coordenação: profa. Rackynelly Alves Sarmento Soares.</p>
+  </CabecalhoPagina>
+
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-eixos">
+    <div class="container-site">
+      <h2 id="titulo-eixos" class="titulo-2">Seis eixos de trabalho</h2>
+      <p class="texto-intro mt-3">Cada eixo tem objetivos, responsáveis, um cronograma e produtos que chegam ao site.</p>
+      <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
+        {eixos.map((e, i) => <li><CardEixo eixo={e} i={i} /></li>)}
+      </ul>
+      {emDefinicao.map((e) => (
+        <p class="definicao mt-8">
+          <Icone nome={e.data.icone} class="w-6 h-6 shrink-0" />
+          <span>
+            <strong>Também na Fase 2: <a href={`/complexo-cientifico/${e.id}`}>{e.data.titulo}</a>.</strong>{' '}
+            {e.data.resumo} As atividades ainda estão em definição.
+          </span>
+        </p>
+      ))}
+    </div>
+  </section>
+
+  <DivisorEstrato de="var(--color-osso)" para="var(--color-folhelho)" veio="var(--color-oxido)" variante={2} />
+  <section class="faixa faixa-folhelho" aria-labelledby="titulo-produtos">
+    <div class="container-site">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="titulo-produtos" class="titulo-2">O que o projeto entrega</h2>
+          <p class="texto-intro mt-3">Os produtos dos eixos, publicados aqui à medida que ficam prontos.</p>
+        </div>
+        <a href="/complexo-cientifico/resultados-fase-1" class="botao">Resultados da Fase 1 <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+      </div>
+      <div class="mt-8"><Atalhos /></div>
+    </div>
+  </section>
+  <DivisorEstrato de="var(--color-folhelho)" para="var(--color-osso)" veio="var(--color-ocre)" />
+
+  {eventos.length > 0 && (
+    <section class="faixa faixa-osso pt-10" aria-labelledby="titulo-agenda">
+      <div class="container-site">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <h2 id="titulo-agenda" class="titulo-2">Na agenda</h2>
+          <a href="/agenda" class="botao botao-claro">Ver a agenda</a>
+        </div>
+        <ul class="mt-8 grid gap-5 md:grid-cols-2" role="list">
+          {eventos.map((e) => <li><CardEvento evento={e} /></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="faixa faixa-osso pt-4" aria-labelledby="titulo-fases">
+    <div class="container-site grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+      <div>
+        <h2 id="titulo-fases" class="titulo-2">Duas fases</h2>
+        <p class="texto-intro mt-3">O cronograma conta os meses a partir do início de cada fase.</p>
+      </div>
+      <ol class="fases" role="list">
+        <li class="fase">
+          <span class="fase-num">1</span>
+          <div>
+            <h3 class="titulo-3">Fase 1, 5 meses</h3>
+            <p class="mt-2">Oficinas com a comunidade e os artesãos, marca coletiva, restauração na Caatinga, escaneamento e impressão 3D, curso de Agente de Informações Turísticas e os primeiros vídeos 360.</p>
+          </div>
+        </li>
+        <li class="fase">
+          <span class="fase-num">2</span>
+          <div>
+            <h3 class="titulo-3">Fase 2, 6 meses</h3>
+            <p class="mt-2">Evento de culminância, feira de economia solidária, site, catálogo dos artesãos, e-book, caderno ilustrado, documentário, novos cursos FIC, educação ambiental no MONA e os demais vídeos 360.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="faixa faixa-osso pt-0" aria-labelledby="titulo-equipe-cc">
+    <div class="container-site">
+      <h2 id="titulo-equipe-cc" class="titulo-3">Quem faz</h2>
+      <ul class="mt-5 flex flex-wrap gap-2" role="list">
+        {pessoas.map((p) => <li class="pessoa"><T texto={p.nome} /></li>)}
+      </ul>
+      <a href="/equipe?grupo=ifsertao" class="botao botao-claro mt-6">Equipe e o papel de cada um</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .definicao { display: flex; gap: 0.75rem; align-items: flex-start; max-width: 48rem; padding: 1rem 1.2rem; border: 2px dashed var(--color-arenito-escuro); border-radius: var(--radius-seixo-b); background: var(--color-superficie); }
+  .fases { display: grid; gap: 1rem; }
+  .fase { display: flex; gap: 1.1rem; align-items: flex-start; padding: 1.2rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); }
+  .fase-num { display: grid; place-items: center; flex-shrink: 0; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: var(--color-ocre); border: 2px solid var(--color-folhelho); font-family: var(--font-display); font-weight: 850; font-size: 1.9rem; }
+  .pessoa { padding: 0.35rem 0.85rem; border: 1.5px solid var(--color-folhelho); border-radius: 999px; background: var(--color-superficie); font-weight: 650; font-size: 0.9375rem; }
+</style>

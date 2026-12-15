@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sitio-1",
+    "titulo": "[Nome do sítio 1]",
+    "municipio": "[Município]",
+    "descricao": "[O que se vê no vídeo — enviado pelo responsável pelos vídeos 360]",
+    "lote": "1",
+    "youtube": "",
+    "legendas": false
+  },
+  {
+    "id": "sitio-2",
+    "titulo": "[Nome do sítio 2]",
+    "municipio": "[Município]",
+    "descricao": "[O que se vê no vídeo]",
+    "lote": "1",
+    "youtube": "",
+    "legendas": false
+  },
+  {
+    "id": "sitio-3",
+    "titulo": "[Nome do sítio 3]",
+    "municipio": "[Município]",
+    "descricao": "[O que se vê no vídeo]",
+    "lote": "1",
+    "youtube": "",
+    "legendas": false
+  },
+  {
+    "id": "demais-sitios",
+    "titulo": "[Demais sítios]",
+    "municipio": "[Municípios]",
+    "descricao": "Os vídeos dos demais sítios são publicados ao longo da Fase 2, até o Mês 6.",
+    "lote": "2",
+    "youtube": "",
+    "legendas": false
+  }
+]

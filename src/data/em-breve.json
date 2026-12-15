@@ -1,10 +1,8 @@
 [
-  { "titulo": "Publicações", "fase": "2", "icone": "documento", "texto": "Artigos, resumos e livros do projeto, por ano e por grupo, com link para o texto completo." },
-  { "titulo": "Materiais educativos", "fase": "2", "icone": "cubo", "texto": "Materiais para baixar e usar em sala, incluindo modelos 3D para impressão." },
-  { "titulo": "Espaço Escola", "fase": "2", "icone": "escola", "texto": "Conteúdo lúdico para alunos e professores da educação básica." },
-  { "titulo": "Leve o projeto até você", "fase": "2", "icone": "pessoas", "texto": "Escolas e prefeituras pedem ações do projeto na sua cidade." },
-  { "titulo": "Mapa de impacto", "fase": "2", "icone": "mapa", "texto": "As escolas atendidas pelo projeto, marcadas por município." },
-  { "titulo": "Acervo digital", "fase": "3", "icone": "acervo", "texto": "Os registros fossilíferos e arqueológicos do projeto, abertos para consulta." },
-  { "titulo": "Roteiro geoturístico", "fase": "3", "icone": "rota", "texto": "Os geossítios com pegadas abertos à visitação, com página e mapa." },
-  { "titulo": "Pergunte ao paleontólogo", "fase": "3", "icone": "pergunta", "texto": "Envie a sua pergunta. As respostas viram publicações aqui no site." }
+  {"titulo": "Publicações", "fase": "2", "icone": "documento", "texto": "Artigos, resumos e livros do projeto, por ano e por grupo, com link para o texto completo."},
+  {"titulo": "Espaço Escola", "fase": "2", "icone": "escola", "texto": "Conteúdo lúdico para alunos e professores da educação básica."},
+  {"titulo": "Mapa de impacto", "fase": "2", "icone": "mapa", "texto": "As escolas atendidas pelo projeto, marcadas por município."},
+  {"titulo": "Acervo digital", "fase": "3", "icone": "acervo", "texto": "Os registros fossilíferos e arqueológicos do projeto, abertos para consulta."},
+  {"titulo": "Roteiro geoturístico", "fase": "3", "icone": "rota", "texto": "Os geossítios com pegadas abertos à visitação, com página e mapa."},
+  {"titulo": "Pergunte ao paleontólogo", "fase": "3", "icone": "pergunta", "texto": "Envie a sua pergunta. As respostas viram publicações aqui no site."}
 ]

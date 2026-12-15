@@ -1,0 +1,77 @@
+---
+/** Resultados da Fase 1 (RF02): os produtos da Fase 1 de cada eixo, com a situação de cada um. */
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import Icone from '../../components/Icone.astro';
+import { SITUACOES_PRODUTO } from '../../content.config';
+import { eixosOrdenados } from '../../lib/util';
+
+const eixos = (await eixosOrdenados())
+  .map((e) => ({ eixo: e, produtos: e.data.produtos.filter((p) => p.fase === '1') }))
+  .filter((e) => e.produtos.length);
+const todos = eixos.flatMap((e) => e.produtos);
+const contagem = Object.keys(SITUACOES_PRODUTO).map((s) => ({
+  s: s as keyof typeof SITUACOES_PRODUTO,
+  n: todos.filter((p) => p.situacao === s).length,
+})).filter((c) => c.n);
+---
+<Base titulo="Resultados da Fase 1" descricao="Os produtos entregues na Fase 1 do Complexo Científico do Sertão, eixo por eixo.">
+  <CabecalhoPagina
+    titulo="Resultados da Fase 1"
+    intro="O que cada eixo do Complexo Científico do Sertão produziu nos cinco meses da Fase 1, e onde encontrar cada produto aqui no site."
+    migalhas={[{ texto: 'Complexo Científico', href: '/complexo-cientifico' }, { texto: 'Resultados da Fase 1' }]}
+  />
+
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-resumo">
+    <div class="container-site">
+      <h2 id="titulo-resumo" class="sr-only">Resumo</h2>
+      <ul class="numeros" role="list">
+        <li class="numero"><span class="numero-valor">{todos.length}</span><span>produtos na Fase 1</span></li>
+        <li class="numero"><span class="numero-valor">{eixos.length}</span><span>eixos de trabalho</span></li>
+        {contagem.map((c) => (
+          <li class="numero"><span class="numero-valor">{c.n}</span><span>{SITUACOES_PRODUTO[c.s].toLowerCase()}</span></li>
+        ))}
+      </ul>
+      <p class="mt-4 text-sm max-w-2xl"><span class="ph">[A coordenação confirma a situação de cada produto: em src/content/eixos/, troque "a-confirmar" por "entregue", "em-producao" ou "previsto".]</span></p>
+
+      <div class="mt-12 grid gap-8">
+        {eixos.map(({ eixo, produtos }) => (
+          <article class="bloco" aria-labelledby={`r-${eixo.id}`}>
+            <header class="bloco-cab">
+              <span class="bloco-icone"><Icone nome={eixo.data.icone} class="w-6 h-6" /></span>
+              <h2 id={`r-${eixo.id}`} class="titulo-3"><a href={`/complexo-cientifico/${eixo.id}`}>{eixo.data.titulo}</a></h2>
+            </header>
+            <ul class="bloco-lista" role="list">
+              {produtos.map((p) => (
+                <li>
+                  <div>
+                    {p.link ? <a href={p.link} class="font-bold">{p.nome}</a> : <span class="font-bold">{p.nome}</span>}
+                    {p.mes && <span class="block text-sm text-[var(--color-texto-suave)]">Fase 1, {p.mes}</span>}
+                  </div>
+                  <span class:list={['selo', `situacao-${p.situacao}`]}>{SITUACOES_PRODUTO[p.situacao]}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+
+      <p class="mt-12 flex flex-wrap gap-4">
+        <a href="/acoes" class="botao">Registros das ações <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+        <a href="/complexo-cientifico" class="botao botao-claro">Voltar ao Complexo Científico</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .numeros { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+  .numero { display: flex; flex-direction: column; padding: 1rem 1.1rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); font-weight: 650; line-height: 1.25; }
+  .numero-valor { font-family: var(--font-display); font-weight: 850; font-size: 3rem; line-height: 1; color: var(--color-oxido); }
+  .bloco { border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); background: var(--color-superficie); overflow: hidden; }
+  .bloco-cab { display: flex; align-items: center; gap: 0.8rem; padding: 0.9rem 1.2rem; background: var(--color-arenito); border-bottom: 2px solid var(--color-folhelho); }
+  .bloco-cab a { color: var(--color-texto); }
+  .bloco-icone { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex-shrink: 0; border-radius: 50%; background: var(--color-osso-claro); border: 2px solid var(--color-folhelho); }
+  .bloco-lista li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1.2rem; }
+  .bloco-lista li + li { border-top: 1.5px dashed var(--color-borda); }
+</style>

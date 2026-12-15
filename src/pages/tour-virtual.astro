@@ -1,0 +1,94 @@
+---
+/**
+ * Tour virtual com os vídeos 360 dos sítios (RF03).
+ * Os vídeos ficam no YouTube (RNF04) e só carregam no clique.
+ * Para acrescentar um vídeo, edite src/data/videos-360.json.
+ */
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import CabecalhoPagina from '../components/CabecalhoPagina.astro';
+import VideoExterno from '../components/VideoExterno.astro';
+import DivisorEstrato from '../components/DivisorEstrato.astro';
+import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
+import { TOUR_VIRTUAL_URL } from '../config';
+
+const videos = await getCollection('videos360');
+const lote1 = videos.filter((v) => v.data.lote === '1');
+const lote2 = videos.filter((v) => v.data.lote === '2');
+---
+<Base titulo="Tour virtual 360" descricao="Vídeos em 360 graus dos sítios da região do Vale dos Dinossauros: olhe em volta pelo celular ou pelo computador.">
+  <CabecalhoPagina
+    titulo="Tour virtual 360"
+    intro="Vídeos em 360 graus dos sítios. Arraste a imagem com o dedo ou o mouse, ou mova o celular, para olhar em volta como se estivesse lá."
+    migalhas={[{ texto: 'Visite o Vale', href: '/visite-o-vale' }, { texto: 'Tour virtual' }]}
+  />
+
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-como">
+    <div class="container-site">
+      <h2 id="titulo-como" class="sr-only">Como assistir</h2>
+      <ul class="dicas" role="list">
+        <li><Icone nome="tour" class="w-6 h-6" /><span><strong>No computador:</strong> clique e arraste dentro do vídeo.</span></li>
+        <li><Icone nome="pessoas" class="w-6 h-6" /><span><strong>No celular:</strong> mova o aparelho ou arraste com o dedo. Pelo app do YouTube funciona melhor.</span></li>
+        <li><Icone nome="cubo" class="w-6 h-6" /><span><strong>Com óculos de realidade virtual:</strong> abra no app do YouTube e toque no ícone dos óculos.</span></li>
+      </ul>
+      <p class="mt-5 flex items-start gap-2 text-sm text-[var(--color-texto-suave)] max-w-3xl">
+        <Icone nome="local" class="w-4 h-4 mt-0.5 shrink-0" />
+        Para proteger os sítios, os vídeos mostram só o município, nunca a localização exata.
+      </p>
+    </div>
+  </section>
+
+  <section class="faixa faixa-osso pt-0" aria-labelledby="titulo-lote1">
+    <div class="container-site">
+      <h2 id="titulo-lote1" class="titulo-2">Os três primeiros sítios</h2>
+      <ul class="mt-8 grid gap-8 md:grid-cols-2 xl:grid-cols-3" role="list">
+        {lote1.map((v) => (
+          <li class="sitio">
+            <VideoExterno url={v.data.youtube} titulo={v.data.titulo} legendas={v.data.legendas} is360 provisorio="[Link do vídeo 360 no YouTube — enviado pelo responsável pelos vídeos 360]" />
+            <h3 class="titulo-3 mt-4 text-2xl"><T texto={v.data.titulo} /></h3>
+            <p class="mt-1 text-sm inline-flex items-center gap-1 text-[var(--color-texto-suave)]"><Icone nome="local" class="w-4 h-4" /><T texto={v.data.municipio} />{v.data.duracao && ` · ${v.data.duracao}`}</p>
+            <p class="mt-2 text-[var(--color-texto-suave)]"><T texto={v.data.descricao} /></p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  {lote2.length > 0 && (
+    <>
+      <DivisorEstrato de="var(--color-osso)" para="var(--color-folhelho)" veio="var(--color-oxido)" variante={2} />
+      <section class="faixa faixa-folhelho" aria-labelledby="titulo-lote2">
+        <div class="container-site">
+          <h2 id="titulo-lote2" class="titulo-2">Mais sítios</h2>
+          <p class="texto-intro mt-3">Os demais vídeos são publicados ao longo da Fase 2 do projeto.</p>
+          <ul class="mt-8 grid gap-8 md:grid-cols-2 xl:grid-cols-3" role="list">
+            {lote2.map((v) => (
+              <li>
+                <VideoExterno url={v.data.youtube} titulo={v.data.titulo} legendas={v.data.legendas} is360 provisorio={v.data.descricao} />
+                {v.data.youtube && <h3 class="titulo-3 mt-4 text-2xl"><T texto={v.data.titulo} /></h3>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      <DivisorEstrato de="var(--color-folhelho)" para="var(--color-osso)" veio="var(--color-ocre)" />
+    </>
+  )}
+
+  <section class="faixa faixa-osso pt-10" aria-labelledby="titulo-museu-tour">
+    <div class="container-site grid gap-6 md:grid-cols-[1.3fr_1fr] items-center">
+      <div>
+        <h2 id="titulo-museu-tour" class="titulo-3">Quer ver ao vivo?</h2>
+        <p class="mt-3 max-w-xl">O museu do Centro de Visitantes do Monumento Natural Vale dos Dinossauros recebe visitantes em Sousa.{TOUR_VIRTUAL_URL ? ' O tour virtual do museu também está na página Visite o Vale.' : ''}</p>
+      </div>
+      <a href="/visite-o-vale" class="botao justify-self-start">Planeje a sua visita <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .dicas { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .dicas li { display: flex; gap: 0.7rem; align-items: flex-start; padding: 1rem; border: 2px solid var(--color-borda); border-radius: var(--radius-seixo-b); background: var(--color-superficie); font-size: var(--text-sm); }
+  .dicas :global(svg) { flex-shrink: 0; color: var(--color-oxido); }
+</style>

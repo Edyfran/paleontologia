@@ -16,7 +16,7 @@ const d = acao.data;
 const Titulo = nivelTitulo;
 const href = `/acoes/${acao.id}`;
 ---
-<article class={`card card-${variante}`} data-tipo={d.tipo} data-subprojeto={d.subprojeto.id}>
+<article class={`card card-${variante}`} data-tipo={d.tipo} data-subprojeto={d.subprojeto?.id} data-eixo={d.eixo?.id}>
   <div class="card-midia" transition:name={`capa-${acao.id}`}>
     {d.capa ? (
       <img src={d.capa} alt={d.capa_alt ?? ''} loading="lazy" decoding="async" />

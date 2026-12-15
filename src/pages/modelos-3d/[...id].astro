@@ -1,0 +1,85 @@
+---
+/** Página de um modelo 3D: visualizador (RF09), metadados, link ao Tainacan (RF10) e licença (RNF09). */
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import Visualizador3D from '../../components/Visualizador3D.astro';
+import Galeria from '../../components/Galeria.astro';
+import Icone from '../../components/Icone.astro';
+import T from '../../components/T.astro';
+import { LICENCAS } from '../../content.config';
+import { TIPOS_MODELO } from '../../lib/util';
+
+export async function getStaticPaths() {
+  const modelos = await getCollection('modelos3d');
+  return modelos.map((modelo) => ({ params: { id: modelo.id }, props: { modelo } }));
+}
+
+const { modelo } = Astro.props;
+const d = modelo.data;
+const { Content } = await render(modelo);
+const lic = LICENCAS[d.licenca];
+const titulo = d.titulo.replace(/[[\]]/g, '');
+
+const metadados: [string, string | undefined][] = [
+  ['Tipo', TIPOS_MODELO[d.tipo]],
+  ['Município', d.municipio],
+  ['Período geológico', d.periodo_geologico],
+  ['Dimensões', d.dimensoes],
+  ['Nº de registro', d.tombo],
+  ['Instituição', d.instituicao],
+  ['Técnica de digitalização', d.tecnica],
+  ['Software', d.software],
+  ['Data da digitalização', d.data_digitalizacao],
+];
+---
+<Base titulo={titulo} descricao={d.resumo} imagem={d.poster} imagemAlt={d.poster_alt}>
+  <CabecalhoPagina titulo={titulo} intro={d.resumo} migalhas={[{ texto: 'Modelos 3D', href: '/modelos-3d' }, { texto: titulo }]}>
+    <p class="mt-5 flex flex-wrap gap-2 relative z-[1]">
+      <span class="selo"><Icone nome="cubo" class="w-4 h-4" />{TIPOS_MODELO[d.tipo]}</span>
+      {d.exemplo && <span class="selo selo-exemplo">EXEMPLO</span>}
+    </p>
+  </CabecalhoPagina>
+
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site grid gap-10 lg:grid-cols-[1.5fr_1fr] items-start">
+      <div>
+        <Visualizador3D titulo={titulo} glb={d.glb} sketchfab={d.sketchfab} poster={d.poster} posterAlt={d.poster_alt} />
+        <h2 class="titulo-3 mt-10">Sobre a peça</h2>
+        <div class="prosa mt-4"><Content /></div>
+      </div>
+
+      <aside class="ficha" aria-labelledby="titulo-metadados">
+        <h2 id="titulo-metadados" class="titulo-3">Dados da peça</h2>
+        <dl class="mt-4">
+          {metadados.map(([rotulo, valor]) => (
+            <div class="ficha-linha"><dt>{rotulo}</dt><dd>{valor ? <T texto={valor} /> : <span class="text-[var(--color-texto-suave)]">Não informado</span>}</dd></div>
+          ))}
+          <div class="ficha-linha">
+            <dt>Licença do modelo</dt>
+            <dd>{lic.url ? <a href={lic.url} target="_blank" rel="noopener license">{lic.nome}</a> : <T texto={lic.nome} />}</dd>
+          </div>
+        </dl>
+        <div class="mt-5 grid gap-3">
+          {d.tainacan_url ? (
+            <a href={d.tainacan_url} class="botao justify-center" target="_blank" rel="noopener"><Icone nome="acervo" class="w-5 h-5" />Ver no acervo (Tainacan)<span class="sr-only"> (abre em nova aba)</span></a>
+          ) : (
+            <p class="text-sm"><span class="ph">[Link do registro no Tainacan]</span></p>
+          )}
+          {d.arquivo_impressao && (
+            <a href={d.arquivo_impressao} class="botao botao-claro justify-center" download><Icone nome="baixar" class="w-5 h-5" />Baixar para imprimir em 3D</a>
+          )}
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {d.imagens.length > 0 && <div class="pb-16"><Galeria fotos={d.imagens} titulo="Imagens da peça" /></div>}
+</Base>
+
+<style>
+  .ficha { position: sticky; top: 6rem; padding: 1.4rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); box-shadow: 5px 6px 0 var(--color-folhelho); }
+  .ficha-linha { padding-block: 0.6rem; border-top: 1.5px dashed var(--color-borda); }
+  .ficha-linha:first-child { border-top: 0; padding-top: 0; }
+  .ficha dt { font-weight: 750; font-size: 0.85rem; color: var(--color-texto-suave); }
+</style>

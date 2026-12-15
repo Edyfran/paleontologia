@@ -33,5 +33,8 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // O visualizador 3D (model-viewer, ~1 MB) fica num arquivo à parte, baixado só
+    // quando alguém clica em "Ver em 3D" (RNF04). Por isso o limite do aviso é maior.
+    build: { chunkSizeWarningLimit: 1100 },
   },
 });

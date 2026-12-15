@@ -1,0 +1,52 @@
+---
+/** Grade de atalhos para os produtos do Complexo Científico (tour, 3D, catálogo, cursos...). */
+import Icone from './Icone.astro';
+
+interface Props { nivelTitulo?: 'h2' | 'h3'; sem?: string[] }
+const { nivelTitulo = 'h3', sem = [] } = Astro.props;
+const Titulo = nivelTitulo;
+const itens = [
+  { href: '/tour-virtual', icone: 'tour', titulo: 'Tour virtual 360', texto: 'Olhe em volta nos sítios, pelo celular ou computador.' },
+  { href: '/modelos-3d', icone: 'cubo', titulo: 'Modelos 3D', texto: 'Fósseis digitalizados para girar, aproximar e imprimir.' },
+  { href: '/catalogo-artesaos', icone: 'pote', titulo: 'Catálogo dos artesãos', texto: 'Peças da região, com contato direto de quem faz.' },
+  { href: '/cursos', icone: 'escola', titulo: 'Cursos FIC', texto: 'Turismo e economia criativa, com certificado.' },
+  { href: '/materiais', icone: 'baixar', titulo: 'Materiais para baixar', texto: 'E-book do curso e caderno ilustrado.' },
+  { href: '/agenda', icone: 'calendario', titulo: 'Agenda', texto: 'Evento de culminância e feira de economia solidária.' },
+  { href: '/complexo-cientifico/documentario', icone: 'filme', titulo: 'Documentário', texto: 'Curta-metragem sobre o patrimônio de Sousa.' },
+  { href: '/parceiros', icone: 'aperto', titulo: 'Parceiros', texto: 'Quem caminha com o projeto.' },
+].filter((i) => !sem.includes(i.href));
+---
+<ul class="atalhos" role="list">
+  {itens.map((i) => (
+    <li>
+      <a href={i.href} class="atalho">
+        <span class="atalho-icone"><Icone nome={i.icone} class="w-6 h-6" /></span>
+        <Titulo class="atalho-titulo">{i.titulo}</Titulo>
+        <span class="atalho-texto">{i.texto}</span>
+        <Icone nome="seta" class="atalho-seta w-5 h-5" />
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .atalhos { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .atalho {
+    position: relative; display: flex; flex-direction: column; gap: 0.35rem; height: 100%;
+    padding: 1rem 1.1rem 1.1rem;
+    background: var(--color-superficie); color: var(--color-texto); text-decoration: none;
+    border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b);
+    transition: background-color 0.2s, transform 0.3s var(--ease-pisada), box-shadow 0.3s var(--ease-pisada);
+  }
+  .atalho:hover { background: var(--color-ocre); transform: translate(-2px, -3px); box-shadow: 4px 5px 0 var(--color-folhelho); }
+  .atalho-icone { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--color-arenito); border: 2px solid var(--color-folhelho); color: var(--color-folhelho); margin-bottom: 0.3rem; }
+  .atalho-titulo { font-size: 1.4rem; line-height: 1.05; padding-right: 1.5rem; }
+  .atalho-texto { font-size: 0.875rem; color: var(--color-texto-suave); line-height: 1.45; }
+  .atalho:hover .atalho-texto { color: var(--color-folhelho); }
+  .atalho :global(.atalho-seta) { position: absolute; right: 1rem; top: 1.2rem; transition: transform 0.3s var(--ease-pisada); }
+  .atalho:hover :global(.atalho-seta) { transform: translateX(4px); }
+  .faixa-folhelho .atalho { border-color: #5a463a; }
+  .faixa-folhelho .atalho:hover { color: var(--color-folhelho); border-color: var(--color-folhelho); }
+  .faixa-folhelho .atalho:hover .atalho-titulo { color: var(--color-folhelho); }
+  @media (prefers-reduced-motion: reduce) { .atalho:hover { transform: none; } }
+</style>

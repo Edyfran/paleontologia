@@ -1,0 +1,65 @@
+---
+/** Cursos FIC e capacitações (RF11). Cada curso é um arquivo em src/content/cursos/. */
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import Icone from '../../components/Icone.astro';
+import T from '../../components/T.astro';
+import { SITUACOES_CURSO } from '../../lib/util';
+
+const ordemSituacao = ['inscricoes-abertas', 'em-andamento', 'previsto', 'a-confirmar', 'encerrado'];
+const cursos = (await getCollection('cursos')).sort(
+  (a, b) => ordemSituacao.indexOf(a.data.situacao) - ordemSituacao.indexOf(b.data.situacao) || a.data.ordem - b.data.ordem,
+);
+const abertos = cursos.filter((c) => c.data.situacao === 'inscricoes-abertas');
+---
+<Base titulo="Cursos" descricao="Cursos FIC gratuitos de turismo e economia criativa no sertão da Paraíba: ementa, datas, inscrição e certificado.">
+  <CabecalhoPagina
+    titulo="Cursos"
+    intro="Cursos de Formação Inicial e Continuada (FIC) e capacitações sobre turismo, atendimento e economia criativa, com certificado do IFPB."
+    migalhas={[{ texto: 'Complexo Científico', href: '/complexo-cientifico' }, { texto: 'Cursos' }]}
+  />
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-cursos">
+    <div class="container-site">
+      <h2 id="titulo-cursos" class="sr-only">Lista de cursos</h2>
+      {abertos.length > 0 && (
+        <p class="aberto mb-8"><Icone nome="info" class="w-5 h-5 shrink-0" /><span><strong>{abertos.length === 1 ? 'Inscrições abertas' : `${abertos.length} cursos com inscrições abertas`}:</strong> {abertos.map((c) => c.data.titulo).join('; ')}.</span></p>
+      )}
+      <ul class="grid gap-6 md:grid-cols-2" role="list">
+        {cursos.map((c) => (
+          <li>
+            <article class="curso">
+              <p class="flex flex-wrap gap-1.5">
+                <span class="selo">{c.data.tipo === 'fic' ? 'Curso FIC' : 'Capacitação'}</span>
+                <span class:list={['selo', `situacao-${c.data.situacao}`]}>{SITUACOES_CURSO[c.data.situacao]}</span>
+              </p>
+              <h3 class="curso-titulo"><a href={`/cursos/${c.id}`} class="curso-link">{c.data.titulo}</a></h3>
+              <p class="text-sm text-[var(--color-texto-suave)]">{c.data.resumo}</p>
+              <ul class="curso-meta" role="list">
+                <li><Icone nome="relogio" class="w-4 h-4" /><T texto={c.data.carga_horaria} /></li>
+                <li><Icone nome="calendario" class="w-4 h-4" /><T texto={c.data.periodo} /></li>
+                <li><Icone nome="local" class="w-4 h-4" /><T texto={c.data.local} /></li>
+              </ul>
+            </article>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .aberto { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.9rem 1.1rem; background: var(--color-caatinga); color: var(--color-osso-claro); border-radius: var(--radius-seixo-b); }
+  .curso { position: relative; display: flex; flex-direction: column; gap: 0.6rem; height: 100%; padding: 1.3rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); box-shadow: 4px 5px 0 var(--color-folhelho); transition: transform 0.35s var(--ease-pisada), box-shadow 0.35s var(--ease-pisada); }
+  .curso:hover, .curso:focus-within { transform: translate(-3px, -4px); box-shadow: 8px 10px 0 var(--color-folhelho); }
+  .curso-titulo { font-size: 1.75rem; line-height: 1.02; }
+  .curso-link { color: var(--color-texto); text-decoration: none; }
+  .curso-link::after { content: ''; position: absolute; inset: 0; }
+  .curso-link:focus-visible { outline: none; }
+  .curso:has(.curso-link:focus-visible) { outline: 3px solid var(--color-oxido); outline-offset: 4px; }
+  .curso:hover .curso-link { text-decoration: underline; text-decoration-color: var(--color-ocre); }
+  .curso-meta { margin-top: auto; display: grid; gap: 0.25rem; font-size: 0.875rem; }
+  .curso-meta li { display: flex; gap: 0.45rem; align-items: flex-start; }
+  .curso-meta :global(svg) { margin-top: 0.2rem; flex-shrink: 0; color: var(--color-oxido); }
+  @media (prefers-reduced-motion: reduce) { .curso:hover, .curso:focus-within { transform: none; } }
+</style>

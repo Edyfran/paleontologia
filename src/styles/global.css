@@ -138,6 +138,14 @@
   .selo-subprojeto { background: var(--color-caatinga); color: var(--color-osso-claro); border-color: var(--color-caatinga); }
   .selo-exemplo { background: var(--color-folhelho); color: var(--color-ocre-claro); border-color: var(--color-folhelho); letter-spacing: 0.04em; }
   .selo-breve { background: var(--color-ocre); border-style: dashed; }
+  .selo-agora { background: var(--color-oxido); color: var(--color-osso-claro); border-color: var(--color-oxido); }
+  .selo-pos { background: var(--color-arenito); }
+  /* Situação de produtos, cursos e materiais (cronograma do Complexo Científico) */
+  .situacao-entregue, .situacao-disponivel, .situacao-inscricoes-abertas { background: var(--color-caatinga); color: var(--color-osso-claro); border-color: var(--color-caatinga); }
+  .situacao-em-producao, .situacao-em-andamento { background: var(--color-ocre); }
+  .situacao-previsto { border-style: dashed; }
+  .situacao-a-confirmar { border-style: dashed; font-style: italic; }
+  .situacao-encerrado { background: var(--color-arenito); }
 
   /* ---------- Placeholder: conteúdo que os grupos ainda vão enviar ---------- */
   .ph {

@@ -16,9 +16,15 @@ export async function getStaticPaths() {
 
 const { acao } = Astro.props;
 const d = acao.data;
-const subprojeto = (await getEntry(d.subprojeto))!;
+const subprojeto = d.subprojeto ? await getEntry(d.subprojeto) : undefined;
+const eixo = d.eixo ? await getEntry(d.eixo) : undefined;
+// "Mais ações" do mesmo subprojeto ou, se a ação não tiver subprojeto, do mesmo eixo
+const grupo = subprojeto
+  ? { nome: subprojeto.data.titulo_curto, href: `/subprojetos/${subprojeto.id}`, botao: `Ver o subprojeto ${subprojeto.data.titulo_curto}` }
+  : { nome: eixo!.data.titulo_curto, href: `/complexo-cientifico/${eixo!.id}`, botao: `Ver o eixo ${eixo!.data.titulo_curto}` };
+const mesmoGrupo = (a: typeof acao) => (subprojeto ? a.data.subprojeto?.id === subprojeto.id : a.data.eixo?.id === eixo?.id);
 const { Content } = await render(acao);
-const relacionadas = (await acoesOrdenadas()).filter((a) => a.data.subprojeto.id === d.subprojeto.id && a.id !== acao.id).slice(0, 3);
+const relacionadas = (await acoesOrdenadas()).filter((a) => mesmoGrupo(a) && a.id !== acao.id).slice(0, 3);
 ---
 <Base titulo={d.titulo} descricao={d.resumo} imagem={d.capa} imagemAlt={d.capa_alt} tipo="article" publicadoEm={d.data} fundoFinal={relacionadas.length ? 'var(--color-arenito)' : 'var(--color-osso)'}>
   <article>
@@ -29,7 +35,8 @@ const relacionadas = (await acoesOrdenadas()).filter((a) => a.data.subprojeto.id
         </nav>
         <p class="flex flex-wrap gap-2">
           <a href={`/acoes?tipo=${d.tipo}`} class="selo no-underline">{TIPOS_ACAO[d.tipo]}</a>
-          <a href={`/subprojetos/${subprojeto.id}`} class="selo selo-subprojeto no-underline">{subprojeto.data.titulo_curto}</a>
+          {subprojeto && <a href={`/subprojetos/${subprojeto.id}`} class="selo selo-subprojeto no-underline">{subprojeto.data.titulo_curto}</a>}
+          {eixo && <a href={`/complexo-cientifico/${eixo.id}`} class="selo selo-subprojeto no-underline">{eixo.data.titulo_curto}</a>}
           {d.exemplo && <span class="selo selo-exemplo">EXEMPLO</span>}
         </p>
         <h1 class="titulo-2 mt-4 max-w-[20ch]">{d.titulo}</h1>
@@ -71,11 +78,11 @@ const relacionadas = (await acoesOrdenadas()).filter((a) => a.data.subprojeto.id
       <DivisorEstrato de="var(--color-osso)" para="var(--color-arenito)" />
       <section class="faixa faixa-arenito" aria-labelledby="titulo-mais">
         <div class="container-site">
-          <h2 id="titulo-mais" class="titulo-3">Mais ações de {subprojeto.data.titulo_curto}</h2>
+          <h2 id="titulo-mais" class="titulo-3">Mais ações de {grupo.nome}</h2>
           <ul class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
             {relacionadas.map((a, i) => <li><CardAcao acao={a} semente={i + 9} /></li>)}
           </ul>
-          <a href={`/subprojetos/${subprojeto.id}`} class="botao botao-claro mt-8">Ver o subprojeto {subprojeto.data.titulo_curto}</a>
+          <a href={grupo.href} class="botao botao-claro mt-8">{grupo.botao}</a>
         </div>
       </section>
     </>

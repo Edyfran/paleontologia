@@ -1,0 +1,51 @@
+---
+/** Cartão de um eixo do Complexo Científico (RF01). */
+import Icone from './Icone.astro';
+import T from './T.astro';
+import type { Eixo } from '../lib/util';
+
+interface Props { eixo: Eixo; nivelTitulo?: 'h2' | 'h3'; i?: number }
+const { eixo, nivelTitulo = 'h3', i = 0 } = Astro.props;
+const d = eixo.data;
+const Titulo = nivelTitulo;
+const cores = ['#ecd3a6', '#e0bd88', '#a7b47c', '#d0a66c', '#e3c9a0', '#f0b84a'];
+---
+<article class="eixo" style={`--cor:${cores[i % cores.length]}`}>
+  <span class="eixo-num" aria-hidden="true">{String(d.ordem).padStart(2, '0')}</span>
+  <span class="eixo-icone"><Icone nome={d.icone} class="w-7 h-7" /></span>
+  <Titulo class="eixo-titulo"><a href={`/complexo-cientifico/${eixo.id}`} class="eixo-link">{d.titulo}</a></Titulo>
+  <p class="eixo-resumo">{d.resumo}</p>
+  {d.responsaveis.length > 0 && (
+    <p class="eixo-resp">
+      <Icone nome="pessoas" class="w-4 h-4 shrink-0 mt-0.5" />
+      <span>{d.responsaveis.map((r, j) => <><T texto={r} />{j < d.responsaveis.length - 1 ? ', ' : ''}</>)}</span>
+    </p>
+  )}
+  {d.em_definicao && <p><span class="selo selo-breve">Em definição</span></p>}
+</article>
+
+<style>
+  .eixo {
+    position: relative; display: flex; flex-direction: column; gap: 0.7rem; height: 100%;
+    padding: 1.3rem 1.3rem 1.4rem;
+    background: var(--color-superficie);
+    border: 2px solid var(--color-folhelho);
+    border-radius: var(--radius-seixo);
+    box-shadow: 4px 5px 0 var(--color-folhelho);
+    overflow: hidden;
+    transition: transform 0.35s var(--ease-pisada), box-shadow 0.35s var(--ease-pisada);
+  }
+  .eixo::before { content: ''; position: absolute; inset: 0 0 auto; height: 0.55rem; background: var(--cor); border-bottom: 2px solid var(--color-folhelho); }
+  .eixo:hover, .eixo:focus-within { transform: translate(-3px, -4px); box-shadow: 8px 10px 0 var(--color-folhelho); }
+  .eixo-num { position: absolute; right: 1rem; top: 0.9rem; font-family: var(--font-display); font-weight: 850; font-size: 3rem; line-height: 1; color: var(--cor); -webkit-text-stroke: 1.5px var(--color-folhelho); }
+  .eixo-icone { display: grid; place-items: center; width: 3.1rem; height: 3.1rem; margin-top: 0.5rem; border-radius: var(--radius-seixo-b); background: var(--cor); border: 2px solid var(--color-folhelho); color: var(--color-folhelho); }
+  .eixo-titulo { font-size: 1.65rem; line-height: 1.02; padding-right: 3rem; }
+  .eixo-link { color: var(--color-texto); text-decoration: none; }
+  .eixo-link::after { content: ''; position: absolute; inset: 0; }
+  .eixo-link:focus-visible { outline: none; }
+  .eixo:has(.eixo-link:focus-visible) { outline: 3px solid var(--color-oxido); outline-offset: 4px; }
+  .eixo:hover .eixo-link { text-decoration: underline; text-decoration-color: var(--color-ocre); }
+  .eixo-resumo { font-size: var(--text-sm); color: var(--color-texto-suave); line-height: 1.5; }
+  .eixo-resp { margin-top: auto; display: flex; gap: 0.4rem; font-size: 0.85rem; font-weight: 650; }
+  @media (prefers-reduced-motion: reduce) { .eixo:hover, .eixo:focus-within { transform: none; } }
+</style>

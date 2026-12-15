@@ -1,0 +1,102 @@
+---
+/**
+ * Visualizador de modelo 3D (RF09). Só carrega quando a pessoa clica (RNF04):
+ *  - arquivo .glb do próprio site: abre no <model-viewer> (girar, aproximar, tela cheia);
+ *  - link do Sketchfab: abre o visualizador do Sketchfab.
+ * Sem modelo, mostra um quadro provisório.
+ */
+import Icone from './Icone.astro';
+import ImagemPlaceholder from './ImagemPlaceholder.astro';
+
+interface Props {
+  titulo: string;
+  glb?: string;
+  sketchfab?: string;
+  poster?: string;
+  posterAlt?: string;
+  semente?: number;
+}
+const { titulo, glb, sketchfab, poster, posterAlt = '', semente = 1 } = Astro.props;
+const fonte = glb ? 'glb' : sketchfab ? 'sketchfab' : '';
+const sketchfabEmbed = sketchfab
+  ? `${sketchfab}${sketchfab.includes('?') ? '&' : '?'}autostart=1&ui_theme=dark&ui_hint=2`
+  : '';
+---
+<div class="v3d" data-v3d data-fonte={fonte} data-glb={glb} data-sketchfab={sketchfabEmbed} data-titulo={titulo}>
+  {poster ? (
+    <img src={poster} alt={posterAlt} class="v3d-poster" loading="lazy" decoding="async" />
+  ) : (
+    <div class="v3d-poster"><ImagemPlaceholder tema="pegadas" semente={semente} semLegenda proporcao="4/3" /></div>
+  )}
+  {fonte ? (
+    <button type="button" class="v3d-abrir" data-v3d-abrir>
+      <span class="v3d-icone"><Icone nome="cubo" class="w-8 h-8" /></span>
+      <span class="v3d-rotulo">Ver em 3D<span class="v3d-aviso">Gire com o dedo ou o mouse e aproxime com dois dedos ou a rodinha.</span></span>
+    </button>
+  ) : (
+    <p class="v3d-sem"><span class="ph">[Modelo 3D: arquivo .glb ou link do Sketchfab, enviado pelo responsável pelo escaneamento]</span></p>
+  )}
+</div>
+
+<style>
+  .v3d { position: relative; aspect-ratio: 4/3; border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); overflow: hidden; background: radial-gradient(circle at 50% 40%, #4a372b, var(--color-folhelho)); }
+  .v3d-poster, .v3d-poster :global(.ilustra) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .v3d-abrir {
+    position: absolute; inset: auto 0 0 0; display: flex; align-items: center; gap: 0.9rem;
+    padding: 2.5rem 1rem 1rem; border: 0; cursor: pointer; text-align: left; font: inherit;
+    background: linear-gradient(transparent, #2a1e17ee); color: var(--color-osso);
+  }
+  .v3d-abrir:focus-visible { outline: 3px solid var(--color-ocre-claro); outline-offset: -6px; }
+  .v3d-icone { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; flex-shrink: 0; border-radius: 50%; background: var(--color-ocre); color: var(--color-folhelho); border: 2px solid var(--color-folhelho); transition: transform 0.35s var(--ease-pisada); }
+  .v3d-abrir:hover .v3d-icone { transform: rotate(-20deg) scale(1.08); }
+  .v3d-rotulo { font-weight: 800; font-size: 1.15rem; line-height: 1.2; }
+  .v3d-aviso { display: block; font-weight: 400; font-size: 0.8125rem; opacity: 0.85; }
+  .v3d-sem { position: absolute; inset: auto 0.75rem 0.75rem; font-size: 0.8125rem; background: var(--color-osso-claro); padding: 0.5rem; border-radius: 0.5rem; }
+  .v3d :global(model-viewer), .v3d :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: radial-gradient(circle at 50% 40%, #f1ebdf, #c9a777); --poster-color: transparent; }
+  .v3d[data-carregando]::after { content: 'Carregando o modelo 3D…'; position: absolute; inset: auto 0 0; padding: 0.6rem; text-align: center; font-size: 0.875rem; background: #2a1e17cc; color: var(--color-osso); }
+</style>
+
+<script>
+  async function abrir(caixa: HTMLElement) {
+    const { fonte, glb, sketchfab, titulo } = caixa.dataset;
+    caixa.setAttribute('data-carregando', '');
+    if (fonte === 'sketchfab' && sketchfab) {
+      const iframe = document.createElement('iframe');
+      iframe.src = sketchfab;
+      iframe.title = `Modelo 3D: ${titulo}`;
+      iframe.allow = 'autoplay; fullscreen; xr-spatial-tracking';
+      iframe.allowFullscreen = true;
+      iframe.addEventListener('load', () => caixa.removeAttribute('data-carregando'));
+      caixa.querySelector('[data-v3d-abrir]')?.replaceWith(iframe);
+      iframe.focus();
+      return;
+    }
+    if (fonte === 'glb' && glb) {
+      // O componente (cerca de 1 MB) só é baixado agora, no clique.
+      await import('@google/model-viewer');
+      const mv = document.createElement('model-viewer');
+      mv.setAttribute('src', glb);
+      mv.setAttribute('alt', `Modelo 3D: ${titulo}`);
+      mv.setAttribute('camera-controls', '');
+      mv.setAttribute('touch-action', 'pan-y');
+      mv.setAttribute('shadow-intensity', '1');
+      mv.setAttribute('exposure', '1');
+      mv.setAttribute('auto-rotate', '');
+      mv.setAttribute('ar', '');
+      mv.setAttribute('tabindex', '0');
+      mv.addEventListener('load', () => caixa.removeAttribute('data-carregando'));
+      mv.addEventListener('error', () => {
+        caixa.removeAttribute('data-carregando');
+        mv.replaceWith(Object.assign(document.createElement('p'), { className: 'v3d-sem', textContent: 'Não foi possível abrir o modelo 3D. Tente de novo mais tarde.' }));
+      });
+      caixa.querySelector('[data-v3d-abrir]')?.replaceWith(mv);
+      mv.focus();
+    }
+  }
+  function iniciar3D() {
+    document.querySelectorAll<HTMLElement>('[data-v3d]').forEach((caixa) => {
+      caixa.querySelector('[data-v3d-abrir]')?.addEventListener('click', () => abrir(caixa));
+    });
+  }
+  document.addEventListener('astro:page-load', iniciar3D);
+</script>

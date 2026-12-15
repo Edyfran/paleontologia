@@ -16,7 +16,7 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
   </p>
 )}
 <header class="cabecalho" data-cabecalho>
-  <div class="container-site flex items-center justify-between gap-4 h-[4.5rem]">
+  <div class="container-site container-cabecalho flex items-center justify-between gap-4 h-[4.5rem]">
     <a href="/" class="marca">
       <span class="marca-selo"><Icone nome="pegada" class="w-7 h-7" /></span>
       <span class="flex flex-col leading-none">
@@ -26,9 +26,10 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
       </span>
     </a>
 
-    <nav aria-label={t('nav.principal')} class="hidden xl:block">
+    <nav aria-label={t('nav.principal')} class="hidden menu:block">
       <ul class="flex items-center gap-1">
-        {menu.map((item) => (
+        {/* No computador, "Início" fica de fora: a marca à esquerda já leva à página inicial */}
+        {menu.filter((item) => item.href !== '/').map((item) => (
           <li>
             <a href={item.href} class="nav-link" aria-current={ativo(item.href) ? 'page' : undefined}>
               {t(item.chave)}
@@ -43,7 +44,7 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
       <div class="hidden sm:block"><SeletorIdioma /></div>
       <button
         type="button"
-        class="botao-menu xl:hidden"
+        class="botao-menu menu:hidden"
         aria-expanded="false"
         aria-controls="menu-movel"
         data-botao-menu
@@ -54,7 +55,7 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
     </div>
   </div>
 
-  <div id="menu-movel" class="menu-movel xl:hidden" data-menu-movel hidden>
+  <div id="menu-movel" class="menu-movel menu:hidden" data-menu-movel hidden>
     <nav aria-label={t('nav.principal')} class="container-site">
       <ul class="menu-movel-lista">
         {menu.map((item, i) => (
@@ -85,6 +86,8 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
     line-height: 1.3;
     text-align: center;
   }
+  /* Cabeçalho um pouco mais largo que o conteúdo, para o menu caber numa linha */
+  .container-cabecalho { max-width: 88rem; }
   .cabecalho {
     position: sticky;
     top: 0;
@@ -110,7 +113,7 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
   .nav-link {
     position: relative;
     display: block;
-    padding: 0.55rem 0.7rem 0.75rem;
+    padding: 0.55rem 0.6rem 0.75rem;
     font-weight: 650;
     font-size: 0.95rem;
     white-space: nowrap;
@@ -141,7 +144,7 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
     transition: background-color 0.2s, transform 0.15s;
   }
   .botao-menu:active { transform: scale(0.96); }
-  @media (min-width: 80rem) { .botao-menu, .menu-movel { display: none !important; } }
+  @media (min-width: 85rem) { .botao-menu, .menu-movel { display: none !important; } }
   .botao-menu[aria-expanded='true'] { background: var(--color-folhelho); color: var(--color-osso); }
   .botao-menu-icone { position: relative; width: 1.1rem; height: 0.85rem; }
   .botao-menu-icone span {
@@ -215,7 +218,7 @@ const ativo = (href: string) => (href === '/' ? caminho === '/' : caminho === hr
     painel.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('a')) fechar();
     });
-    window.matchMedia('(min-width: 80rem)').addEventListener('change', (m) => m.matches && fechar());
+    window.matchMedia('(min-width: 85rem)').addEventListener('change', (m) => m.matches && fechar());
   }
   document.addEventListener('astro:page-load', iniciarMenu);
 </script>

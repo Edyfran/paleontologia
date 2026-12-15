@@ -1,0 +1,88 @@
+---
+/** Página de um curso (RF11): ementa, datas, inscrição e certificado. */
+import { getCollection, getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import Icone from '../../components/Icone.astro';
+import T from '../../components/T.astro';
+import { SITUACOES_CURSO } from '../../lib/util';
+
+export async function getStaticPaths() {
+  const cursos = await getCollection('cursos');
+  return cursos.map((curso) => ({ params: { id: curso.id }, props: { curso } }));
+}
+
+const { curso } = Astro.props;
+const d = curso.data;
+const { Content } = await render(curso);
+const material = d.material ? await getEntry(d.material) : undefined;
+const podeInscrever = d.situacao === 'inscricoes-abertas';
+---
+<Base titulo={d.titulo} descricao={d.resumo}>
+  <CabecalhoPagina titulo={d.titulo} intro={d.resumo} migalhas={[{ texto: 'Cursos', href: '/cursos' }, { texto: d.titulo }]}>
+    <p class="mt-5 flex flex-wrap gap-2 relative z-[1]">
+      <span class="selo">{d.tipo === 'fic' ? 'Curso FIC' : 'Capacitação'}</span>
+      <span class:list={['selo', `situacao-${d.situacao}`]}>{SITUACOES_CURSO[d.situacao]}</span>
+    </p>
+  </CabecalhoPagina>
+
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site grid gap-10 lg:grid-cols-[1.5fr_1fr] items-start">
+      <div>
+        <h2 class="titulo-3">Sobre o curso</h2>
+        <div class="prosa mt-4"><Content /></div>
+
+        <h2 class="titulo-3 mt-12">Ementa</h2>
+        <ol class="ementa mt-4">
+          {d.ementa.map((e) => <li><T texto={e} /></li>)}
+        </ol>
+
+        <h2 class="titulo-3 mt-12">Certificado</h2>
+        <p class="mt-3 flex gap-2 items-start max-w-[var(--container-texto)]">
+          <Icone nome="certificado" class="w-6 h-6 shrink-0 text-[var(--color-oxido)]" />
+          <T texto={d.certificado ?? '[Regras do certificado — frequência mínima e prazo de emissão]'} />
+        </p>
+
+        {material && (
+          <p class="mt-10">
+            <a href={`/materiais#${material.id}`} class="botao botao-claro"><Icone nome="livro" class="w-5 h-5" />{material.data.titulo}</a>
+          </p>
+        )}
+      </div>
+
+      <aside class="ficha" aria-labelledby="titulo-ficha-curso">
+        <h2 id="titulo-ficha-curso" class="titulo-3">Informações</h2>
+        <dl class="mt-4">
+          <div class="ficha-linha"><dt>Carga horária</dt><dd><T texto={d.carga_horaria} /></dd></div>
+          <div class="ficha-linha"><dt>Quando</dt><dd><T texto={d.periodo} /></dd></div>
+          <div class="ficha-linha"><dt>Onde</dt><dd><T texto={d.local} /></dd></div>
+          <div class="ficha-linha"><dt>Para quem</dt><dd><T texto={d.publico} /></dd></div>
+          {d.vagas && <div class="ficha-linha"><dt>Vagas</dt><dd>{d.vagas}</dd></div>}
+          <div class="ficha-linha"><dt>Responsável</dt><dd><T texto={d.responsavel} /></dd></div>
+        </dl>
+        {podeInscrever && d.inscricao_url ? (
+          <a href={d.inscricao_url} class="botao mt-5 w-full justify-center" target="_blank" rel="noopener">Inscreva-se <Icone nome="externo" class="botao-icone w-5 h-5" /><span class="sr-only"> (abre em nova aba)</span></a>
+        ) : (
+          <p class="mt-5 text-sm">
+            {d.situacao === 'encerrado'
+              ? 'As inscrições deste curso já se encerraram.'
+              : d.situacao === 'em-andamento'
+                ? 'O curso está em andamento. Fique de olho nas próximas turmas.'
+                : <span class="ph">[Link de inscrição — publicado quando as inscrições abrirem]</span>}
+          </p>
+        )}
+        <a href="/contato?assunto=curso" class="mt-3 inline-block text-sm">Dúvidas sobre o curso? Fale com a equipe</a>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ementa { max-width: var(--container-texto); counter-reset: ementa; }
+  .ementa li { counter-increment: ementa; display: flex; gap: 0.8rem; align-items: baseline; padding: 0.6rem 0; border-bottom: 1.5px dashed var(--color-borda); }
+  .ementa li::before { content: counter(ementa, decimal-leading-zero); font-family: var(--font-display); font-weight: 850; font-size: 1.3rem; color: var(--color-oxido); }
+  .ficha { position: sticky; top: 6rem; padding: 1.4rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); box-shadow: 5px 6px 0 var(--color-folhelho); }
+  .ficha-linha { padding-block: 0.6rem; border-top: 1.5px dashed var(--color-borda); }
+  .ficha-linha:first-child { border-top: 0; padding-top: 0; }
+  .ficha dt { font-weight: 750; font-size: 0.85rem; color: var(--color-texto-suave); }
+</style>

@@ -1,0 +1,85 @@
+---
+/** Biblioteca de materiais para baixar (RF06), com a licença de cada um (RNF09). */
+import { getCollection, getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import CabecalhoPagina from '../components/CabecalhoPagina.astro';
+import ImagemPlaceholder from '../components/ImagemPlaceholder.astro';
+import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
+import { LICENCAS } from '../content.config';
+
+const materiais = (await getCollection('materiais')).sort((a, b) => a.data.ordem - b.data.ordem);
+const eixos = Object.fromEntries(
+  await Promise.all(materiais.filter((m) => m.data.eixo).map(async (m) => [m.id, await getEntry(m.data.eixo!)])),
+);
+const TIPOS = { 'e-book': 'E-book', caderno: 'Caderno', apostila: 'Apostila', 'modelo-3d': 'Modelo 3D', outro: 'Material' } as const;
+---
+<Base titulo="Materiais para baixar" descricao="E-book do curso de Agentes de Informações Turísticas, caderno ilustrado das ações educativas e outros materiais do projeto, para baixar em PDF.">
+  <CabecalhoPagina
+    titulo="Materiais para baixar"
+    intro="Livros, cadernos e apostilas do projeto, em PDF, para ler no celular, imprimir e usar em sala de aula ou em visitas."
+    migalhas={[{ texto: 'Materiais' }]}
+  />
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-materiais">
+    <div class="container-site">
+      <h2 id="titulo-materiais" class="sr-only">Lista de materiais</h2>
+      <ul class="grid gap-6 md:grid-cols-2" role="list">
+        {materiais.map((m, i) => {
+          const d = m.data;
+          const lic = LICENCAS[d.licenca];
+          const externo = d.arquivo?.startsWith('http');
+          const eixo = eixos[m.id];
+          return (
+            <li id={m.id}>
+              <article class="material">
+                <div class="material-capa">
+                  {d.capa ? <img src={d.capa} alt={d.capa_alt ?? `Capa: ${d.titulo}`} loading="lazy" decoding="async" /> : <ImagemPlaceholder tema={i % 2 ? 'escola' : 'estratos'} semente={i + 4} semLegenda proporcao="3/4" />}
+                </div>
+                <div class="material-corpo">
+                  <p class="flex flex-wrap gap-1.5">
+                    <span class="selo">{TIPOS[d.tipo]}</span>
+                    <span class:list={['selo', `situacao-${d.situacao}`]}>{d.situacao === 'disponivel' ? 'Disponível' : 'Em produção'}</span>
+                  </p>
+                  <h3 class="material-titulo">{d.titulo}</h3>
+                  <p class="text-sm text-[var(--color-texto-suave)]">{d.resumo}</p>
+                  <dl class="material-meta">
+                    <div><dt>Autoria</dt><dd><T texto={d.autoria} /></dd></div>
+                    {eixo && <div><dt>Eixo</dt><dd><a href={`/complexo-cientifico/${eixo.id}`}>{eixo.data.titulo_curto}</a></dd></div>}
+                    {d.paginas && <div><dt>Páginas</dt><dd>{d.paginas}</dd></div>}
+                    <div>
+                      <dt>Licença</dt>
+                      <dd>{lic.url ? <a href={lic.url} target="_blank" rel="noopener license">{lic.nome}</a> : <T texto={lic.nome} />}</dd>
+                    </div>
+                  </dl>
+                  {d.situacao === 'disponivel' && d.arquivo ? (
+                    <a href={d.arquivo} class="botao mt-auto self-start" download={externo ? undefined : ''} target={externo ? '_blank' : undefined} rel={externo ? 'noopener' : undefined}>
+                      <Icone nome="baixar" class="w-5 h-5" />Baixar PDF{d.tamanho && <span class="font-normal">({d.tamanho})</span>}
+                    </a>
+                  ) : (
+                    <p class="mt-auto text-sm"><Icone nome="relogio" class="w-4 h-4 inline -mt-0.5" /> Previsão: <T texto={d.previsao ?? '[a confirmar]'} /></p>
+                  )}
+                </div>
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="mt-10 text-sm max-w-2xl text-[var(--color-texto-suave)]">
+        Pode usar, copiar e compartilhar estes materiais conforme a licença de cada um, sempre citando o projeto.
+        Procura modelos 3D para imprimir? Veja a <a href="/modelos-3d">galeria de modelos 3D</a>.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .material { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1.1rem; height: 100%; padding: 1.1rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); }
+  @media (max-width: 26rem) { .material { grid-template-columns: 1fr; } .material-capa { max-width: 9rem; } }
+  .material-capa img, .material-capa :global(.ilustra) { width: 100%; aspect-ratio: 3/4; object-fit: cover; border: 2px solid var(--color-folhelho); border-radius: 0.3rem 0.9rem 0.9rem 0.3rem; box-shadow: 3px 4px 0 var(--color-folhelho); }
+  .material-corpo { display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; }
+  .material-titulo { font-size: 1.6rem; line-height: 1.02; }
+  .material-meta { display: grid; gap: 0.2rem; font-size: 0.85rem; }
+  .material-meta div { display: flex; gap: 0.4rem; }
+  .material-meta dt { font-weight: 750; }
+  .material-meta dt::after { content: ':'; }
+</style>

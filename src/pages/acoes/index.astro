@@ -5,15 +5,17 @@ import CardAcao from '../../components/CardAcao.astro';
 import Filtro from '../../components/Filtro.astro';
 import Icone from '../../components/Icone.astro';
 import { TIPOS_ACAO } from '../../content.config';
-import { acoesOrdenadas, subprojetosOrdenados } from '../../lib/util';
+import { acoesOrdenadas, subprojetosOrdenados, eixosOrdenados, rotulosAcoes } from '../../lib/util';
 
 const acoes = await acoesOrdenadas();
 const subprojetos = await subprojetosOrdenados();
-const nomeSubprojeto = Object.fromEntries(subprojetos.map((f) => [f.id, f.data.titulo_curto]));
+const eixos = await eixosOrdenados();
+const rotulo = await rotulosAcoes();
 
 // Só mostra no filtro os tipos e subprojetos que têm ações
 const tiposUsados = new Set(acoes.map((a) => a.data.tipo));
-const subprojetosUsados = new Set(acoes.map((a) => a.data.subprojeto.id));
+const subprojetosUsados = new Set(acoes.map((a) => a.data.subprojeto?.id));
+const eixosUsados = new Set(acoes.map((a) => a.data.eixo?.id));
 const grupos = [
   {
     chave: 'tipo',
@@ -25,12 +27,18 @@ const grupos = [
     rotulo: 'Subprojeto',
     opcoes: subprojetos.filter((f) => subprojetosUsados.has(f.id)).map((f) => ({ valor: f.id, texto: f.data.titulo_curto })),
   },
+  {
+    chave: 'eixo',
+    rotulo: 'Eixo do Complexo Científico',
+    // Todos os eixos aparecem, para os links das páginas de eixo (/acoes?eixo=...) funcionarem
+    opcoes: eixos.filter((e) => !e.data.em_definicao || eixosUsados.has(e.id)).map((e) => ({ valor: e.id, texto: e.data.titulo_curto })),
+  },
 ];
 ---
 <Base titulo="Ações e notícias" descricao="Campo, laboratório, oficinas, escolas, exposições: as ações do projeto de pesquisa e preservação do patrimônio da Bacia do Rio do Peixe.">
   <CabecalhoPagina
     titulo="Ações e notícias"
-    intro="Tudo o que as equipes fazem vira notícia aqui: do campo e do laboratório às escolas e ao museu. Filtre por tipo de ação ou por subprojeto."
+    intro="Tudo o que as equipes fazem vira notícia aqui: do campo e do laboratório às escolas e ao museu. Filtre por tipo de ação, por subprojeto ou por eixo."
     migalhas={[{ texto: 'Ações e notícias' }]}
   />
 
@@ -40,8 +48,8 @@ const grupos = [
 
       <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list" data-filtro-lista>
         {acoes.map((a, i) => (
-          <li data-item data-tipo={a.data.tipo} data-subprojeto={a.data.subprojeto.id}>
-            <CardAcao acao={a} subprojeto={nomeSubprojeto[a.data.subprojeto.id]} nivelTitulo="h2" semente={i + 1} />
+          <li data-item data-tipo={a.data.tipo} data-subprojeto={a.data.subprojeto?.id} data-eixo={a.data.eixo?.id}>
+            <CardAcao acao={a} subprojeto={rotulo(a)} nivelTitulo="h2" semente={i + 1} />
           </li>
         ))}
       </ul>
@@ -49,7 +57,7 @@ const grupos = [
       <div class="vazio" data-filtro-vazio hidden>
         <Icone nome="pegada" class="w-12 h-12 text-[var(--color-oxido)] opacity-50" />
         <p class="titulo-3">Nenhuma ação com esses filtros, ainda.</p>
-        <p class="text-[var(--color-texto-suave)]">Tente outro tipo ou outro subprojeto.</p>
+        <p class="text-[var(--color-texto-suave)]">Tente outro tipo, subprojeto ou eixo.</p>
         <button type="button" class="botao" data-limpar-filtros>Mostrar todas as ações</button>
       </div>
     </div>

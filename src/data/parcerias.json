@@ -1,0 +1,32 @@
+[
+  {
+    "id": "secretaria-turismo",
+    "nome": "Secretaria de Turismo de Sousa",
+    "categoria": "poder-publico",
+    "descricao": "Parceira na captação de alunos e nas aulas de campo dos cursos FIC. [Descrição da parceria — a confirmar]",
+    "municipio": "Sousa",
+    "url": "",
+    "instagram": "",
+    "logo": ""
+  },
+  {
+    "id": "empresa-turismo-1",
+    "nome": "[Empresa de turismo parceira]",
+    "categoria": "empresas-turismo",
+    "descricao": "[Como a empresa apoia o projeto — capacitação, aulas de campo]",
+    "municipio": "[Município]",
+    "url": "",
+    "instagram": "",
+    "logo": ""
+  },
+  {
+    "id": "influenciador-1",
+    "nome": "[Influenciador ou influenciadora digital]",
+    "categoria": "influenciadores",
+    "descricao": "[Como divulga a produção dos artesãos — parceria da Fase 2, Meses 4 a 6]",
+    "municipio": "[Município]",
+    "url": "",
+    "instagram": "",
+    "logo": ""
+  }
+]

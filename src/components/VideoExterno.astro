@@ -1,0 +1,92 @@
+---
+/**
+ * Vídeo do YouTube (comum ou 360) que só carrega quando a pessoa clica (RNF04).
+ * Até o clique, a página não baixa nada do YouTube: fica leve e sem cookies.
+ * Vídeos 360 do YouTube já deixam girar a cena arrastando com o mouse,
+ * com o dedo ou movendo o celular (RF03).
+ * Sem link, mostra um quadro provisório com o texto entre colchetes.
+ */
+import Icone from './Icone.astro';
+import T from './T.astro';
+import { embedYouTube, idYouTube } from '../lib/util';
+
+interface Props {
+  url?: string;
+  titulo: string;
+  legendas?: boolean;
+  /** true = vídeo 360: mostra a dica "arraste para olhar em volta" */
+  is360?: boolean;
+  /** Texto do quadro provisório quando ainda não há link */
+  provisorio?: string;
+  proporcao?: string;
+}
+const { url = '', titulo, legendas = false, is360 = false, provisorio = '[Link do vídeo no YouTube]', proporcao = '16/9' } = Astro.props;
+const id = idYouTube(url);
+const embed = id ? embedYouTube(url, { legendas }) : '';
+const capa = id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '';
+---
+<div class="video" style={`aspect-ratio:${proporcao}`} data-video>
+  {embed ? (
+    <button type="button" class="video-capa" data-embed={embed} data-titulo={titulo}>
+      <img src={capa} alt="" loading="lazy" decoding="async" />
+      <span class="video-play"><Icone nome={is360 ? 'tour' : 'play'} class="w-9 h-9" /></span>
+      <span class="video-rotulo">
+        Assistir: {titulo}{is360 ? ' (vídeo 360)' : ''}
+        <span class="video-aviso">O vídeo abre aqui, pelo YouTube{legendas ? ', com legendas' : ''}.</span>
+      </span>
+    </button>
+  ) : (
+    <div class="video-ph">
+      <span class="video-play"><Icone nome={is360 ? 'tour' : 'play'} class="w-9 h-9" /></span>
+      <p class="font-bold">{titulo.startsWith('[') ? <T texto={titulo} /> : titulo}</p>
+      <p class="text-sm max-w-md"><T texto={provisorio} /></p>
+    </div>
+  )}
+</div>
+{is360 && embed && (
+  <p class="dica-360"><Icone nome="tour" class="w-4 h-4 shrink-0" />Arraste o vídeo (ou mova o celular) para olhar em volta.</p>
+)}
+
+<style>
+  .video { position: relative; width: 100%; border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); overflow: hidden; background: var(--color-folhelho); color: var(--color-osso); }
+  .video :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-capa { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; text-align: left; }
+  .video-capa img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.85) brightness(0.7); transition: filter 0.3s, transform 0.6s var(--ease-suave); }
+  .video-capa:hover img { filter: saturate(1) brightness(0.8); transform: scale(1.03); }
+  .video-capa:focus-visible { outline: 3px solid var(--color-ocre-claro); outline-offset: -6px; }
+  .video-play {
+    display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%;
+    background: var(--color-ocre); color: var(--color-folhelho); border: 2px solid var(--color-folhelho);
+    box-shadow: 0 3px 0 var(--color-folhelho);
+  }
+  .video-capa .video-play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; transition: transform 0.3s var(--ease-pisada); }
+  .video-capa:hover .video-play { transform: scale(1.1); }
+  .video-rotulo { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.5rem 1rem 0.9rem; background: linear-gradient(transparent, #2a1e17e6); font-weight: 750; line-height: 1.25; }
+  .video-aviso { display: block; font-weight: 400; font-size: 0.8125rem; opacity: 0.85; margin-top: 0.2rem; }
+  .video-ph {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem;
+    padding: 1.25rem; text-align: center;
+    background: repeating-linear-gradient(-45deg, #ffffff08 0 10px, transparent 10px 20px);
+    --color-texto: var(--color-osso);
+  }
+  .video-ph :global(.ph) { outline-color: #f0b84aaa; background: repeating-linear-gradient(-45deg, #f0b84a1a 0 6px, transparent 6px 12px); }
+  .dica-360 { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.5rem; font-size: 0.8125rem; color: var(--color-texto-suave); }
+</style>
+
+<script>
+  function iniciarVideos() {
+    document.querySelectorAll<HTMLButtonElement>('[data-video] [data-embed]').forEach((botao) => {
+      botao.addEventListener('click', () => {
+        const iframe = document.createElement('iframe');
+        iframe.src = botao.dataset.embed!;
+        iframe.title = botao.dataset.titulo ?? 'Vídeo';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; xr-spatial-tracking';
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        botao.replaceWith(iframe);
+        iframe.focus();
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', iniciarVideos);
+</script>

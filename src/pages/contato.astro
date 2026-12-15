@@ -4,11 +4,25 @@ import CabecalhoPagina from '../components/CabecalhoPagina.astro';
 import Icone from '../components/Icone.astro';
 import T from '../components/T.astro';
 import grupos from '../data/grupos.json';
+import { eixosOrdenados } from '../lib/util';
+
+// Assuntos: o valor pode vir no endereço (?assunto=oficina&eixo=escaneamento-3d)
+const assuntos = [
+  { valor: 'duvida', texto: 'Dúvida sobre o projeto' },
+  { valor: 'oficina', texto: 'Pedido de oficina (escola ou comunidade)' },
+  { valor: 'visita', texto: 'Visita ao Vale dos Dinossauros' },
+  { valor: 'curso', texto: 'Cursos FIC' },
+  { valor: 'catalogo', texto: 'Quero entrar no catálogo dos artesãos' },
+  { valor: 'imprensa', texto: 'Imprensa' },
+  { valor: 'parceria', texto: 'Parceria' },
+  { valor: 'outro', texto: 'Outro' },
+];
+const eixos = (await eixosOrdenados()).filter((e) => e.data.pedido_oficina);
 ---
 <Base titulo="Contato" descricao="Fale com as equipes do projeto na UFPB, no IF Sertão PB e na UFCG.">
   <CabecalhoPagina
     titulo="Contato"
-    intro="Dúvidas, convites para escolas, imprensa ou parcerias: escreva para o projeto ou fale direto com um dos grupos."
+    intro="Dúvidas, pedidos de oficina para escolas e comunidades, imprensa ou parcerias: escreva para o projeto ou fale direto com um dos grupos."
     migalhas={[{ texto: 'Contato' }]}
   />
 
@@ -39,15 +53,51 @@ import grupos from '../data/grupos.json';
             <div class="campo">
               <label for="assunto">Assunto</label>
               <select id="assunto" name="assunto">
-                <option>Dúvida sobre o projeto</option>
-                <option>Ação na minha escola ou cidade</option>
-                <option>Visita ao Vale dos Dinossauros</option>
-                <option>Imprensa</option>
-                <option>Parceria</option>
-                <option>Outro</option>
+                {assuntos.map((a) => <option value={a.valor}>{a.texto}</option>)}
               </select>
             </div>
           </div>
+          <fieldset class="oficina" data-oficina hidden>
+            <legend>Sobre a oficina</legend>
+            <p class="ajuda">Oficinas participativas, de cultura maker, de impressão 3D e de educação ambiental, para escolas e comunidades.</p>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div class="campo">
+                <label for="instituicao">Escola, associação ou comunidade *</label>
+                <input id="instituicao" name="instituicao" type="text" data-obrigatorio-oficina />
+              </div>
+              <div class="campo">
+                <label for="municipio">Município *</label>
+                <input id="municipio" name="municipio" type="text" autocomplete="address-level2" data-obrigatorio-oficina />
+              </div>
+              <div class="campo">
+                <label for="tema">Tema de interesse</label>
+                <select id="tema" name="tema">
+                  <option value="">Qualquer um</option>
+                  {eixos.map((e) => <option value={e.id}>{e.data.titulo}</option>)}
+                </select>
+              </div>
+              <div class="campo">
+                <label for="publico">Público</label>
+                <select id="publico" name="publico">
+                  <option>Alunos do ensino fundamental</option>
+                  <option>Alunos do ensino médio</option>
+                  <option>Professores</option>
+                  <option>Moradores da comunidade</option>
+                  <option>Artesãos e empreendedores</option>
+                  <option>Outro</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="participantes">Número aproximado de participantes</label>
+                <input id="participantes" name="participantes" type="number" min="1" inputmode="numeric" />
+              </div>
+              <div class="campo">
+                <label for="periodo">Melhor período</label>
+                <input id="periodo" name="periodo" type="text" aria-describedby="periodo-ajuda" />
+                <p id="periodo-ajuda" class="ajuda">Ex.: segunda quinzena de abril, turno da manhã.</p>
+              </div>
+            </div>
+          </fieldset>
           <div class="campo">
             <label for="mensagem">Mensagem *</label>
             <textarea id="mensagem" name="mensagem" rows="6" required></textarea>
@@ -111,6 +161,8 @@ import grupos from '../data/grupos.json';
   .retorno:empty { display: none; }
   .retorno { padding: 0.9rem 1.1rem; border-radius: var(--radius-seixo-b); background: var(--color-arenito); border: 2px solid var(--color-folhelho); font-weight: 600; }
   .retorno[data-tipo='erro'] { background: #9a3b1f1a; border-color: var(--color-oxido); }
+  .oficina { display: flex; flex-direction: column; gap: 1rem; padding: 1.2rem; border: 2px dashed var(--color-arenito-escuro); border-radius: var(--radius-seixo-b); background: color-mix(in srgb, var(--color-arenito) 30%, transparent); }
+  .oficina legend { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; padding-inline: 0.4rem; }
   .grupo { padding: 1.2rem; border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); background: var(--color-superficie); }
 </style>
 
@@ -121,6 +173,26 @@ import grupos from '../data/grupos.json';
     const form = document.querySelector<HTMLFormElement>('[data-form-contato]');
     const retorno = document.querySelector<HTMLElement>('[data-retorno]');
     if (!form || !retorno) return;
+
+    // Pedido de oficina (RF08): mostra os campos extras e aceita valores vindos do endereço
+    const assunto = form.querySelector<HTMLSelectElement>('#assunto')!;
+    const oficina = form.querySelector<HTMLFieldSetElement>('[data-oficina]')!;
+    const params = new URL(location.href).searchParams;
+    const preencher = (id: string, valor: string | null) => {
+      const campo = form.querySelector<HTMLSelectElement>(`#${id}`);
+      if (campo && valor && [...campo.options].some((o) => o.value === valor)) campo.value = valor;
+    };
+    preencher('assunto', params.get('assunto'));
+    preencher('tema', params.get('eixo'));
+    preencher('grupo', params.get('grupo') ?? (params.get('eixo') ? 'ifsertao' : null));
+    const atualizar = () => {
+      const ehOficina = assunto.value === 'oficina';
+      oficina.hidden = !ehOficina;
+      oficina.querySelectorAll<HTMLInputElement>('[data-obrigatorio-oficina]').forEach((c) => (c.required = ehOficina));
+    };
+    assunto.addEventListener('change', atualizar);
+    atualizar();
+
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const invalidos = [...form.querySelectorAll<HTMLInputElement>('[required]')].filter((c) => !c.checkValidity());

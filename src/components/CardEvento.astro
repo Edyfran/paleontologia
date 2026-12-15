@@ -1,0 +1,64 @@
+---
+/** Cartão de evento da agenda (RF05), com o momento: próximo, agora ou já aconteceu. */
+import Icone from './Icone.astro';
+import T from './T.astro';
+import { momentoEvento, periodoEvento, ROTULO_MOMENTO, type Evento } from '../lib/util';
+
+interface Props { evento: Evento; nivelTitulo?: 'h2' | 'h3' | 'h4' }
+const { evento, nivelTitulo = 'h3' } = Astro.props;
+const d = evento.data;
+const Titulo = nivelTitulo;
+const momento = momentoEvento(d);
+const dia = d.inicio ? String(d.inicio.getUTCDate()).padStart(2, '0') : '?';
+const mes = d.inicio ? new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' }).format(d.inicio).replace('.', '') : 'data';
+---
+<article class:list={['evento', `evento-${momento}`]}>
+  <div class="evento-data" aria-hidden="true">
+    <span class="evento-dia">{dia}</span>
+    <span class="evento-mes">{mes}</span>
+  </div>
+  <div class="evento-corpo">
+    <p class="flex flex-wrap gap-1.5">
+      <span class:list={['selo', { 'selo-breve': momento === 'sem-data', 'selo-agora': momento === 'durante', 'selo-pos': momento === 'pos' }]}>{ROTULO_MOMENTO[momento]}</span>
+      {d.exemplo && <span class="selo selo-exemplo">EXEMPLO</span>}
+    </p>
+    <Titulo class="evento-titulo"><a href={`/agenda/${evento.id}`} class="evento-link">{d.titulo}</a></Titulo>
+    <p class="evento-resumo">{d.resumo}</p>
+    <p class="evento-meta">
+      <span class="inline-flex items-center gap-1"><Icone nome="calendario" class="w-4 h-4" /><T texto={periodoEvento(d)} /></span>
+      <span class="inline-flex items-center gap-1"><Icone nome="local" class="w-4 h-4" /><T texto={d.municipio} /></span>
+    </p>
+  </div>
+</article>
+
+<style>
+  .evento {
+    position: relative; display: flex; gap: 1rem; height: 100%;
+    padding: 1.1rem;
+    background: var(--color-superficie);
+    border: 2px solid var(--color-folhelho);
+    border-radius: var(--radius-seixo-b);
+    transition: transform 0.3s var(--ease-pisada), box-shadow 0.3s var(--ease-pisada);
+  }
+  .evento:hover, .evento:focus-within { transform: translate(-2px, -3px); box-shadow: 5px 6px 0 var(--color-folhelho); }
+  .evento-data {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 4.4rem; height: 4.8rem;
+    background: var(--color-ocre); color: var(--color-folhelho);
+    border: 2px solid var(--color-folhelho); border-radius: 0.6rem 1rem 0.7rem 0.9rem;
+    font-family: var(--font-display); line-height: 0.9;
+  }
+  .evento-pos .evento-data { background: var(--color-arenito); }
+  .evento-dia { font-size: 2.3rem; font-weight: 850; }
+  .evento-mes { font-size: 1rem; font-weight: 750; text-transform: uppercase; letter-spacing: 0.04em; }
+  .evento-corpo { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+  .evento-titulo { font-size: 1.5rem; line-height: 1.05; }
+  .evento-link { color: var(--color-texto); text-decoration: none; }
+  .evento-link::after { content: ''; position: absolute; inset: 0; }
+  .evento-link:focus-visible { outline: none; }
+  .evento:has(.evento-link:focus-visible) { outline: 3px solid var(--color-oxido); outline-offset: 4px; }
+  .evento:hover .evento-link { text-decoration: underline; text-decoration-color: var(--color-ocre); }
+  .evento-resumo { font-size: var(--text-sm); color: var(--color-texto-suave); line-height: 1.5; }
+  .evento-meta { margin-top: auto; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.85rem; color: var(--color-texto-suave); }
+  @media (prefers-reduced-motion: reduce) { .evento:hover, .evento:focus-within { transform: none; } }
+</style>

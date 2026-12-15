@@ -24,25 +24,82 @@
     "orcid": ""
   },
   {
-    "nome": "[Nome do membro]",
-    "funcao": "[Coordenação]",
+    "nome": "Rackynelly Alves Sarmento Soares",
+    "funcao": "Coordenação do Complexo Científico do Sertão. Oficinas com a comunidade, marca coletiva, caderno ilustrado e documentário",
     "grupo": "ifsertao",
+    "eixos": [
+      "comunidade-turismo",
+      "artesaos-cultura-maker",
+      "danca-cigana"
+    ],
     "foto": "",
     "lattes": "",
     "orcid": ""
   },
   {
-    "nome": "[Nome do membro]",
-    "funcao": "[Pesquisador(a)]",
+    "nome": "Tibério [sobrenome]",
+    "funcao": "Pesquisador. Oficinas com artesãos, marca coletiva e catálogo digital dos artesãos",
     "grupo": "ifsertao",
+    "eixos": [
+      "comunidade-turismo",
+      "artesaos-cultura-maker",
+      "danca-cigana"
+    ],
     "foto": "",
     "lattes": "",
     "orcid": ""
   },
   {
-    "nome": "[Nome do membro]",
-    "funcao": "[Bolsista]",
+    "nome": "Gilcean S. Alves",
+    "funcao": "Pesquisador. Restauração de área degradada e educação ambiental na Caatinga",
     "grupo": "ifsertao",
+    "eixos": [
+      "restauracao-caatinga"
+    ],
+    "foto": "",
+    "lattes": "",
+    "orcid": ""
+  },
+  {
+    "nome": "Edyfran de Medeiros Fernandes",
+    "funcao": "Pesquisador. Escaneamento, modelagem e impressão 3D; site do projeto",
+    "grupo": "ifsertao",
+    "eixos": [
+      "escaneamento-3d"
+    ],
+    "foto": "",
+    "lattes": "",
+    "orcid": ""
+  },
+  {
+    "nome": "Eliabe Afonso de Sousa",
+    "funcao": "Pesquisador. Cursos FIC, e-book do curso, vendas online e parcerias",
+    "grupo": "ifsertao",
+    "eixos": [
+      "curso-fic",
+      "artesaos-cultura-maker",
+      "danca-cigana"
+    ],
+    "foto": "",
+    "lattes": "",
+    "orcid": ""
+  },
+  {
+    "nome": "Adson Diego Dionísio da Silva",
+    "funcao": "Pesquisador. Vídeos 360 dos sítios; site do projeto",
+    "grupo": "ifsertao",
+    "eixos": [
+      "videos-360"
+    ],
+    "foto": "",
+    "lattes": "",
+    "orcid": ""
+  },
+  {
+    "nome": "[Nome do 7º pesquisador ou pesquisadora]",
+    "funcao": "[Função — o levantamento cita 7 pesquisadores, o cronograma nomeia 6]",
+    "grupo": "ifsertao",
+    "eixos": [],
     "foto": "",
     "lattes": "",
     "orcid": ""

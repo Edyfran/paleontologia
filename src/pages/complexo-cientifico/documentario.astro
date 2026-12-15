@@ -1,0 +1,47 @@
+---
+/** Documentário curta-metragem (RF12). Os dados ficam em src/data/documentario.json. */
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import VideoExterno from '../../components/VideoExterno.astro';
+import T from '../../components/T.astro';
+import doc from '../../data/documentario.json';
+---
+<Base titulo="Documentário" descricao={doc.sinopse}>
+  <CabecalhoPagina
+    titulo="Documentário"
+    intro={doc.sinopse}
+    migalhas={[{ texto: 'Complexo Científico', href: '/complexo-cientifico' }, { texto: 'Documentário' }]}
+  />
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site grid gap-10 lg:grid-cols-[1.6fr_1fr] items-start">
+      <div>
+        <VideoExterno
+          url={doc.youtube}
+          titulo={doc.titulo}
+          legendas={doc.legendas}
+          provisorio="[Link do documentário no YouTube, com legendas em português — o cronograma não marca o mês de lançamento]"
+        />
+        <h2 class="titulo-3 mt-8">Sinopse</h2>
+        <p class="mt-3 max-w-[var(--container-texto)]"><T texto={doc.sinopse_completa} /></p>
+      </div>
+      <aside class="ficha" aria-labelledby="titulo-ficha-doc">
+        <h2 id="titulo-ficha-doc" class="titulo-3"><T texto={doc.titulo} /></h2>
+        <dl class="mt-4">
+          <div class="ficha-linha"><dt>Duração</dt><dd>{doc.duracao}</dd></div>
+          <div class="ficha-linha"><dt>Formato</dt><dd>Curta-metragem expositivo</dd></div>
+          <div class="ficha-linha"><dt>Acessibilidade</dt><dd>{doc.legendas ? 'Legendas em português' : '[Legendas a confirmar]'}</dd></div>
+          {doc.ficha.map((f) => (
+            <div class="ficha-linha"><dt>{f.rotulo}</dt><dd><T texto={f.valor} /></dd></div>
+          ))}
+        </dl>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ficha { padding: 1.4rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); box-shadow: 5px 6px 0 var(--color-folhelho); }
+  .ficha-linha { padding-block: 0.65rem; border-top: 1.5px dashed var(--color-borda); }
+  .ficha-linha:first-child { border-top: 0; padding-top: 0; }
+  .ficha dt { font-weight: 750; font-size: 0.85rem; color: var(--color-texto-suave); }
+</style>

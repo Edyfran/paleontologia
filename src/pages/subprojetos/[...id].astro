@@ -17,7 +17,7 @@ export async function getStaticPaths() {
 const { subprojeto } = Astro.props;
 const d = subprojeto.data;
 const { Content } = await render(subprojeto);
-const acoes = (await acoesOrdenadas()).filter((a) => a.data.subprojeto.id === subprojeto.id);
+const acoes = (await acoesOrdenadas()).filter((a) => a.data.subprojeto?.id === subprojeto.id);
 const breve = d.fase !== '1';
 
 const ficha: [string, string | string[]][] = [

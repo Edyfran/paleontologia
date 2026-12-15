@@ -16,6 +16,7 @@ Este guia é para quem vai cuidar do site no dia a dia, **mesmo sem experiência
 4. [Publicar uma nova ação (passo a passo)](#4-publicar-uma-nova-ação-passo-a-passo)
 5. [Trocar ou acrescentar fotos](#5-trocar-ou-acrescentar-fotos)
 6. [Editar equipe, grupos, parceiros e subprojetos](#6-editar-equipe-grupos-parceiros-e-subprojetos)
+   - [Complexo Científico do Sertão (IF Sertão PB)](#6b-complexo-científico-do-sertão-if-sertão-pb)
 7. [Textos provisórios entre colchetes](#7-textos-provisórios-entre-colchetes)
 8. [Publicar o site na internet](#8-publicar-o-site-na-internet)
 9. [Trocar cores e fontes](#9-trocar-cores-e-fontes)
@@ -183,6 +184,37 @@ Quando os links existirem, cole-os em `src/config.ts`, nos campos `TOUR_VIRTUAL_
 
 ---
 
+## 6b. Complexo Científico do Sertão (IF Sertão PB)
+
+A área **/complexo-cientifico** reúne o projeto do grupo Vale dos Dinossauros de Sousa, organizado em **eixos** de trabalho, como no cronograma de entregas. Cada pasta de `src/content/` tem um arquivo `_MODELO-copie-este-arquivo.md`: copie, renomeie e preencha, como nas ações.
+
+| O que publicar | Onde editar | Endereço no site |
+|---|---|---|
+| Eixo (objetivos, responsáveis, cronograma, produtos) | `src/content/eixos/*.md` | `/complexo-cientifico/nome-do-eixo` |
+| Situação de um produto (Resultados da Fase 1) | Campo `situacao` dentro de `produtos`, no arquivo do eixo: `a-confirmar`, `previsto`, `em-producao` ou `entregue` | `/complexo-cientifico/resultados-fase-1` |
+| Evento (pré, durante e pós-evento) | `src/content/eventos/` | `/agenda` |
+| Curso FIC ou capacitação | `src/content/cursos/` | `/cursos` |
+| Modelo 3D | `src/content/modelos3d/` + arquivo `.glb` em `public/modelos3d/` (ou link do Sketchfab) | `/modelos-3d` |
+| Artesão do catálogo | `src/content/artesaos/` | `/catalogo-artesaos` |
+| E-book, caderno ou apostila | `src/content/materiais/` + PDF em `public/materiais/` | `/materiais` |
+| Vídeo 360 de um sítio | `src/data/videos-360.json` (link do YouTube) | `/tour-virtual` |
+| Documentário | `src/data/documentario.json` (link do YouTube) | `/complexo-cientifico/documentario` |
+| Parceiro (Secretaria, empresa, influenciador) | `src/data/parcerias.json` | `/parceiros` |
+| Ação ligada a um eixo | Campo `eixo` no arquivo da ação | Página do eixo e `/acoes?eixo=...` |
+
+Cuidados:
+
+- **Eventos:** a página muda sozinha de "Próximo evento" para "Já aconteceu" quando o site é publicado de novo depois da data de fim. Depois do evento, acrescente as fotos no campo `fotos`.
+- **Artesãos:** a foto da pessoa só aparece com `autorizacao_imagem: true` (termo assinado). WhatsApp só com números e DDD, ex.: `83999999999`.
+- **Vídeos e modelos 3D** ficam no YouTube, no Sketchfab ou em `.glb` e só carregam quando o visitante clica, para a página continuar leve. Vídeo 360 do YouTube já deixa girar a cena.
+- **Vídeos 360 e modelos 3D:** só o município, nunca o local exato do sítio.
+- **Licença** de modelos 3D e materiais: campo `licenca` (`cc-by`, `cc-by-sa`, `cc-by-nc`, `cc-by-nc-sa`). Enquanto for `a-definir`, o site mostra o aviso entre colchetes.
+- **Marca coletiva:** quando a logo oficial ficar pronta, salve em `public/logos/` e preencha `MARCA_COLETIVA_LOGO` em `src/config.ts`.
+- **Datas do cronograma:** com as datas de início das fases em `INICIO_FASE_1` e `INICIO_FASE_2` (`src/config.ts`), as tabelas dos eixos trocam "Mês 3" pelo mês do calendário.
+- **Pedido de oficina:** o botão "Peça uma oficina" das páginas de eixo abre o Contato já com o assunto e o tema escolhidos.
+
+---
+
 ## 7. Textos provisórios entre colchetes
 
 Todo texto escrito **[entre colchetes]** aparece no site destacado com tracejado vermelho. É conteúdo que um grupo ainda precisa enviar. Para resolver, apague os colchetes e escreva o texto real.
@@ -332,7 +364,9 @@ public/og/               imagem de prévia para WhatsApp/Instagram
 scripts/                 comandos: fotos, verificação, imagem de prévia, screenshots
 src/content/acoes/       uma ação por arquivo (+ modelo para copiar)
 src/content/subprojetos/ um subprojeto por arquivo
-src/data/                equipe, grupos, parceiros, itens "em breve"
+src/content/eixos/       eixos do Complexo Científico (cronograma de entregas)
+src/content/eventos/     agenda (também cursos/, modelos3d/, artesaos/, materiais/)
+src/data/                equipe, grupos, parceiros, vídeos 360, documentário, parcerias, itens "em breve"
 src/config.ts            faixa de protótipo, links do tour e do catálogo
 src/styles/tema.css      cores, fontes e espaçamentos
 src/pages/               páginas do site (uma por endereço)

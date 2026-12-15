@@ -43,6 +43,9 @@
   --text-titulo-2: clamp(2.4rem, 1.6rem + 3.4vw, 4.25rem);
   --text-titulo-1: clamp(3.1rem, 1.8rem + 6.2vw, 7.5rem);
 
+  /* ---------- Ponto em que o menu completo aparece (abaixo dele: botão "Menu") ---------- */
+  --breakpoint-menu: 85rem;
+
   /* ---------- Espaços e formas ---------- */
   --spacing-secao: clamp(3.5rem, 2rem + 6vw, 7.5rem);
   --spacing-margem: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);

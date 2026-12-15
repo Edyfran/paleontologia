@@ -1,0 +1,15 @@
+{
+  "titulo": "[Título do documentário]",
+  "sinopse": "Documentário curta-metragem, no modo expositivo, sobre o patrimônio paleontológico de Sousa.",
+  "sinopse_completa": "[Sinopse completa — enviada pela coordenação]",
+  "duracao": "até 20 minutos",
+  "youtube": "",
+  "legendas": true,
+  "ficha": [
+    { "rotulo": "Direção", "valor": "[Nome]" },
+    { "rotulo": "Coordenação", "valor": "Rackynelly Alves Sarmento Soares" },
+    { "rotulo": "Imagens", "valor": "[Nomes]" },
+    { "rotulo": "Edição", "valor": "[Nome]" },
+    { "rotulo": "Lançamento", "valor": "[Data — o cronograma não marca o mês]" }
+  ]
+}

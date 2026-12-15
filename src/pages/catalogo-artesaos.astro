@@ -1,48 +1,153 @@
 ---
+/**
+ * Catálogo digital dos artesãos (RF04) com a marca coletiva (RF15).
+ * Cada artesão é um arquivo em src/content/artesaos/. O contato é direto, pelo WhatsApp
+ * ou Instagram de quem faz: o site é vitrine, não loja (sem carrinho nem pagamento).
+ * Se o catálogo for feito em outra plataforma, cole o link em CATALOGO_ARTESAOS_URL (src/config.ts).
+ */
+import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import CabecalhoPagina from '../components/CabecalhoPagina.astro';
 import ImagemPlaceholder from '../components/ImagemPlaceholder.astro';
+import SeloMarcaColetiva from '../components/SeloMarcaColetiva.astro';
+import DivisorEstrato from '../components/DivisorEstrato.astro';
+import Filtro from '../components/Filtro.astro';
 import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
 import { CATALOGO_ARTESAOS_URL } from '../config';
+import { linkWhatsApp } from '../lib/util';
+
+const artesaos = (await getCollection('artesaos')).sort((a, b) => a.data.ordem - b.data.ordem || a.data.nome.localeCompare(b.data.nome));
+const conteudos = Object.fromEntries(await Promise.all(artesaos.map(async (a) => [a.id, (await render(a)).Content])));
+const oficios = [...new Set(artesaos.map((a) => a.data.oficio).filter((o) => !o.startsWith('[')))];
+const valorOficio = (o: string) => o.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\W+/g, '-');
+const temExemplo = artesaos.some((a) => a.data.exemplo);
 ---
-<Base titulo="Catálogo dos artesãos" descricao="Catálogo digital dos artesãos da região do Vale dos Dinossauros, uma ação de empreendedorismo cultural do projeto.">
+<Base titulo="Catálogo dos artesãos" descricao="Peças feitas por artesãos da região do Vale dos Dinossauros, com contato direto pelo WhatsApp ou Instagram.">
   <CabecalhoPagina
     titulo="Catálogo dos artesãos"
-    intro="Peças feitas por artesãos da região, muitas inspiradas no Vale dos Dinossauros. O catálogo faz parte do subprojeto de empreendedorismo cultural."
-    migalhas={[{ texto: 'Subprojetos', href: '/subprojetos' }, { texto: 'Empreendedorismo cultural', href: '/subprojetos/empreendedorismo-cultural' }, { texto: 'Catálogo' }]}
+    intro="Peças feitas por artesãos da região, muitas inspiradas nos fósseis e pegadas do Vale. Gostou de alguma? Fale direto com quem faz."
+    migalhas={[{ texto: 'Complexo Científico', href: '/complexo-cientifico' }, { texto: 'Artesãos e cultura maker', href: '/complexo-cientifico/artesaos-cultura-maker' }, { texto: 'Catálogo' }]}
   />
-  <section class="faixa faixa-osso pt-8">
+
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-artesaos">
     <div class="container-site">
-      {CATALOGO_ARTESAOS_URL ? (
-        <>
-          <div class="catalogo">
-            <iframe src={CATALOGO_ARTESAOS_URL} title="Catálogo digital dos artesãos" loading="lazy"></iframe>
-          </div>
-          <a href={CATALOGO_ARTESAOS_URL} class="botao mt-6" target="_blank" rel="noopener">Abrir o catálogo em tela cheia <Icone nome="externo" class="botao-icone w-5 h-5" /></a>
-        </>
-      ) : (
-        <div class="grid gap-8 md:grid-cols-[1.2fr_1fr] items-center">
-          <div>
-            <p class="selo selo-breve">Em produção</p>
-            <h2 class="titulo-2 mt-4">O catálogo está sendo preparado</h2>
-            <p class="texto-intro mt-4">Assim que estiver pronto, ele vai aparecer nesta página, com as peças e o contato de cada artesão.</p>
-            <p class="mt-4 text-sm"><span class="ph">[Link do catálogo — enviado pelo IF Sertão PB. Cole em src/config.ts, no campo CATALOGO_ARTESAOS_URL.]</span></p>
-            <a href="/subprojetos/empreendedorismo-cultural" class="botao botao-claro mt-6">Conheça o subprojeto de empreendedorismo cultural</a>
-          </div>
-          <ul class="grid grid-cols-2 gap-4" role="list" aria-label="Prévia do catálogo (ilustrações provisórias)">
-            {[1, 2, 3, 4].map((n) => (
-              <li class="peca"><ImagemPlaceholder tema={n % 2 ? 'pegadas' : 'estratos'} semente={n * 7} legenda={`Peça ${n}`} proporcao="1/1" /></li>
-            ))}
-          </ul>
-        </div>
+      <h2 id="titulo-artesaos" class="sr-only">Artesãos e peças</h2>
+      {temExemplo && (
+        <p class="aviso-exemplo mb-8"><Icone nome="info" class="w-5 h-5 shrink-0" /><span><strong>Cartões de exemplo.</strong> Mostram como o catálogo fica. Antes de publicar um artesão, confira o termo de autorização de imagem.</span></p>
       )}
+      {oficios.length > 1 && (
+        <Filtro grupos={[{ chave: 'oficio', rotulo: 'Ofício', opcoes: oficios.map((o) => ({ valor: valorOficio(o), texto: o })) }]} singular="artesão" plural="artesãos" />
+      )}
+      <ul class="mt-8 grid gap-8" role="list" data-filtro-lista>
+        {artesaos.map((a, i) => {
+          const d = a.data;
+          const Texto = conteudos[a.id];
+          // Foto da pessoa só com o termo de autorização de imagem assinado (RNF05)
+          const msg = `Olá! Vi suas peças no catálogo do projeto Vale dos Dinossauros e queria saber mais.`;
+          return (
+            <li data-item data-oficio={valorOficio(d.oficio)} id={a.id}>
+              <article class="artesao">
+                <div class="artesao-perfil">
+                  <div class="artesao-foto">
+                    {d.foto && d.autorizacao_imagem ? <img src={d.foto} alt={d.foto_alt ?? `Foto de ${d.nome}`} loading="lazy" decoding="async" /> : <ImagemPlaceholder tema="caatinga" semente={i + 2} semLegenda proporcao="1/1" />}
+                  </div>
+                  <div class="artesao-info">
+                    <p class="flex flex-wrap gap-1.5">
+                      <span class="selo selo-quebra">{d.oficio.startsWith('[') ? <T texto={d.oficio} /> : d.oficio}</span>
+                      {d.exemplo && <span class="selo selo-exemplo">EXEMPLO</span>}
+                    </p>
+                    <h3 class="artesao-nome"><T texto={d.nome} /></h3>
+                    <p class="text-sm inline-flex items-center gap-1 text-[var(--color-texto-suave)]"><Icone nome="local" class="w-4 h-4" /><T texto={d.municipio} /></p>
+                    {d.marca_coletiva && <SeloMarcaColetiva class="mt-1 self-start" />}
+                    <div class="prosa text-sm"><Texto /></div>
+                    <p class="artesao-contato">
+                      {d.whatsapp ? (
+                        <a href={linkWhatsApp(d.whatsapp, msg)} class="botao" target="_blank" rel="noopener"><Icone nome="whatsapp" class="w-5 h-5" />WhatsApp<span class="sr-only"> de {d.nome} (abre em nova aba)</span></a>
+                      ) : (
+                        <span class="text-sm"><span class="ph">[WhatsApp]</span></span>
+                      )}
+                      {d.instagram ? (
+                        <a href={`https://www.instagram.com/${d.instagram.replace(/^@/, '')}/`} class="botao botao-claro" target="_blank" rel="noopener"><Icone nome="arroba" class="w-5 h-5" />{d.instagram.replace(/^@/, '')}<span class="sr-only"> no Instagram (abre em nova aba)</span></a>
+                      ) : (
+                        <span class="text-sm"><span class="ph">[Instagram]</span></span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                {d.produtos.length > 0 && (
+                  <ul class="pecas" role="list" aria-label={`Peças de ${d.nome.replace(/[[\]]/g, '')}`}>
+                    {d.produtos.map((p, j) => (
+                      <li class="peca">
+                        {p.foto ? <img src={p.foto} alt={p.foto_alt ?? p.nome} loading="lazy" decoding="async" /> : <ImagemPlaceholder tema={j % 2 ? 'estratos' : 'pegadas'} semente={i * 5 + j} semLegenda proporcao="1/1" />}
+                        <p class="peca-nome"><T texto={p.nome} /></p>
+                        {p.preco && <p class="peca-preco"><T texto={p.preco} /></p>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+      <div data-filtro-vazio hidden class="mt-8 text-center">
+        <p class="titulo-3">Nenhum artesão com esse ofício, por enquanto.</p>
+        <button type="button" class="botao mt-4" data-limpar-filtros>Mostrar todos</button>
+      </div>
+
+      {CATALOGO_ARTESAOS_URL && (
+        <a href={CATALOGO_ARTESAOS_URL} class="botao botao-claro mt-10" target="_blank" rel="noopener">Ver também o catálogo completo <Icone nome="externo" class="botao-icone w-5 h-5" /></a>
+      )}
+    </div>
+  </section>
+
+  <DivisorEstrato de="var(--color-osso)" para="var(--color-folhelho)" veio="var(--color-oxido)" variante={2} />
+  <section class="faixa faixa-folhelho" aria-labelledby="marca-coletiva-titulo" id="marca-coletiva">
+    <div class="container-site grid gap-8 md:grid-cols-[auto_1fr] items-center">
+      <SeloMarcaColetiva tamanho="g" />
+      <div>
+        <h2 id="marca-coletiva-titulo" class="titulo-2">Uma marca de todos</h2>
+        <p class="texto-intro mt-3">
+          "Sousa, a terra dos dinossauros" é a marca coletiva criada com os artesãos no projeto. Peças com este selo nasceram das oficinas
+          e levam a identidade do Vale para quem compra.
+        </p>
+        <p class="mt-3 text-sm"><span class="ph">[Regras de uso da marca e logo oficial — enviadas pela coordenação]</span></p>
+      </div>
+    </div>
+  </section>
+  <DivisorEstrato de="var(--color-folhelho)" para="var(--color-osso)" veio="var(--color-ocre)" />
+
+  <section class="faixa faixa-osso pt-10" aria-labelledby="titulo-participe">
+    <div class="container-site grid gap-6 md:grid-cols-[1.3fr_1fr] items-center">
+      <div>
+        <h2 id="titulo-participe" class="titulo-3">É artesão ou artesã da região?</h2>
+        <p class="mt-3 max-w-xl">Participe das oficinas e da capacitação em vendas online, e entre para o catálogo.</p>
+      </div>
+      <p class="flex flex-wrap gap-3">
+        <a href="/cursos/artesanato-online" class="botao">Capacitação em vendas online <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+        <a href="/contato?assunto=catalogo" class="botao botao-claro">Quero entrar no catálogo</a>
+      </p>
     </div>
   </section>
 </Base>
 
 <style>
-  .catalogo { height: min(80vh, 50rem); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); overflow: hidden; }
-  .catalogo iframe { width: 100%; height: 100%; border: 0; }
-  .peca :global(.ilustra) { border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); }
-  .peca:nth-child(odd) { translate: 0 1rem; }
+  .aviso-exemplo { display: flex; gap: 0.75rem; align-items: flex-start; max-width: var(--container-texto); padding: 0.9rem 1.1rem; background: var(--color-folhelho); color: var(--color-osso); border-radius: var(--radius-seixo-b); font-size: var(--text-sm); }
+  .aviso-exemplo strong { color: var(--color-ocre-claro); }
+  .artesao { display: grid; gap: 1.25rem; padding: 1.25rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); box-shadow: 4px 5px 0 var(--color-folhelho); }
+  @media (min-width: 64rem) { .artesao { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; } }
+  .artesao-perfil { display: grid; gap: 1rem; grid-template-columns: 7.5rem 1fr; align-items: start; }
+  @media (min-width: 40rem) { .artesao-perfil { grid-template-columns: 10rem 1fr; } }
+  .artesao-foto { border: 2px solid var(--color-folhelho); border-radius: 50%; overflow: hidden; aspect-ratio: 1; }
+  .artesao-foto img, .artesao-foto :global(.ilustra) { width: 100%; height: 100%; object-fit: cover; }
+  .artesao-info { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+  .selo-quebra { white-space: normal; }
+  .artesao-nome { font-size: 1.9rem; line-height: 1; }
+  .artesao-contato { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.3rem; }
+  .artesao-contato .botao { min-height: 2.75rem; padding: 0.5rem 1rem; }
+  .pecas { display: grid; gap: 0.8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .peca img, .peca :global(.ilustra) { width: 100%; aspect-ratio: 1; object-fit: cover; border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); }
+  .peca-nome { margin-top: 0.4rem; font-weight: 700; font-size: 0.9rem; line-height: 1.25; }
+  .peca-preco { font-size: 0.85rem; color: var(--color-texto-suave); }
 </style>

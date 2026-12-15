@@ -6,7 +6,7 @@ import { subprojetosOrdenados, acoesOrdenadas } from '../../lib/util';
 
 const subprojetos = await subprojetosOrdenados();
 const acoes = await acoesOrdenadas();
-const total = (id: string) => acoes.filter((a) => a.data.subprojeto.id === id).length;
+const total = (id: string) => acoes.filter((a) => a.data.subprojeto?.id === id).length;
 ---
 <Base titulo="Subprojetos" descricao="Os seis subprojetos: pesquisa, museu do Vale dos Dinossauros, educação patrimonial, artesãos, roteiro geoturístico e acervo digital.">
   <CabecalhoPagina

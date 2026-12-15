@@ -49,7 +49,7 @@ const infos = [
   <section class="faixa faixa-folhelho" aria-labelledby="titulo-tour">
     <div class="container-site">
       <h2 id="titulo-tour" class="titulo-2">Tour virtual</h2>
-      <p class="texto-intro mt-3">Passeie pelo museu sem sair de casa.</p>
+      <p class="texto-intro mt-3">Passeie pelo museu sem sair de casa. Os vídeos 360 dos sítios estão no <a href="/tour-virtual">tour virtual 360</a>.</p>
       <div class="tour mt-8">
         {TOUR_VIRTUAL_URL ? (
           <iframe src={TOUR_VIRTUAL_URL} title="Tour virtual do museu do Centro de Visitantes do Vale dos Dinossauros" loading="lazy" allowfullscreen allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer"></iframe>
@@ -89,12 +89,19 @@ const infos = [
   <section class="faixa faixa-osso pt-0" aria-labelledby="titulo-mais-vale">
     <div class="container-site">
       <h2 id="titulo-mais-vale" class="titulo-3">Aproveite a visita</h2>
-      <ul class="mt-6 grid gap-5 md:grid-cols-3" role="list">
+      <ul class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" role="list">
         <li>
           <a href="/catalogo-artesaos" class="atalho">
             <Icone nome="pote" class="w-7 h-7" />
             <span class="titulo-3 block mt-3">Catálogo dos artesãos</span>
             <span class="text-sm block mt-2">Peças feitas por artesãos da região.</span>
+          </a>
+        </li>
+        <li>
+          <a href="/tour-virtual" class="atalho">
+            <Icone nome="tour" class="w-7 h-7" />
+            <span class="titulo-3 block mt-3">Tour virtual 360</span>
+            <span class="text-sm block mt-2">Olhe em volta nos sítios, pelo celular.</span>
           </a>
         </li>
         <li><CardEmBreve titulo="Roteiro geoturístico" texto="Os geossítios com pegadas abertos à visitação, com mapa." fase="3" icone="rota" /></li>

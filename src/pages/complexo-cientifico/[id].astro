@@ -1,0 +1,191 @@
+---
+/** Página de cada eixo do Complexo Científico (RF01; RF13 e RF16 usam esta página). */
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import CardAcao from '../../components/CardAcao.astro';
+import DivisorEstrato from '../../components/DivisorEstrato.astro';
+import Icone from '../../components/Icone.astro';
+import T from '../../components/T.astro';
+import { SITUACOES_PRODUTO } from '../../content.config';
+import { INICIO_FASE_1, INICIO_FASE_2 } from '../../config';
+import { acoesOrdenadas, eixosOrdenados, rotuloMes, textoMeses } from '../../lib/util';
+
+export async function getStaticPaths() {
+  const eixos = await getCollection('eixos');
+  return eixos.map((eixo) => ({ params: { id: eixo.id }, props: { eixo } }));
+}
+
+const { eixo } = Astro.props;
+const d = eixo.data;
+const { Content } = await render(eixo);
+const acoes = (await acoesOrdenadas()).filter((a) => a.data.eixo?.id === eixo.id);
+const outros = (await eixosOrdenados()).filter((e) => e.id !== eixo.id && !e.data.em_definicao);
+
+const fases = [
+  { fase: '1' as const, meses: 5, inicio: INICIO_FASE_1 },
+  { fase: '2' as const, meses: 6, inicio: INICIO_FASE_2 },
+]
+  .map((f) => ({ ...f, atividades: d.atividades.filter((a) => a.fase === f.fase) }))
+  .filter((f) => f.atividades.length);
+---
+<Base titulo={d.titulo} descricao={d.resumo} imagem={d.capa} fundoFinal={acoes.length ? 'var(--color-arenito)' : 'var(--color-osso)'}>
+  <CabecalhoPagina titulo={d.titulo} intro={d.resumo} migalhas={[{ texto: 'Complexo Científico', href: '/complexo-cientifico' }, { texto: d.titulo_curto }]}>
+    <p class="mt-5 flex flex-wrap items-center gap-2 relative z-[1]">
+      <span class="selo selo-subprojeto"><Icone nome={d.icone} class="w-4 h-4" />Eixo {d.ordem}</span>
+      {d.em_definicao && <span class="selo selo-breve">Em definição</span>}
+    </p>
+  </CabecalhoPagina>
+
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site grid gap-10 lg:grid-cols-[1.5fr_1fr]">
+      <div>
+        <h2 class="titulo-3">Sobre o eixo</h2>
+        <div class="prosa mt-4"><Content /></div>
+
+        <h2 class="titulo-3 mt-12">Objetivo</h2>
+        <p class="mt-4 max-w-[var(--container-texto)] text-lg">{d.objetivo_geral}</p>
+        {d.objetivos.length > 0 && (
+          <ul class="lista-pegadas mt-4">{d.objetivos.map((o) => <li><T texto={o} /></li>)}</ul>
+        )}
+
+        {d.produtos.length > 0 && (
+          <>
+            <h2 class="titulo-3 mt-12" id="produtos">Produtos</h2>
+            <ul class="produtos mt-4" role="list">
+              {d.produtos.map((p) => (
+                <li class="produto">
+                  <div>
+                    {p.link ? <a href={p.link} class="produto-nome">{p.nome}</a> : <span class="produto-nome">{p.nome}</span>}
+                    <span class="produto-quando">Fase {p.fase}{p.mes ? `, ${p.mes}` : ''}</span>
+                  </div>
+                  <span class:list={['selo', `situacao-${p.situacao}`]}>{SITUACOES_PRODUTO[p.situacao]}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      <aside aria-labelledby="titulo-ficha">
+        <div class="ficha">
+          <h2 id="titulo-ficha" class="titulo-3">Ficha do eixo</h2>
+          <dl class="mt-4">
+            <div class="ficha-linha">
+              <dt>{d.responsaveis.length > 1 ? 'Responsáveis' : 'Responsável'}</dt>
+              <dd>
+                <ul>{d.responsaveis.map((r) => <li><T texto={r} /></li>)}</ul>
+                <a href="/equipe?grupo=ifsertao" class="text-sm">Ver na página da equipe</a>
+              </dd>
+            </div>
+            <div class="ficha-linha"><dt>Projeto</dt><dd>Complexo Científico do Sertão Geopaleontológico e Arqueológico</dd></div>
+            <div class="ficha-linha"><dt>Grupo</dt><dd>Vale dos Dinossauros de Sousa, IF Sertão PB</dd></div>
+            <div class="ficha-linha"><dt>Fases</dt><dd>{fases.length ? fases.map((f) => `Fase ${f.fase}`).join(' e ') : 'A definir'}</dd></div>
+          </dl>
+          {d.pedido_oficina && (
+            <a href={`/contato?assunto=oficina&eixo=${eixo.id}`} class="botao mt-5 w-full justify-center">Peça uma oficina <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+          )}
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {fases.length > 0 && (
+    <section class="faixa faixa-osso pt-0" aria-labelledby="titulo-cronograma">
+      <div class="container-site">
+        <h2 id="titulo-cronograma" class="titulo-3">Cronograma</h2>
+        <p class="mt-2 text-sm text-[var(--color-texto-suave)] max-w-2xl">Meses contados a partir do início de cada fase, como no cronograma de entregas.</p>
+        {fases.map((f) => (
+          <div class="tabela-rolagem mt-6" tabindex="0" role="region" aria-label={`Cronograma da Fase ${f.fase} (role para o lado no celular)`}>
+            <table class="crono">
+              <caption>Fase {f.fase}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Atividade</th>
+                  {Array.from({ length: f.meses }, (_, i) => <th scope="col" class="crono-mes">{rotuloMes(f.inicio, i + 1)}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {f.atividades.map((a) => (
+                  <tr>
+                    <th scope="row">
+                      {a.texto}
+                      <span class="sr-only">: {textoMeses(a.meses)}</span>
+                      {!a.meses.length && <span class="crono-sem">Mês não definido no cronograma</span>}
+                    </th>
+                    {Array.from({ length: f.meses }, (_, i) => (
+                      <td class:list={{ marcado: a.meses.includes(i + 1) }} aria-hidden="true">
+                        {a.meses.includes(i + 1) && <Icone nome="pegada" class="w-5 h-5 mx-auto" />}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="faixa faixa-osso pt-0" aria-labelledby="titulo-outros">
+    <div class="container-site">
+      <h2 id="titulo-outros" class="titulo-3">Outros eixos</h2>
+      <ul class="mt-5 flex flex-wrap gap-2" role="list">
+        {outros.map((e) => (
+          <li><a href={`/complexo-cientifico/${e.id}`} class="chip-eixo"><Icone nome={e.data.icone} class="w-4 h-4" />{e.data.titulo_curto}</a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  {!d.em_definicao && (
+    <>
+      <DivisorEstrato de="var(--color-osso)" para="var(--color-arenito)" />
+      <section class="faixa faixa-arenito" aria-labelledby="titulo-acoes-eixo">
+        <div class="container-site">
+          <h2 id="titulo-acoes-eixo" class="titulo-2">Ações deste eixo</h2>
+          {acoes.length ? (
+            <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
+              {acoes.map((a, i) => <li><CardAcao acao={a} semente={i + d.ordem} /></li>)}
+            </ul>
+          ) : (
+            <p class="mt-6 texto-intro">
+              Ainda não há ações publicadas neste eixo. Oficinas, rodas de conversa, feiras e encerramentos de curso aparecem aqui.
+              {' '}<a href="/acoes">Veja todas as ações do projeto</a>.
+            </p>
+          )}
+        </div>
+      </section>
+    </>
+  )}
+</Base>
+
+<style>
+  .lista-pegadas { max-width: var(--container-texto); }
+  .lista-pegadas li { position: relative; padding-left: 2rem; }
+  .lista-pegadas li + li { margin-top: 0.6rem; }
+  .lista-pegadas li::before { content: ''; position: absolute; left: 0.1rem; top: 0.2rem; width: 1.2rem; height: 1.2rem; background: url('/icones/pegada.webp') center / contain no-repeat; }
+  .produtos { display: grid; gap: 0.6rem; max-width: var(--container-texto); }
+  .produto { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; background: var(--color-superficie); border: 2px solid var(--color-borda); border-radius: var(--radius-seixo-b); }
+  .produto-nome { display: block; font-weight: 750; }
+  .produto-quando { display: block; font-size: 0.85rem; color: var(--color-texto-suave); }
+  .ficha { position: sticky; top: 6rem; padding: 1.4rem; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); box-shadow: 5px 6px 0 var(--color-folhelho); }
+  .ficha-linha { padding-block: 0.7rem; border-top: 1.5px dashed var(--color-borda); }
+  .ficha-linha:first-child { border-top: 0; padding-top: 0; }
+  .ficha dt { font-weight: 750; font-size: 0.85rem; color: var(--color-texto-suave); }
+  .ficha dd { margin-top: 0.15rem; }
+  .tabela-rolagem { overflow-x: auto; border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo-b); background: var(--color-superficie); }
+  .crono { width: 100%; min-width: 38rem; border-collapse: collapse; font-size: 0.9375rem; }
+  .crono caption { text-align: left; padding: 0.8rem 1rem; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; background: var(--color-arenito); border-bottom: 2px solid var(--color-folhelho); }
+  .crono th, .crono td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-borda); }
+  .crono thead th { font-size: 0.8125rem; font-weight: 750; color: var(--color-texto-suave); text-align: left; }
+  .crono .crono-mes { text-align: center; white-space: nowrap; width: 4.5rem; }
+  .crono tbody th { font-weight: 600; text-align: left; }
+  .crono td { text-align: center; border-left: 1px dashed var(--color-borda); }
+  .crono td.marcado { background: color-mix(in srgb, var(--color-ocre) 30%, transparent); }
+  .crono tbody tr:last-child > * { border-bottom: 0; }
+  .crono-sem { display: block; font-size: 0.8rem; font-weight: 400; font-style: italic; color: var(--color-texto-suave); }
+  .chip-eixo { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.95rem; border: 2px solid var(--color-folhelho); border-radius: 999px; background: var(--color-superficie); color: var(--color-texto); font-weight: 700; text-decoration: none; }
+  .chip-eixo:hover { background: var(--color-ocre); }
+</style>

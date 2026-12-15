@@ -4,6 +4,7 @@ data: 2026-10-15
 resumo: "Um kit com réplicas e um roteiro de aula para professores tratarem de fósseis e preservação em sala."
 tipo: material-didatico
 subprojeto: educacao-patrimonial
+eixo: escaneamento-3d
 municipio: "[Município]"
 exemplo: true
 ---

@@ -1,0 +1,44 @@
+---
+/**
+ * Selo da marca coletiva "Sousa, a terra dos dinossauros" (RF15).
+ * Versão tipográfica provisória. Quando a identidade visual oficial ficar pronta,
+ * salve a logo em public/logos/marca-coletiva.svg e preencha MARCA_COLETIVA_LOGO em src/config.ts.
+ */
+import Icone from './Icone.astro';
+import { MARCA_COLETIVA_LOGO } from '../config';
+
+interface Props { tamanho?: 'p' | 'g'; class?: string }
+const { tamanho = 'p', class: classe = '' } = Astro.props;
+---
+{MARCA_COLETIVA_LOGO ? (
+  <img src={MARCA_COLETIVA_LOGO} alt="Marca coletiva Sousa, a terra dos dinossauros" class:list={['marca-logo', `marca-${tamanho}`, classe]} />
+) : (
+  <span class:list={['marca', `marca-${tamanho}`, classe]} role="img" aria-label="Marca coletiva Sousa, a terra dos dinossauros">
+    <Icone nome="pegada" class="marca-pegada" />
+    <span class="marca-texto" aria-hidden="true">
+      <span class="marca-l1">Sousa</span>
+      <span class="marca-l2">a terra dos dinossauros</span>
+    </span>
+  </span>
+)}
+
+<style>
+  .marca {
+    display: inline-flex; align-items: center; gap: 0.45em;
+    padding: 0.35em 0.8em 0.35em 0.45em;
+    background: var(--color-folhelho); color: var(--color-ocre-claro);
+    border: 2px solid var(--color-folhelho);
+    border-radius: 999px;
+    line-height: 1;
+    white-space: nowrap;
+    rotate: -2deg;
+  }
+  .marca :global(.marca-pegada) { width: 1.6em; height: 1.6em; padding: 0.2em; border-radius: 50%; background: var(--color-ocre); }
+  .marca-texto { display: flex; flex-direction: column; }
+  .marca-l1 { font-family: var(--font-display); font-weight: 850; font-size: 1.25em; letter-spacing: 0.02em; text-transform: uppercase; }
+  .marca-l2 { font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-osso); margin-top: 0.15em; }
+  .marca-p { font-size: 0.8rem; }
+  .marca-g { font-size: 1.35rem; }
+  .marca-logo.marca-p { height: 2.2rem; width: auto; }
+  .marca-logo.marca-g { height: 5rem; width: auto; }
+</style>

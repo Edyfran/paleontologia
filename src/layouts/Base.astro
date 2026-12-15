@@ -70,6 +70,7 @@ const ogLocale = { pt: 'pt_BR', en: 'en_US', es: 'es_ES' }[lang];
     <meta name="twitter:card" content="summary_large_image" />
 
     <ClientRouter />
+    <slot name="head" />
   </head>
   <body class="flex flex-col">
     <a href="#conteudo" class="pular-conteudo">{t('a11y.pular')}</a>

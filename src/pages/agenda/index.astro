@@ -1,0 +1,41 @@
+---
+/** Agenda de eventos (RF05). */
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import CardEvento from '../../components/CardEvento.astro';
+import { momentoEvento } from '../../lib/util';
+
+const eventos = await getCollection('eventos');
+const data = (e: (typeof eventos)[number]) => e.data.inicio?.valueOf() ?? Infinity;
+const proximos = eventos.filter((e) => momentoEvento(e.data) !== 'pos').sort((a, b) => data(a) - data(b));
+const passados = eventos.filter((e) => momentoEvento(e.data) === 'pos').sort((a, b) => data(b) - data(a));
+---
+<Base titulo="Agenda" descricao="Eventos do projeto: programação, inscrições e fotos de como foi.">
+  <CabecalhoPagina
+    titulo="Agenda"
+    intro="Eventos, feiras e encerramentos de curso. Antes de cada um, a programação e a inscrição; depois, as fotos e o relato de como foi."
+    migalhas={[{ texto: 'Agenda' }]}
+  />
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-proximos">
+    <div class="container-site">
+      <h2 id="titulo-proximos" class="titulo-2">Próximos eventos</h2>
+      {proximos.length ? (
+        <ul class="mt-8 grid gap-5 md:grid-cols-2" role="list">
+          {proximos.map((e) => <li><CardEvento evento={e} /></li>)}
+        </ul>
+      ) : (
+        <p class="mt-6 texto-intro">Nenhum evento marcado agora. Acompanhe as <a href="/acoes">ações e notícias</a>.</p>
+      )}
+
+      {passados.length > 0 && (
+        <>
+          <h2 class="titulo-2 mt-16">Já aconteceram</h2>
+          <ul class="mt-8 grid gap-5 md:grid-cols-2" role="list">
+            {passados.map((e) => <li><CardEvento evento={e} /></li>)}
+          </ul>
+        </>
+      )}
+    </div>
+  </section>
+</Base>

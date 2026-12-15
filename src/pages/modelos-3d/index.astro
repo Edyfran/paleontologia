@@ -1,0 +1,73 @@
+---
+/** Galeria de modelos 3D (RF09). Cada peça é um arquivo em src/content/modelos3d/. */
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import ImagemPlaceholder from '../../components/ImagemPlaceholder.astro';
+import Filtro from '../../components/Filtro.astro';
+import Icone from '../../components/Icone.astro';
+import T from '../../components/T.astro';
+import { TIPOS_MODELO } from '../../lib/util';
+
+const modelos = (await getCollection('modelos3d')).sort((a, b) => a.data.titulo.localeCompare(b.data.titulo));
+const tiposUsados = new Set(modelos.map((m) => m.data.tipo));
+---
+<Base titulo="Modelos 3D" descricao="Fósseis e artefatos digitalizados em 3D: gire, aproxime, conheça os dados de cada peça e baixe para imprimir.">
+  <CabecalhoPagina
+    titulo="Modelos 3D"
+    intro="Fósseis, pegadas e artefatos digitalizados pelo projeto. Abra uma peça para girar, aproximar e conhecer os dados dela. Algumas podem ser baixadas para imprimir."
+    migalhas={[{ texto: 'Complexo Científico', href: '/complexo-cientifico' }, { texto: 'Escaneamento 3D', href: '/complexo-cientifico/escaneamento-3d' }, { texto: 'Modelos 3D' }]}
+  />
+  <section class="faixa faixa-osso pt-8" aria-labelledby="titulo-modelos">
+    <div class="container-site">
+      <h2 id="titulo-modelos" class="sr-only">Modelos</h2>
+      {tiposUsados.size > 1 && (
+        <Filtro grupos={[{ chave: 'tipo', rotulo: 'Tipo de peça', opcoes: Object.entries(TIPOS_MODELO).filter(([v]) => tiposUsados.has(v as never)).map(([valor, texto]) => ({ valor, texto })) }]} singular="modelo" plural="modelos" />
+      )}
+      <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list" data-filtro-lista>
+        {modelos.map((m, i) => (
+          <li data-item data-tipo={m.data.tipo}>
+            <article class="modelo">
+              <div class="modelo-img">
+                {m.data.poster ? <img src={m.data.poster} alt={m.data.poster_alt ?? ''} loading="lazy" decoding="async" /> : <ImagemPlaceholder tema="pegadas" semente={i + 11} semLegenda proporcao="4/3" />}
+                <span class="modelo-3d" aria-hidden="true"><Icone nome="cubo" class="w-5 h-5" />3D</span>
+              </div>
+              <div class="modelo-corpo">
+                <p class="flex flex-wrap gap-1.5">
+                  <span class="selo">{TIPOS_MODELO[m.data.tipo]}</span>
+                  {m.data.exemplo && <span class="selo selo-exemplo">EXEMPLO</span>}
+                </p>
+                <h3 class="modelo-titulo"><a href={`/modelos-3d/${m.id}`} class="modelo-link"><T texto={m.data.titulo} /></a></h3>
+                <p class="text-sm text-[var(--color-texto-suave)]">{m.data.resumo}</p>
+                <p class="mt-auto text-sm inline-flex items-center gap-1 text-[var(--color-texto-suave)]"><Icone nome="local" class="w-4 h-4" /><T texto={m.data.municipio} /></p>
+              </div>
+            </article>
+          </li>
+        ))}
+      </ul>
+      <div data-filtro-vazio hidden class="mt-8 text-center">
+        <p class="titulo-3">Nenhum modelo deste tipo, por enquanto.</p>
+        <button type="button" class="botao mt-4" data-limpar-filtros>Mostrar todos</button>
+      </div>
+      <p class="mt-10 text-sm max-w-2xl text-[var(--color-texto-suave)]">
+        Os registros completos das peças também estão no <strong>Tainacan</strong>, o acervo digital do projeto. Cada página de modelo tem o link para o registro dele.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .modelo { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--color-superficie); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); box-shadow: 4px 5px 0 var(--color-folhelho); overflow: hidden; transition: transform 0.35s var(--ease-pisada), box-shadow 0.35s var(--ease-pisada); }
+  .modelo:hover, .modelo:focus-within { transform: translate(-3px, -4px); box-shadow: 8px 10px 0 var(--color-folhelho); }
+  .modelo-img { position: relative; border-bottom: 2px solid var(--color-folhelho); }
+  .modelo-img img, .modelo-img :global(.ilustra) { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .modelo-3d { position: absolute; left: 0.7rem; top: 0.7rem; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.6rem; border-radius: 999px; background: var(--color-folhelho); color: var(--color-ocre-claro); font-weight: 800; font-size: 0.85rem; }
+  .modelo-corpo { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.2rem 1.2rem; flex: 1; }
+  .modelo-titulo { font-size: 1.55rem; line-height: 1.02; }
+  .modelo-link { color: var(--color-texto); text-decoration: none; }
+  .modelo-link::after { content: ''; position: absolute; inset: 0; }
+  .modelo-link:focus-visible { outline: none; }
+  .modelo:has(.modelo-link:focus-visible) { outline: 3px solid var(--color-oxido); outline-offset: 4px; }
+  .modelo:hover .modelo-link { text-decoration: underline; text-decoration-color: var(--color-ocre); }
+  @media (prefers-reduced-motion: reduce) { .modelo:hover, .modelo:focus-within { transform: none; } }
+</style>

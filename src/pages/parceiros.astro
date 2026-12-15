@@ -1,0 +1,62 @@
+---
+/** Espaço de parceiros (RF17). Os parceiros ficam em src/data/parcerias.json. */
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import CabecalhoPagina from '../components/CabecalhoPagina.astro';
+import LogoParceiro from '../components/LogoParceiro.astro';
+import Icone from '../components/Icone.astro';
+import T from '../components/T.astro';
+import { CATEGORIAS_PARCERIA } from '../content.config';
+
+const parcerias = await getCollection('parcerias');
+const grupos = Object.entries(CATEGORIAS_PARCERIA)
+  .map(([chave, rotulo]) => ({ chave, rotulo, itens: parcerias.filter((p) => p.data.categoria === chave) }))
+  .filter((g) => g.itens.length);
+---
+<Base titulo="Parceiros" descricao="Secretaria de Turismo, empresas de turismo, influenciadores digitais e instituições que caminham com o projeto.">
+  <CabecalhoPagina
+    titulo="Parceiros"
+    intro="Poder público, empresas de turismo, influenciadores digitais e coletivos que ajudam a levar o patrimônio do Vale e o trabalho dos artesãos mais longe."
+    migalhas={[{ texto: 'Complexo Científico', href: '/complexo-cientifico' }, { texto: 'Parceiros' }]}
+  />
+  <section class="faixa faixa-osso pt-8">
+    <div class="container-site">
+      {grupos.map((g) => (
+        <section class="mb-14" aria-labelledby={`p-${g.chave}`}>
+          <h2 id={`p-${g.chave}`} class="titulo-3">{g.rotulo}</h2>
+          <ul class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="list">
+            {g.itens.map((p) => (
+              <li class="parceiro">
+                <LogoParceiro nome={p.data.nome} descricao={p.data.nome} logo={p.data.logo} />
+                <div class="parceiro-corpo">
+                  <h3 class="text-2xl"><T texto={p.data.nome} /></h3>
+                  <p class="text-sm text-[var(--color-texto-suave)]"><T texto={p.data.descricao} /></p>
+                  {p.data.municipio && <p class="text-sm inline-flex items-center gap-1"><Icone nome="local" class="w-4 h-4" /><T texto={p.data.municipio} /></p>}
+                  <p class="flex flex-wrap gap-3 text-sm font-bold mt-auto">
+                    {p.data.url && <a href={p.data.url} target="_blank" rel="noopener" class="inline-flex items-center gap-1"><Icone nome="externo" class="w-4 h-4" />Site<span class="sr-only"> de {p.data.nome} (abre em nova aba)</span></a>}
+                    {p.data.instagram && <a href={`https://www.instagram.com/${p.data.instagram.replace(/^@/, '')}/`} target="_blank" rel="noopener" class="inline-flex items-center gap-1"><Icone nome="arroba" class="w-4 h-4" />{p.data.instagram.replace(/^@/, '')}<span class="sr-only"> no Instagram (abre em nova aba)</span></a>}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <div class="convite">
+        <div>
+          <h2 class="titulo-3">Quer ser parceiro?</h2>
+          <p class="mt-2 max-w-xl">Empresas de turismo, influenciadores e instituições podem apoiar os cursos, as aulas de campo e a divulgação dos artesãos.</p>
+        </div>
+        <a href="/contato?assunto=parceria" class="botao">Fale com a equipe <Icone nome="pegada" class="botao-icone w-5 h-5" /></a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .parceiro { display: flex; flex-direction: column; border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); background: var(--color-superficie); overflow: hidden; }
+  .parceiro :global(.logo) { border-width: 0 0 2px; border-radius: 0; min-height: 6rem; background: var(--color-arenito); }
+  .parceiro-corpo { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.1rem; flex: 1; }
+  .convite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.2rem; padding: 1.5rem; background: var(--color-arenito); border: 2px solid var(--color-folhelho); border-radius: var(--radius-seixo); }
+</style>
