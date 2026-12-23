@@ -24,7 +24,7 @@ Origem: decidido
 
 ### Requirement: Contato público do artesão
 
-O perfil do artesão DEVE (MUST) aceitar telefone, endereço e redes, que são públicos depois de aprovados.
+O perfil do artesão DEVE (MUST) aceitar telefone, endereço e redes. Depois de aprovados, telefone e redes são públicos, e o endereço só é público com a opção de publicar ligada, que vem desligada.
 
 Origem: decidido
 
@@ -37,6 +37,16 @@ Origem: decidido
 
 - **WHEN** um artesão abre o formulário do perfil
 - **THEN** ele lê que o que preencher aparece no site para qualquer pessoa
+
+#### Scenario: Endereço sem a opção ligada
+
+- **WHEN** um artesão preenche o endereço e não liga a opção de publicar
+- **THEN** o endereço aprovado não aparece em nenhuma página pública
+
+#### Scenario: Desligar a opção
+
+- **WHEN** um artesão com o endereço publicado desliga a opção
+- **THEN** o endereço sai do site na hora, sem esperar aprovação
 
 #### Scenario: Sem contato
 

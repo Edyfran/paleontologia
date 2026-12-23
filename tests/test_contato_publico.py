@@ -3,6 +3,8 @@
 Requisitos "Contato público do artesão" e "Contato do guia".
 """
 
+import re
+
 import pytest
 from conftest import (
     criar_local,
@@ -86,6 +88,58 @@ def test_contato_enviado_e_aprovado(client, artesao):
     assert "telefone" in itens_do_log()[0][2]
 
 
+def publico(vinculo):
+    return perfil_de(vinculo).endereco_publico
+
+
+def test_endereco_so_e_publico_com_a_opcao(client, artesao):
+    """Contato público do artesão, "Endereço sem a opção ligada"."""
+    pagina = client.get(tela(artesao)).content.decode()
+    opcao = re.search(r'<input[^>]*name="publicar_endereco"[^>]*>', pagina)[0]
+    assert "checked" not in opcao
+    client.post(tela(artesao), CAMPOS)
+    assert envios().get().dados["publicar_endereco"] is False
+    decidir_ultimo()
+    assert contato_de(artesao)[1] == ENDERECO and publico(artesao) == ""
+    assert "não aparece no site" in texto_visivel(client.get(tela(artesao)))
+
+    client.post(tela(artesao), CAMPOS | {"publicar_endereco": "on"})
+    assert publico(artesao) == "", "ligar espera a aprovação"
+    decidir_ultimo()
+    assert publico(artesao) == ENDERECO
+
+
+def test_desligar_a_opcao_vale_na_hora(client, artesao):
+    """Contato público do artesão, "Desligar a opção"."""
+    perfil_de(artesao, nome_publico="Antes", endereco=ENDERECO, publicar_endereco=True)
+    client.post(tela(artesao), CAMPOS)
+    assert publico(artesao) == ""
+    assert perfil_de(artesao).nome_publico == "Antes", "o resto espera a aprovação"
+    registros = itens_do_log()
+    assert {r[0] for r in registros} == {"alterou", "enviou"}
+    assert ENDERECO not in str(registros)
+    decidir_ultimo("recusar")
+    assert publico(artesao) == "", "a recusa não publica de novo"
+
+
+def test_opcao_sem_endereco(client, artesao):
+    """Contato público do artesão (design: ligada sem endereço, volta com erro)."""
+    dados = CAMPOS | {"endereco": "", "publicar_endereco": "on"}
+    resposta = client.post(tela(artesao), dados)
+    assert resposta.status_code == 200 and not envios().exists()
+    with pytest.raises(ValidationError):
+        enviar_perfil(artesao.usuario, dados={"publicar_endereco": True})
+
+
+def test_fila_mostra_se_o_endereco_vai_ser_publico(client, artesao):
+    """Contato público do artesão: quem aprova vê a opção."""
+    client.post(tela(artesao), CAMPOS | {"publicar_endereco": "on"})
+    fila = Client()
+    fila.force_login(personagem("adm_artesaos"))
+    pagina = texto_visivel(fila.get(FILA))
+    assert re.search(r"Publicar endereço\s+Agora\s+Não\s+Proposto\s+Sim", pagina)
+
+
 def test_formulario_volta_com_o_contato(client, artesao):
     """Contato público do artesão: o formulário abre com o pendente ou o aprovado."""
     client.post(tela(artesao), CAMPOS)
@@ -167,6 +221,7 @@ def test_contato_recusado(client, artesao, campos):
         {"telefone": "83999990000"},
         {"telefone": 83},
         {"endereco": ["x"]},
+        {"endereco": "x", "publicar_endereco": "sim"},
     ],
 )
 def test_servico_confere_o_contato(artesao, dados):
@@ -200,7 +255,7 @@ def test_guia_nao_tem_endereco(client, guia):
     """Contato do guia (design: o endereço é só do artesão)."""
     assert 'name="endereco"' not in client.get(tela(guia)).content.decode()
     client.post(tela(guia), CAMPOS)
-    assert "endereco" not in envios().get().dados
+    assert not {"endereco", "publicar_endereco"} & set(envios().get().dados)
     with pytest.raises(ValidationError):
         enviar_perfil(guia.usuario, "turismo", {"endereco": ENDERECO})
     fila = Client()

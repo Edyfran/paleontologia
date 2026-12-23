@@ -24,15 +24,16 @@ Esta mudança sai em duas issues: o cadastro e o painel (#5), descritos aqui, e 
 
 ### Contato público (`contas.Perfil`)
 
-Telefone, endereço e redes são públicos, por decisão de 2026-12-23. O perfil do guia usa os mesmos campos, menos o endereço.
+Telefone e redes são públicos, e o endereço só com a opção de publicar ligada, por decisão de 2026-12-23. O perfil do guia usa os mesmos campos, menos os do endereço.
 
 - **`telefone`** (até 20): brasileiro, com DDD, 10 ou 11 dígitos, com ou sem `+55` ou `0` na frente, escrito com espaços, parênteses, ponto ou hífen. É gravado como `(83) 99999-0000` ou `(83) 3333-0000`.
 - **`endereco`** (até 200): só no perfil de artesão. No de guia, o campo não aparece, e um envio com ele é recusado.
+- **`publicar_endereco`** (falso por padrão): só no perfil de artesão. Desligada, o endereço fica só no painel, para o artesão e para quem aprova. Ligada sem endereço, o formulário volta com erro. Ligar passa pela aprovação. **Desligar vale na hora**, sem esperar aprovação, e o resto do envio segue para a fila. As telas públicas usam só `Perfil.endereco_publico`, que é vazio com a opção desligada.
 - **`redes`**: lista JSON de até 5 endereços `http` ou `https`, de até 300 caracteres, com a mesma regra dos links do portfólio. No formulário, um por linha.
-- Os três são opcionais e passam pela aprovação junto com o nome e a apresentação: `CAMPOS_ENVIO = ("nome_publico", "apresentacao", "telefone", "endereco", "redes")`. Um envio pendente de antes desta mudança, sem os campos novos, continua valendo e não mexe neles.
+- Todos são opcionais e passam pela aprovação junto com o nome e a apresentação: `CAMPOS_ENVIO = ("nome_publico", "apresentacao", "telefone", "endereco", "publicar_endereco", "redes")`. Um envio pendente de antes desta mudança, sem os campos novos, continua valendo e não mexe neles.
 - **Texto que engana é recusado:** link com usuário ou senha (`https://site.org@outro.org/`) e caracteres invisíveis ou de controle, nas redes, nos links do portfólio e no endereço.
 - **Contato antigo não fica guardado:** quando um envio do perfil é aprovado ou recusado, o conteúdo dele é esvaziado. Fica só quem enviou, quem decidiu e quando.
-- **O formulário avisa** que tudo o que for preenchido aparece no site para qualquer pessoa. No endereço, lembra que quem trabalha em casa estaria publicando onde mora.
+- **O formulário avisa** que tudo o que for preenchido aparece no site para qualquer pessoa, menos o endereço, que depende da opção. Ao lado dela, lembra que quem trabalha em casa estaria publicando onde mora.
 - O contato do artesão aparece na página do catálogo (#6). Até lá, fica só no painel.
 
 ### Aprovação
