@@ -45,6 +45,7 @@ MODELOS = (
     "contas.Perfil",
     "catalogo.Portfolio",
     "catalogo.Arquivo",
+    "catalogo.Credito",
     "aprovacao.Envio",
     "turismo.Local",
     "turismo.Roteiro",
@@ -111,6 +112,7 @@ def arquivos_das_linhas():
     """Os caminhos que o banco aponta, em todas as áreas."""
     campos = (
         ("catalogo.Arquivo", ("arquivo", "miniatura")),
+        ("catalogo.Credito", ("imagem",)),
         ("dinotour.Midia", ("arquivo",)),
         ("acoes.Foto", ("arquivo",)),
         ("modelos3d.Modelo", ("original", "leve")),
@@ -243,6 +245,13 @@ def test_portal_vazio_recebe_todas_as_areas(midia, monkeypatch):
     assert usuarios == {*ARTESAOS, *GUIAS, *contas_de_teste()}
     assert modelo("registro.Registro").objects.count() == 0
     assert arquivos_das_linhas() == no_disco(midia)
+
+    # Equipe do catálogo
+    equipe = modelo("catalogo.Credito").objects.all()
+    assert [c.grupo for c in equipe] == ["equipe"] * 5
+    assert len({c.nome for c in equipe}) == 5
+    for pessoa in equipe:
+        assert "Exemplo" in pessoa.nome and pessoa.imagem
 
     # Guias
     for nome in GUIAS:
@@ -700,6 +709,8 @@ def conteudo_de_verdade(midia):
     foto_no_banco(midia, acao, pronta=True)
     modelo("acoes.Numero").objects.create(valor="10", rotulo="mudas", ordem=1)
     modelo_pronto(midia, "Exemplo de verdade")
+    for grupo in ("equipe", "realizador"):
+        modelo("catalogo.Credito").objects.create(grupo=grupo, nome="De verdade")
 
 
 @pytest.mark.usefixtures("liberado")
@@ -721,7 +732,7 @@ def test_portal_so_com_exemplos(settings, midia):
 @pytest.mark.usefixtures("liberado")
 def test_conteudo_de_verdade_continua_como_estava(midia):
     """Apagar os exemplos, "Conteúdo de verdade"; o infográfico que já tem número
-    não recebe outros.
+    e a equipe que já tem alguém não recebem outros.
     """
     conteudo_de_verdade(midia)
     antes, arquivos = retrato(), no_disco(midia)
@@ -729,6 +740,7 @@ def test_conteudo_de_verdade_continua_como_estava(midia):
 
     carregar()
     assert modelo("acoes.Numero").objects.count() == 1
+    assert modelo("catalogo.Credito").objects.count() == 2
 
     rodar("apagar_exemplos")
 
