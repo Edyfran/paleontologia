@@ -1,0 +1,16 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Novo portfólio{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Novo portfólio</h1>
+  <p>Cada categoria tem um portfólio. Ele começa vazio e nada aparece no site antes da aprovação.</p>
+  <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
+    {% csrf_token %}
+    {% include "painel/_campos.html" %}
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn btn-primary">Criar portfólio</button>
+      <a class="btn btn-ghost" href="{% url 'catalogo:portfolio' vinculo.pk %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

@@ -17,14 +17,17 @@ def _comparacao(envio):
     for campo in alvo.CAMPOS_ENVIO if alvo else ():
         atual = getattr(alvo, campo)
         proposto = envio.dados.get(campo, atual)
-        linhas.append(
-            {
-                "rotulo": alvo._meta.get_field(campo).verbose_name,
-                "atual": atual,
-                "proposto": proposto,
-                "mudou": atual != proposto,
-            }
-        )
+        linha = {
+            "rotulo": alvo._meta.get_field(campo).verbose_name,
+            "atual": atual,
+            "proposto": proposto,
+            "mudou": atual != proposto,
+        }
+        mostrar = getattr(alvo, "mostrar_na_fila", None)
+        if mostrar and (especial := mostrar(campo, atual)):
+            linha["modelo"], linha["atual"] = especial
+            linha["proposto"] = mostrar(campo, proposto)[1]
+        linhas.append(linha)
     return linhas
 
 

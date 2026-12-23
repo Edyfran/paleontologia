@@ -1,0 +1,18 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Categorias{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Categorias</h1>
+  <div><a class="btn btn-primary" href="{% url 'catalogo:nova_categoria' %}">Nova categoria</a></div>
+  <ul class="flex flex-col gap-3">
+    {% for categoria in categorias %}
+      <li class="flex flex-wrap items-center justify-between gap-3 rounded-box bg-base-200 p-4">
+        <span class="min-w-0 font-bold wrap-anywhere">{{ categoria.nome }}</span>
+        <a class="btn btn-sm btn-outline" href="{% url 'catalogo:renomear_categoria' categoria.pk %}">Renomear<span class="sr-only"> {{ categoria.nome }}</span></a>
+      </li>
+    {% empty %}
+      <li>Nenhuma categoria ainda.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

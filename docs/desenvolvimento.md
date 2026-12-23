@@ -37,6 +37,10 @@ O comando não roda sozinho: **agende-o no servidor** (cron, por exemplo, uma ve
 
 Toda tela nova do painel que cria, altera, exclui, publica, aprova ou recusa algo chama `registro.servicos.registrar(autor, acao, item, secao=..., detalhe=...)` dentro da mesma transação (`transaction.atomic`) da ação. Se nada mudou ou a ação foi recusada, não registre. Nunca grave senha nem o texto do conteúdo; em `detalhe`, diga quais campos mudaram.
 
+## Imagens enviadas
+
+Ficam em `media/portfolios/` (no Docker, no volume `enviados`), com nome sorteado. O servidor regrava cada imagem em JPEG, com no máximo 2000 px e sem metadados (a localização do celular some); o original não é guardado. O Nginx não publica a pasta: quem entrega é `/painel/imagens/<id>/`, que confere a permissão. Arquivo que não está no conteúdo aprovado nem em um envio pendente é apagado.
+
 ## Usuários do banco
 
 Na primeira subida, com o volume vazio, o banco tem duas contas:

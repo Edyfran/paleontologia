@@ -74,6 +74,8 @@ def remover_papel(vinculo, quem):
         Vinculo.objects.select_for_update(of=("self",)).filter(pk=vinculo.pk).first()
     )
     Perfil.objects.select_for_update().filter(vinculo_id=vinculo.pk).first()
+    # Depois do perfil, os portfólios, sempre na ordem de `pk`.
+    list(vinculo.portfolios.select_for_update().order_by("pk"))
     if travado is None:
         # Outro pedido já tirou: não há o que fazer nem o que registrar.
         return
