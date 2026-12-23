@@ -1,0 +1,12 @@
+#!/bin/sh
+# Subida do contêiner web: atualiza o banco, junta os estáticos e serve o portal.
+set -eu
+
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput --clear
+
+exec gunicorn config.wsgi:application \
+  --bind 0.0.0.0:8000 \
+  --workers "${GUNICORN_WORKERS:-3}" \
+  --access-logfile - \
+  --no-control-socket
