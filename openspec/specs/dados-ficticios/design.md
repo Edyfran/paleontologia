@@ -65,7 +65,7 @@ Roda sempre, com ou sem `PORTAL_EXEMPLOS`. Em uma transação, nesta ordem:
 2. Roteiros de exemplo, pelo slug. Roteiro criado por uma conta de teste também sai.
 3. Locais de exemplo que nenhum roteiro nem envio pendente de roteiro usa. O usado fica, e a saída diz o nome e o motivo.
 4. Sítios do Dinotour de exemplo, com as mídias. Fica, com aviso, o que tiver um local que não é de exemplo, ou que ficou no passo 3, ligado a ele: excluí-lo tiraria o passeio de um cadastro de verdade.
-   Um sítio que só um local apagado escondia passa a ter a opção de ocultar ligada, como em `add-dinotour`.
+   Um sítio que só um local apagado escondia passa a ter a opção de ocultar ligada, como em `dinotour`.
 5. Ações, modelos 3D e números de exemplo.
 6. Contas. Uma conta citada no log ou em outro registro protegido (foto confirmada, envio decidido) não é apagada: perde papéis, permissões, senha e acesso.
 
