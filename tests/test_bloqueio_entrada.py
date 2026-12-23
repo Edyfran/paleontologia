@@ -480,3 +480,25 @@ def test_concorrencia_de_muitos_enderecos(conferencias_lentas):
     assert [r.status_code for r in respostas] == [200] * 48
     assert len(conferencias_lentas) == 30
     assert tentativas().count() == 30
+
+
+@pytest.mark.parametrize(
+    ("um", "outro", "iguais"),
+    [
+        ("2001:db8:1:1::1", "2001:db8:1:1:ffff::2", True),
+        ("2001:db8:1:1::1", "2001:db8:1:2::1", False),
+        ("::ffff:192.0.2.1", "192.0.2.1", True),
+        ("192.0.2.1", "192.0.2.2", False),
+    ],
+)
+def test_bloqueio_junta_a_rede_ipv6(rf, um, outro, iguais):
+    """Bloqueio, "Dono da conta em outra rede" (design: IPv6 conta por rede /64,
+    porque uma só conexão tem endereços à vontade)."""
+    from contas import bloqueio
+    from contas.models import TentativaErrada
+
+    for endereco in (um, outro):
+        bloqueio.reservar(rf.post("/entrar/", HTTP_X_REAL_IP=endereco), "alguem")
+
+    distintos = TentativaErrada.objects.values("endereco").distinct().count()
+    assert distintos == (1 if iguais else 2)

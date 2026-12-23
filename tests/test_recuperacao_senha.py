@@ -820,3 +820,37 @@ def test_troca_em_andamento_nao_desfaz_a_redefinicao():
     depois = do_banco(pessoa)
     assert depois.check_password(provisoria)
     assert depois.deve_trocar_senha
+
+
+def test_hash_atualizado_na_entrada_nao_desfaz_a_redefinicao(settings):
+    """Redefinir a senha, "Administrador do portal redefine": o Django regrava o
+    hash antigo quando a pessoa entra. Isso não pode apagar a provisória."""
+    from contas import servicos
+
+    antiga, provisoria = senha_nova(), senha_nova()
+    pessoa = alvo(senha=antiga)
+    entrando = do_banco(pessoa)
+    servicos.redefinir_senha(autor(), do_banco(pessoa), provisoria)
+    settings.PASSWORD_HASHERS = [
+        "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+        *settings.PASSWORD_HASHERS,
+    ]
+
+    entrando.check_password(antiga)
+
+    assert do_banco(pessoa).check_password(provisoria)
+
+
+def test_hash_antigo_continua_sendo_atualizado(settings):
+    """Entrada no painel: sem redefinição no meio, o hash novo é gravado."""
+    senha = senha_nova()
+    pessoa = alvo(senha=senha)
+    settings.PASSWORD_HASHERS = [
+        "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+        *settings.PASSWORD_HASHERS,
+    ]
+
+    assert pessoa.check_password(senha)
+
+    assert do_banco(pessoa).password.startswith("pbkdf2_sha1$")
+    assert do_banco(pessoa).check_password(senha)
