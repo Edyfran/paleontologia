@@ -24,6 +24,7 @@ COPY paginas paginas
 COPY registro registro
 COPY catalogo catalogo
 COPY modelos3d modelos3d
+COPY turismo turismo
 COPY templates templates
 COPY docker docker
 COPY --from=frente /montagem/frontend/dist frontend/dist

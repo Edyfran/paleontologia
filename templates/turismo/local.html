@@ -1,0 +1,19 @@
+{% extends "publico.html" %}
+
+{% block titulo %}{{ local.nome }} - Turismo{% endblock %}
+
+{% block publico %}
+  {% include "turismo/_abas.html" %}
+  <div>
+    <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ local.nome }}</h1>
+    <p class="text-sm font-bold text-secondary">{{ local.get_tipo_display }}</p>
+  </div>
+  {% if local.descricao %}<div class="wrap-anywhere">{{ local.descricao|linebreaks }}</div>{% endif %}
+  {% if rota %}
+    <section aria-labelledby="chegar" class="flex flex-col items-start gap-3">
+      <h2 id="chegar" class="text-lg font-bold">Como chegar</h2>
+      <p>Coordenadas: <span class="wrap-anywhere">{{ coordenadas }}</span></p>
+      <a class="btn btn-primary" href="{{ rota }}" target="_blank" rel="noopener noreferrer">Abrir rota no Google Maps<span class="sr-only"> (abre em outra aba)</span></a>
+    </section>
+  {% endif %}
+{% endblock %}

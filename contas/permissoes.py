@@ -7,6 +7,7 @@ from .models import Secao, Vinculo
 
 # Artesão e guia só existem na própria seção.
 SECAO_DO_PAPEL = {"artesao": "artesaos", "guia": "turismo"}
+SECAO_TURISMO = "turismo"
 SECAO_BIBLIOTECA_3D = "biblioteca-3d"
 
 
@@ -110,3 +111,19 @@ def pode_cadastrar_modelo(usuario):
     return _ativo(usuario) and bool(
         usuario.pode_modelos_3d or administra_secao(usuario, SECAO_BIBLIOTECA_3D)
     )
+
+
+def pode_cadastrar_local(usuario):
+    """Só quem administra o turismo. Para liberar aos guias, o cadastro deles
+    precisa passar pela aprovação.
+    """
+    return administra_secao(usuario, SECAO_TURISMO)
+
+
+def vinculo_de_guia(usuario):
+    """O vínculo de guia de quem está ativo, ou None."""
+    if not _ativo(usuario):
+        return None
+    return Vinculo.objects.filter(
+        usuario=usuario, papel=Vinculo.Papel.GUIA, secao__slug=SECAO_TURISMO
+    ).first()

@@ -1,0 +1,81 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Roteiros{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Roteiros</h1>
+
+  {% if vinculo %}
+    {% if sem_perfil %}
+      <p class="alert alert-warning">Você ainda não aparece no site: falta ter o perfil de guia aprovado. <a class="link" href="{% url 'contas:perfil' vinculo.pk %}">Preencher o perfil</a></p>
+    {% endif %}
+    <div><a class="btn btn-primary" href="{% url 'turismo:novo_roteiro' %}">Novo roteiro</a></div>
+
+    <section aria-labelledby="meus" class="flex flex-col gap-3">
+      <h2 id="meus" class="text-lg font-bold">Roteiros que você criou</h2>
+      <ul class="flex flex-col gap-3">
+        {% for roteiro in meus %}
+          <li class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-4 wrap-anywhere">
+            <h3 class="font-bold">{{ roteiro.rotulo }}</h3>
+            <p class="text-sm">{{ roteiro.situacao }}</p>
+            <div class="flex flex-wrap gap-3">
+              <a class="btn btn-sm btn-outline" href="{% url 'turismo:editar_roteiro' roteiro.pk %}">Editar<span class="sr-only"> {{ roteiro.rotulo }}</span></a>
+              {% if roteiro.nome %}<a class="btn btn-sm btn-ghost" href="{% url 'turismo:roteiro' roteiro.slug %}">Ver a página<span class="sr-only"> de {{ roteiro.rotulo }}</span></a>{% endif %}
+            </div>
+          </li>
+        {% empty %}
+          <li>Você ainda não criou nenhum roteiro.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section aria-labelledby="publicados" class="flex flex-col gap-3">
+      <h2 id="publicados" class="text-lg font-bold">Roteiros publicados: quais você faz?</h2>
+      <ul class="flex flex-col gap-3">
+        {% for roteiro in publicados %}
+          <li class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-4 wrap-anywhere">
+            <h3 class="font-bold"><a class="link" href="{% url 'turismo:roteiro' roteiro.slug %}">{{ roteiro.nome }}</a></h3>
+            <form method="post" action="{% url 'turismo:marcar_roteiro' roteiro.pk %}" class="flex flex-wrap items-center gap-3">
+              {% csrf_token %}
+              {% if roteiro.pk in faco %}
+                <span class="badge badge-neutral">Você faz</span>
+                <input type="hidden" name="faz" value="0">
+                <button type="submit" class="btn btn-sm btn-outline">Deixar de fazer<span class="sr-only"> {{ roteiro.nome }}</span></button>
+              {% else %}
+                <input type="hidden" name="faz" value="1">
+                <button type="submit" class="btn btn-sm btn-primary">Eu faço<span class="sr-only"> {{ roteiro.nome }}</span></button>
+              {% endif %}
+            </form>
+          </li>
+        {% empty %}
+          <li>Nenhum roteiro publicado ainda.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if administra %}
+    <section aria-labelledby="todos" class="flex flex-col gap-3">
+      <h2 id="todos" class="text-lg font-bold">Todos os roteiros</h2>
+      <ul class="flex flex-col gap-3">
+        {% for roteiro in todos %}
+          <li class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-4 wrap-anywhere">
+            <h3 class="font-bold">{{ roteiro.rotulo }}</h3>
+            <p class="text-sm">{{ roteiro.situacao }}</p>
+            {% if roteiro.nome %}<a class="link" href="{% url 'turismo:roteiro' roteiro.slug %}">Ver a página<span class="sr-only"> de {{ roteiro.rotulo }}</span></a>{% endif %}
+            <details>
+              <summary class="btn btn-sm btn-ghost">Excluir<span class="sr-only"> {{ roteiro.rotulo }}</span></summary>
+              <form method="post" action="{% url 'turismo:excluir_roteiro' roteiro.pk %}" class="flex flex-wrap items-center gap-2 py-2">
+                {% csrf_token %}
+                <p class="text-sm">O roteiro é apagado, e o que esperava aprovação é recusado.</p>
+                <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+              </form>
+            </details>
+          </li>
+        {% empty %}
+          <li>Nenhum roteiro ainda. Quem cria são os guias.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

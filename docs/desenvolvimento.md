@@ -51,6 +51,10 @@ docker compose exec -T web python manage.py apagar_arquivos_sobrando
 
 O STL enviado (até 100 MB) e a versão leve (até 100 mil triângulos) ficam em `media/modelos/`, no mesmo volume das imagens. O servidor converte um modelo por vez, em um processo separado, que no pior caso usa cerca de 2 GB de memória: reserve essa folga no servidor. O comando acima apaga também as sobras desta pasta.
 
+## Turismo
+
+Só quem administra a seção de turismo cadastra locais. Ocultar as coordenadas tira o dado das respostas do portal, mas ele continua no banco e nas cópias de segurança, e quem o viu enquanto era público continua com ele.
+
 ## Usuários do banco
 
 Na primeira subida, com o volume vazio, o banco tem duas contas:

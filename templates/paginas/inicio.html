@@ -8,6 +8,9 @@
     <div role="status" class="alert alert-warning">
       <span>O portal está em construção.</span>
     </div>
-    <div><a class="btn btn-primary" href="{% url 'modelos3d:lista' %}">Ver os modelos 3D</a></div>
+    <div class="flex flex-wrap gap-3">
+      <a class="btn btn-primary" href="{% url 'turismo:locais' %}">Turismo</a>
+      <a class="btn btn-outline" href="{% url 'modelos3d:lista' %}">Ver os modelos 3D</a>
+    </div>
   </div>
 {% endblock %}

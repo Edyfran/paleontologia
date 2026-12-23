@@ -1,0 +1,11 @@
+<ol class="flex list-decimal flex-col gap-2 pl-6 wrap-anywhere">
+  {% for ponto in valor %}
+    <li>
+      <p class="font-bold">{{ ponto.local|default:"(local que não existe mais)" }}</p>
+      <p class="text-sm">{{ ponto.km|default:"?" }} km</p>
+      <p>{{ ponto.fazer }}</p>
+    </li>
+  {% empty %}
+    <li>(vazio)</li>
+  {% endfor %}
+</ol>
