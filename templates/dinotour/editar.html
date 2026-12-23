@@ -1,0 +1,75 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}{{ sitio.nome }}{% endblock %}
+
+{% block painel %}
+  <p><a class="link inline-block py-1" href="{% url 'dinotour:painel' %}">Todos os sítios</a></p>
+  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ sitio.nome }}</h1>
+  <div><a class="btn btn-outline" href="{% url 'dinotour:sitio' sitio.slug %}">Ver a página</a></div>
+
+  <section aria-labelledby="midias" class="flex flex-col gap-3">
+    <h2 id="midias" class="text-lg font-bold">Vídeos e fotos ({{ midias|length }} de {{ maximo }})</h2>
+    <ul class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+      {% for midia in midias %}
+        <li class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-3 wrap-anywhere">
+          {% if midia.tipo == "foto" %}
+            <img class="aspect-4/3 w-full rounded-box bg-base-300 object-contain" src="{% url 'dinotour:foto' midia.pk %}" alt="" loading="lazy">
+          {% endif %}
+          <span class="badge badge-outline">{{ midia.get_tipo_display }}</span>
+          <p class="font-bold">{{ midia.titulo }}</p>
+          {% if midia.tipo == "video360" %}
+            <p class="text-sm">{% if midia.classes %}Versões: {{ midia.classes|join:", " }}{% else %}Sem arquivo: ainda não aparece no site.{% endif %}</p>
+          {% endif %}
+          <a class="btn btn-sm btn-outline" href="{% url 'dinotour:midia' midia.pk %}">Abrir<span class="sr-only"> {{ midia.titulo }}</span></a>
+        </li>
+      {% empty %}
+        <li>Nenhuma foto ou vídeo ainda.</li>
+      {% endfor %}
+    </ul>
+    {% if not cabe %}<p>Este sítio já tem o máximo de mídias.</p>{% endif %}
+  </section>
+
+  {% if cabe %}
+    <section aria-labelledby="nova-foto" class="flex max-w-lg flex-col gap-3">
+      <h2 id="nova-foto" class="text-lg font-bold">Enviar uma foto</h2>
+      <p class="alert alert-warning">Não publique foto em que apareça rosto de criança. Aqui não há borrão de rostos.</p>
+      <form method="post" action="{% url 'dinotour:enviar_foto' sitio.pk %}" enctype="multipart/form-data" class="flex flex-col gap-4" novalidate>
+        {% csrf_token %}
+        {% include "painel/_campos.html" with form=form_foto %}
+        <div><button type="submit" class="btn btn-primary">Enviar a foto</button></div>
+      </form>
+    </section>
+
+    <section aria-labelledby="novo-video" class="flex max-w-lg flex-col gap-3">
+      <h2 id="novo-video" class="text-lg font-bold">Novo vídeo 360</h2>
+      <p class="alert alert-warning">Não publique vídeo em que apareça rosto de criança. Aqui não há borrão de rostos.</p>
+      <p class="text-sm">Primeiro dê um título. O arquivo é enviado na tela seguinte.</p>
+      <form method="post" action="{% url 'dinotour:criar_video' sitio.pk %}" class="flex flex-col gap-4" novalidate>
+        {% csrf_token %}
+        {% include "painel/_campos.html" with form=form_video %}
+        <div><button type="submit" class="btn btn-primary">Criar o vídeo</button></div>
+      </form>
+    </section>
+  {% endif %}
+
+  <section aria-labelledby="dados" class="flex flex-col gap-3">
+    <h2 id="dados" class="text-lg font-bold">Dados do sítio</h2>
+    {% if oculto_por_local %}
+      <p class="alert alert-warning max-w-lg">As coordenadas deste sítio não aparecem no site, mesmo com a opção desligada: um local do turismo ligado a ele as esconde.</p>
+    {% endif %}
+    <form method="post" action="{% url 'dinotour:editar' sitio.pk %}" class="flex max-w-lg flex-col gap-4" novalidate>
+      {% csrf_token %}
+      {% include "painel/_campos.html" %}
+      <div><button type="submit" class="btn btn-primary">Salvar</button></div>
+    </form>
+  </section>
+
+  <details>
+    <summary class="btn btn-ghost">Excluir o sítio</summary>
+    <form method="post" action="{% url 'dinotour:excluir' sitio.pk %}" class="flex max-w-lg flex-col items-start gap-2 py-2">
+      {% csrf_token %}
+      <p class="text-sm">O sítio, as fotos e os vídeos são apagados e não há como desfazer. Os locais do turismo ligados a ele ficam sem o passeio 360. Se as coordenadas estavam escondidas, continuam escondidas na página deles.</p>
+      <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+    </form>
+  </details>
+{% endblock %}

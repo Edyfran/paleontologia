@@ -40,6 +40,14 @@ class Local(models.Model):
     latitude = models.DecimalField("latitude", max_digits=8, decimal_places=6)
     longitude = models.DecimalField("longitude", max_digits=9, decimal_places=6)
     ocultar_coordenadas = models.BooleanField("ocultar coordenadas", default=False)
+    sitio = models.ForeignKey(
+        "dinotour.Sitio",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="locais",
+        verbose_name="sítio do Dinotour",
+    )
     # Sobe a cada mudança: um formulário aberto antes dela não é aceito.
     versao = models.PositiveIntegerField("versão", default=1, editable=False)
 
@@ -47,6 +55,12 @@ class Local(models.Model):
         ordering = [Lower("nome"), "pk"]
         verbose_name = "local"
         verbose_name_plural = "locais"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(sitio__isnull=True) | models.Q(tipo="sitio"),
+                name="so_sitio_liga_ao_dinotour",
+            )
+        ]
 
     def __str__(self):
         return self.nome

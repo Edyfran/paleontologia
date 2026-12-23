@@ -1,10 +1,64 @@
 """O que mais de um app usa."""
 
+import re
+from decimal import ROUND_HALF_UP, Decimal
+
+from django import forms
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils.http import content_disposition_header
 from django.utils.text import slugify
+from django.views.decorators.cache import cache_control
+
+# O que é retirado do ar ou ocultado precisa sumir no pedido seguinte.
+sem_copia_velha = cache_control(no_cache=True)
+
+_NUMERO = r"(-?[0-9]+(?:\.[0-9]+)?)"
+_COORDENADAS = re.compile(rf"{_NUMERO}\s*,\s*{_NUMERO}")
+_CASAS = Decimal("0.000001")
+_EXEMPLO = "-6.123456, -38.654321"
+
+
+class CampoDeCoordenadas(forms.CharField):
+    """ "latitude, longitude" em um campo só. Vale como par de `Decimal`."""
+
+    def __init__(self, **kwargs):
+        ajuda = f"Latitude e longitude, como o Google Maps copia. Exemplo: {_EXEMPLO}"
+        kwargs = {
+            "label": "Coordenadas",
+            "max_length": 80,
+            "help_text": ajuda,
+        } | kwargs
+        super().__init__(**kwargs)
+
+    def clean(self, value):
+        texto = super().clean(value)
+        erro = forms.ValidationError(
+            "Escreva a latitude (de -90 a 90) e a longitude (de -180 a 180), "
+            f"com ponto nas casas decimais. Exemplo: {_EXEMPLO}"
+        )
+        achado = _COORDENADAS.fullmatch(texto)
+        if not achado:
+            raise erro
+        latitude, longitude = Decimal(achado[1]), Decimal(achado[2])
+        if abs(latitude) > 90 or abs(longitude) > 180:
+            raise erro
+        return tuple(v.quantize(_CASAS, ROUND_HALF_UP) for v in (latitude, longitude))
+
+
+def mudancas_para_o_log(item, campos):
+    """Nomes dos campos, nunca os valores. Só a opção de ocultar diz sim ou não."""
+    mudancas = []
+    for campo in campos:
+        if campo == "ocultar_coordenadas":
+            valor = "sim" if item.ocultar_coordenadas else "não"
+            mudancas.append(f"ocultar coordenadas: {valor}")
+        elif campo in ("latitude", "longitude"):
+            mudancas.append("coordenadas")
+        else:
+            mudancas.append(str(item._meta.get_field(campo).verbose_name))
+    return ", ".join(dict.fromkeys(mudancas))
 
 
 def entregar(arquivo, tipo, *, nome=None, anexo=False):

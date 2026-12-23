@@ -8,9 +8,11 @@ from django.db import transaction
 
 from aprovacao import servicos as aprovacao
 from aprovacao.models import Envio
-from config.comum import gravar_com_slug
+from config.comum import gravar_com_slug, mudancas_para_o_log
 from contas.models import Secao, Vinculo
 from contas.permissoes import SECAO_TURISMO
+from dinotour.models import Sitio
+from dinotour.servicos import manter_sitio_escondido
 from registro.servicos import registrar
 
 from .models import GuiaDoRoteiro, Local, Roteiro
@@ -27,6 +29,10 @@ class LocalMudou(Exception):
     """Outra pessoa mudou o local depois que o formulário foi aberto."""
 
 
+class SitioExcluido(Exception):
+    """O sítio escolhido foi excluído depois que o formulário foi conferido."""
+
+
 class PapelRetirado(Exception):
     pass
 
@@ -39,8 +45,18 @@ def _registrar(quem, acao, item, detalhe=""):
     registrar(quem, acao, item, secao=_secao(), detalhe=detalhe)
 
 
+def _travar_sitios(escolhido, atual_pk=None):
+    """Antes do local, a mesma ordem da exclusão de um sítio."""
+    pks = {escolhido.pk if escolhido else None, atual_pk} - {None}
+    sitios = Sitio.objects.select_for_update(no_key=True).order_by("pk")
+    travados = {sitio.pk for sitio in sitios.filter(pk__in=pks)}
+    if escolhido and escolhido.pk not in travados:
+        raise SitioExcluido
+
+
 @transaction.atomic
 def criar_local(quem, dados):
+    _travar_sitios(dados.get("sitio"))
     local = gravar_com_slug(Local(**dados), dados["nome"], "local")
     _registrar(quem, "criou", f"Local {local.nome}")
     return local
@@ -53,29 +69,31 @@ def alterar_local(pk, quem, dados, versao=None):
     Levanta `Local.DoesNotExist` se o local foi excluído nesse meio-tempo, e
     `LocalMudou` se foi alterado: uma aba antiga mostraria de novo as coordenadas
     que alguém acabou de ocultar.
+
+    Devolve se a opção de ocultar foi ligada para as coordenadas não aparecerem
+    ao desfazer a ligação com o sítio.
     """
+    sitio_pk = Local.objects.values_list("sitio", flat=True).get(pk=pk)
+    _travar_sitios(dados.get("sitio"), sitio_pk)
     local = Local.objects.select_for_update().get(pk=pk)
-    if versao is not None and versao != local.versao:
+    if (versao is not None and versao != local.versao) or local.sitio_id != sitio_pk:
         raise LocalMudou
+    segurou = False
+    if sitio_pk and "sitio" in dados and dados["sitio"] != local.sitio:
+        # Se a opção do local já estava ligada, vale o que a pessoa escolheu.
+        if manter_sitio_escondido(sitio_pk, quem) and not local.ocultar_coordenadas:
+            segurou = not dados.get("ocultar_coordenadas")
+            dados = dados | {"ocultar_coordenadas": True}
     campos = [c for c, valor in dados.items() if getattr(local, c) != valor]
     if not campos:
-        return
+        return False
     for campo in campos:
         setattr(local, campo, dados[campo])
     local.versao += 1
     local.save(update_fields=[*campos, "versao"])
-    # Nomes dos campos, nunca os valores. Só a opção de ocultar diz sim ou não.
-    mudancas = []
-    for campo in campos:
-        if campo == "ocultar_coordenadas":
-            valor = "sim" if local.ocultar_coordenadas else "não"
-            mudancas.append(f"ocultar coordenadas: {valor}")
-        elif campo in ("latitude", "longitude"):
-            mudancas.append("coordenadas")
-        else:
-            mudancas.append(str(Local._meta.get_field(campo).verbose_name))
-    detalhe = ", ".join(dict.fromkeys(mudancas))
+    detalhe = mudancas_para_o_log(local, campos)
     _registrar(quem, "alterou", f"Local {local.nome}", detalhe)
+    return segurou
 
 
 def _envios_de_roteiros():
@@ -84,9 +102,11 @@ def _envios_de_roteiros():
 
 @transaction.atomic
 def excluir_local(pk, quem):
+    sitio_pk = Local.objects.values_list("sitio", flat=True).get(pk=pk)
+    _travar_sitios(None, sitio_pk)
     # A trava vem antes da consulta: quem está pondo o local em um roteiro termina
     # primeiro, e a consulta já enxerga o que ele gravou.
-    local = Local.objects.select_for_update().only("pk", "nome").get(pk=pk)
+    local = Local.objects.select_for_update().only("nome", "sitio").get(pk=pk)
     usa = [{"local": local.pk}]
     publicados = list(
         Roteiro.objects.filter(pontos__contains=usa).values_list("nome", flat=True)
@@ -96,6 +116,8 @@ def excluir_local(pk, quem):
     )
     if publicados or pendente.exists():
         raise LocalEmUso(publicados)
+    if local.sitio_id:
+        manter_sitio_escondido(local.sitio_id, quem)
     _registrar(quem, "excluiu", f"Local {local.nome}")
     nome = local.nome
     local.delete()

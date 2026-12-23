@@ -5,21 +5,19 @@ from django.db.models import Prefetch
 from django.db.models.functions import Lower
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST, require_safe
 
 from aprovacao import servicos as aprovacao
+from config.comum import sem_copia_velha
 from contas import permissoes
 from contas.acesso import no_painel
 from contas.models import Perfil
+from dinotour import coordenadas
 
 from . import forms, servicos
 from .models import GuiaDoRoteiro, Local, Roteiro
 
 POR_PAGINA = 24
-
-# A opção de ocultar as coordenadas precisa valer no pedido seguinte.
-sem_copia_velha = cache_control(no_cache=True)
 
 
 def _pagina(request, itens):
@@ -55,20 +53,15 @@ def locais(request):
 @sem_copia_velha
 def local(request, slug):
     achado = get_object_or_404(
-        Local.objects.only("nome", "slug", "tipo", "descricao"), slug=slug
+        Local.objects.select_related("sitio").only(
+            "nome", "slug", "tipo", "descricao", "sitio__slug"
+        ),
+        slug=slug,
     )
-    coordenadas = (
-        Local.objects.filter(pk=achado.pk, ocultar_coordenadas=False)
-        .values_list("latitude", "longitude")
-        .first()
-    )
-    contexto = {"local": achado}
-    if coordenadas:
-        latitude, longitude = (f"{v:f}" for v in coordenadas)
-        contexto["coordenadas"] = f"{latitude}, {longitude}"
-        contexto["rota"] = (
-            f"https://www.google.com/maps/dir/?api=1&destination={latitude},{longitude}"
-        )
+    contexto = {
+        "local": achado,
+        **coordenadas.para_a_pagina(coordenadas.locais_a_mostra(), achado.pk),
+    }
     return render(request, "turismo/local.html", contexto)
 
 
@@ -151,10 +144,22 @@ def painel_locais(request):
     return render(request, "turismo/painel_locais.html", {"locais": todos})
 
 
-def _tela_de_local(request, form, titulo):
-    return render(
-        request, "turismo/formulario_local.html", {"form": form, "titulo": titulo}
+def _tela_de_local(request, form, titulo, local=None):
+    # A opção do local está desligada, mas o sítio dele esconde as coordenadas.
+    oculto_pelo_sitio = bool(
+        local
+        and local.sitio_id
+        and not local.ocultar_coordenadas
+        and coordenadas.sitio_oculto(local.sitio_id)
     )
+    return render(
+        request,
+        "turismo/formulario_local.html",
+        {"form": form, "titulo": titulo, "oculto_pelo_sitio": oculto_pelo_sitio},
+    )
+
+
+SITIO_EXCLUIDO = "O sítio escolhido acabou de ser excluído. Escolha outro ou Nenhum."
 
 
 @no_painel
@@ -162,9 +167,13 @@ def novo_local(request):
     _pode_cadastrar_local(request)
     form = forms.FormularioDeLocal(request.POST if request.method == "POST" else None)
     if form.is_valid():
-        criado = servicos.criar_local(request.user, form.campos_do_local())
-        messages.success(request, f"Local {criado.nome} publicado.")
-        return redirect("turismo:painel_locais")
+        try:
+            criado = servicos.criar_local(request.user, form.campos_do_local())
+        except servicos.SitioExcluido:
+            form.add_error("sitio", SITIO_EXCLUIDO)
+        else:
+            messages.success(request, f"Local {criado.nome} publicado.")
+            return redirect("turismo:painel_locais")
     return _tela_de_local(request, form, "Novo local")
 
 
@@ -177,7 +186,7 @@ def editar_local(request, pk):
     )
     if form.is_valid():
         try:
-            servicos.alterar_local(
+            segurou = servicos.alterar_local(
                 pk,
                 request.user,
                 form.campos_do_local(),
@@ -185,6 +194,8 @@ def editar_local(request, pk):
             )
         except Local.DoesNotExist:
             raise Http404 from None
+        except servicos.SitioExcluido:
+            form.add_error("sitio", SITIO_EXCLUIDO)
         except servicos.LocalMudou:
             form.add_error(
                 None,
@@ -193,8 +204,15 @@ def editar_local(request, pk):
             )
         else:
             messages.success(request, "Local salvo.")
+            if segurou:
+                messages.warning(
+                    request,
+                    "As coordenadas deste local estavam ocultas por causa do sítio "
+                    "do Dinotour, e continuam ocultas. Para mostrá-las, desligue a "
+                    "opção neste cadastro.",
+                )
             return redirect("turismo:painel_locais")
-    return _tela_de_local(request, form, f"Editar {achado.nome}")
+    return _tela_de_local(request, form, f"Editar {achado.nome}", achado)
 
 
 @no_painel

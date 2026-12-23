@@ -7,11 +7,10 @@ from django.db.models import Count, Prefetch, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_cache_control
-from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST, require_safe
 from PIL import Image
 
-from config.comum import entregar
+from config.comum import entregar, sem_copia_velha
 from contas import permissoes
 from contas.acesso import no_painel
 
@@ -22,10 +21,6 @@ from .models import FOTOS_MAXIMAS, FOTOS_POR_ENVIO, PRONTAS, Acao, Foto, Numero
 
 POR_PAGINA = 12
 NO_PAINEL_POR_PAGINA = 24
-
-# Retirar do ar precisa valer no pedido seguinte.
-sem_copia_velha = cache_control(no_cache=True)
-
 
 # Telas públicas.
 

@@ -13,6 +13,7 @@ def atalhos_de(usuario):
     locais = permissoes.pode_cadastrar_local(usuario)
     return {
         "locais": locais,
+        "dinotour": permissoes.pode_administrar_dinotour(usuario),
         "roteiros": permissoes.administra_secao(usuario, permissoes.SECAO_TURISMO)
         or any(v.papel == "guia" for v in perfis),
         "pessoas": permissoes.administra_alguma_secao(usuario),

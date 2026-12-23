@@ -7,6 +7,8 @@ from django.core.management.base import BaseCommand
 from acoes import servicos as acoes
 from acoes.models import PRONTAS, RASCUNHO, Foto
 from catalogo.models import Arquivo
+from dinotour import servicos as dinotour
+from dinotour.models import ENVIOS, PRONTOS, Envio, Midia, Versao
 from modelos3d.models import Modelo
 
 UM_DIA = 24 * 60 * 60
@@ -28,8 +30,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         acoes.apagar_expiradas()
+        dinotour.apagar_parados()
         raiz = Path(settings.MEDIA_ROOT)
         pastas = ("portfolios", "modelos", "temporarios", PRONTAS, RASCUNHO)
+        pastas += (PRONTOS, ENVIOS)
         limite = time.time() - UM_DIA
         antigos = [
             caminho
@@ -44,6 +48,9 @@ class Command(BaseCommand):
         for nomes in Modelo.objects.values_list("original", "leve"):
             em_uso.update(nomes)
         em_uso.update(Foto.objects.values_list("arquivo", flat=True))
+        em_uso.update(Midia.objects.values_list("arquivo", flat=True))
+        em_uso.update(Versao.objects.values_list("arquivo", flat=True))
+        em_uso.update(envio.nome_no_disco for envio in Envio.objects.all())
         apagados = 0
         for caminho in antigos:
             if caminho.relative_to(raiz).as_posix() not in em_uso:

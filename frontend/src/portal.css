@@ -137,3 +137,42 @@ header :focus-visible {
   filter: drop-shadow(0 0 2px #000);
   pointer-events: none;
 }
+
+/* Visão 360 do Dinotour. Na imagem, o dedo gira; fora dela, a página rola. */
+.visao-quadro {
+  aspect-ratio: 4 / 3;
+  max-height: 75vh;
+}
+
+.visao-quadro canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.visao-quadro canvas:active {
+  cursor: grabbing;
+}
+
+/* Tela cheia, do navegador ou, onde ele não deixa (iPhone), a da própria página. */
+.visao:fullscreen,
+.visao.cheia {
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: var(--color-base-100);
+}
+
+.visao.cheia {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.visao:fullscreen .visao-quadro,
+.visao.cheia .visao-quadro {
+  flex: 1 0 60vh;
+  aspect-ratio: auto;
+  max-height: none;
+}
