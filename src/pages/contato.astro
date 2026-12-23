@@ -168,7 +168,7 @@ const eixos = (await eixosOrdenados()).filter((e) => e.data.pedido_oficina);
 
 <script>
   // Protótipo: o formulário só valida os campos. Nada é enviado.
-  // Na versão final, use um Google Forms ou Tally incorporado (ver README).
+  // Na versão final, use um Google Forms ou Tally incorporado (ver docs/site-astro.md).
   function iniciarContato() {
     const form = document.querySelector<HTMLFormElement>('[data-form-contato]');
     const retorno = document.querySelector<HTMLElement>('[data-retorno]');
