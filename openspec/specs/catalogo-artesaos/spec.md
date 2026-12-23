@@ -57,7 +57,7 @@ Origem: decidido
 
 Um artesão DEVE (MUST) poder ter vários portfólios, no máximo um em cada categoria.
 
-Origem: ligação
+Origem: decidido (dito em ligação e confirmado por escrito em 2026-12-23)
 
 #### Scenario: Segunda categoria
 
@@ -127,7 +127,7 @@ Origem: implícito
 
 O painel DEVE (MUST) manter os dados pessoais fixos e trocar somente o portfólio exibido quando o artesão escolhe outra categoria.
 
-Origem: ligação
+Origem: decidido (dito em ligação e confirmado por escrito em 2026-12-23)
 
 #### Scenario: Troca de categoria
 
@@ -167,7 +167,7 @@ Origem: escolha do coordenador do projeto, a partir do modelo do catálogo
 
 Cada categoria DEVE (MUST) ter uma página com os seus artesãos em sequência, em quadros retangulares.
 
-Origem: ligação; seguir com isso foi escolha do coordenador do projeto, aberta a mudança pelo usuário
+Origem: decidido (dito em ligação e confirmado por escrito em 2026-12-23)
 
 #### Scenario: Artesão em duas categorias
 
@@ -231,7 +231,7 @@ Origem: decidido (o modelo como padrão da página, em 2026-12-23); escolha do p
 
 O portal DEVE (MUST) oferecer um PDF por categoria e um completo, guardados e não gerados a cada clique.
 
-Origem: ligação; seguir com isso foi escolha do coordenador do projeto, aberta a mudança pelo usuário
+Origem: decidido (dito em ligação e confirmado por escrito em 2026-12-23)
 
 #### Scenario: PDF completo
 
