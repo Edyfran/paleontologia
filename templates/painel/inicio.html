@@ -13,8 +13,12 @@
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'contas:nova_pessoa' %}">Cadastrar pessoa</a></li>
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'contas:outro_papel' %}">Dar outro papel</a></li>
     {% endif %}
+    {% if atalhos.pessoas %}
+      <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'registro:lista' %}">Registros</a></li>
+    {% endif %}
     {% if atalhos.categorias %}
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'catalogo:categorias' %}">Categorias</a></li>
+      <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'catalogo:creditos' %}">Equipe e realizadores</a></li>
     {% endif %}
     {% if atalhos.modelos %}
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'modelos3d:painel' %}">Modelos 3D</a></li>
@@ -24,6 +28,9 @@
     {% endif %}
     {% if atalhos.roteiros %}
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'turismo:painel_roteiros' %}">Roteiros</a></li>
+    {% endif %}
+    {% if atalhos.dinotour %}
+      <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'dinotour:painel' %}">Dinotour</a></li>
     {% endif %}
     {% if atalhos.acoes %}
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'acoes:painel' %}">Ações</a></li>
