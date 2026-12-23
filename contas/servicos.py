@@ -1,15 +1,17 @@
 """Cadastro de pessoas e papéis. Quem chama confere a permissão antes."""
 
 from django.core.exceptions import PermissionDenied
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Q
 from django.views.decorators.debug import sensitive_variables
 
 from aprovacao import servicos as aprovacao
+from aprovacao.models import Envio
 from registro.servicos import registrar
 
 from . import bloqueio, permissoes
-from .models import Perfil, Secao, Usuario, Vinculo
+from .models import FotoDePerfil, Perfil, Secao, Usuario, Vinculo
 
 
 class SenhaProvisoria(Exception):
@@ -89,27 +91,74 @@ def remover_papel(vinculo, quem):
     vinculo.delete()
 
 
-@transaction.atomic
-def enviar_perfil(vinculo, autor, dados):
-    """Põe o perfil na fila. Tirar o endereço do site não espera a aprovação."""
-    perfil, _ = Perfil.objects.get_or_create(vinculo=vinculo)
-    ligado = (
-        Perfil.objects.select_for_update()
-        .filter(pk=perfil.pk, publicar_endereco=True)
-        .first()
+def gravar_foto(perfil, imagem, gravar):
+    """Cria a foto com os bytes já regravados e devolve o id, em texto.
+
+    `gravar` recebe o campo, o nome e o conteúdo, e devolve o nome no disco.
+    """
+    foto = FotoDePerfil(perfil=perfil)
+    campo = foto.arquivo.field
+    nome = campo.generate_filename(foto, "")
+    foto.arquivo = gravar(campo, nome, ContentFile(imagem))
+    foto.save(force_insert=True)
+    return str(foto.pk)
+
+
+def enviar_perfil(vinculo, autor, dados, *, foto=None, remover_foto=False):
+    """Põe o perfil na fila. Tirar o endereço do site não espera a aprovação.
+
+    `foto` são os bytes já regravados, ou None. Só o guia tem foto.
+    """
+    gravados = []
+
+    def gravar(campo, nome, conteudo):
+        # Antes de gravar, para sair também o que ficar pela metade.
+        gravados.append((campo.storage, nome))
+        return campo.storage.save(nome, conteudo)
+
+    try:
+        with transaction.atomic():
+            Perfil.objects.get_or_create(vinculo=vinculo)
+            # Trava antes de ler o que há: outra aba espera esta terminar.
+            perfil = (
+                Perfil.objects.select_for_update().filter(vinculo_id=vinculo.pk).first()
+            )
+            if perfil is None:
+                raise aprovacao.AlvoInexistente
+            if dados.get("publicar_endereco") is False and perfil.publicar_endereco:
+                _tirar_endereco_do_site(perfil, vinculo, autor)
+            if vinculo.papel == Vinculo.Papel.GUIA:
+                atual = "" if remover_foto else _foto_em_edicao(perfil, autor)
+                nova = gravar_foto(perfil, foto, gravar) if foto else atual
+                # Quem não tem foto nem mandou uma não a vê na fila.
+                if nova or perfil.foto:
+                    dados = dados | {"foto": nova}
+            aprovacao.enviar(autor, perfil, vinculo.secao, dados)
+    except BaseException:
+        # A transação desfez a linha. Apaga só o arquivo que ficou sem ela.
+        for armazenamento, nome in gravados:
+            if not FotoDePerfil.objects.filter(arquivo=nome).exists():
+                armazenamento.delete(nome)
+        raise
+
+
+def _tirar_endereco_do_site(perfil, vinculo, autor):
+    # Com `save`, e não `update`: o sinal dele pede os PDFs de novo.
+    perfil.publicar_endereco = False
+    perfil.save(update_fields=["publicar_endereco"])
+    registrar(
+        autor,
+        "alterou",
+        autor.get_username(),
+        secao=vinculo.secao,
+        detalhe="endereço fora do site",
     )
-    if dados.get("publicar_endereco") is False and ligado:
-        # Com `save`, e não `update`: o sinal dele pede os PDFs de novo.
-        ligado.publicar_endereco = False
-        ligado.save(update_fields=["publicar_endereco"])
-        registrar(
-            autor,
-            "alterou",
-            autor.get_username(),
-            secao=vinculo.secao,
-            detalhe="endereço fora do site",
-        )
-    aprovacao.enviar(autor, perfil, vinculo.secao, dados)
+
+
+def _foto_em_edicao(perfil, autor):
+    """A do envio pendente ou, sem ele, a aprovada."""
+    pendente = Envio.pendentes.do_alvo(perfil).filter(autor=autor).first()
+    return pendente.dados.get("foto", perfil.foto) if pendente else perfil.foto
 
 
 @transaction.atomic

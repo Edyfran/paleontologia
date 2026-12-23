@@ -1,9 +1,15 @@
+import uuid
+
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
+
+from config.comum import apagar_depois, e_id
 
 from . import contato
 
@@ -131,6 +137,7 @@ class Perfil(models.Model):
         "email_publico",
         "whatsapp",
         "cidade",
+        "foto",
     )
 
     vinculo = models.OneToOneField(
@@ -148,6 +155,8 @@ class Perfil(models.Model):
     whatsapp = models.CharField("WhatsApp", max_length=20, blank=True)
     # Separada do endereço, que só é público com a opção ligada.
     cidade = models.CharField("cidade", max_length=80, blank=True)
+    # Só do guia: o `id` da `FotoDePerfil`, ou vazio. A do artesão é do portfólio.
+    foto = models.CharField("foto", max_length=36, blank=True)
 
     class Meta:
         verbose_name = "perfil"
@@ -191,18 +200,63 @@ class Perfil(models.Model):
             raise ValidationError("Não há endereço para publicar.")
         contato.sem_invisiveis(dados.get("endereco", ""))
         contato.validar_links(dados.get("redes", []))
+        self._conferir_foto(dados.get("foto", ""))
+
+    def _conferir_foto(self, foto):
+        if foto == "":
+            return
+        if self.vinculo.papel != Vinculo.Papel.GUIA:
+            raise ValidationError("Só o perfil de guia tem foto.")
+        if not e_id(foto) or not self.fotos.filter(pk=foto).exists():
+            raise ValidationError("A foto não é deste perfil.")
 
     def limpar_apos_envio(self):
-        """O envio decidido não guarda telefone nem endereço."""
+        """O envio decidido não guarda telefone nem endereço. A foto que não está
+        no aprovado nem no envio pendente é apagada.
+        """
         from aprovacao.models import Envio
 
-        Envio.objects.filter(
+        envios = Envio.objects.filter(
             tipo__app_label="contas", tipo__model="perfil", alvo_id=self.pk
-        ).exclude(situacao=Envio.Situacao.PENDENTE).update(dados={})
+        )
+        envios.exclude(situacao=Envio.Situacao.PENDENTE).update(dados={})
+        em_uso = {self.foto} | {
+            envio.dados.get("foto")
+            for envio in envios.filter(situacao=Envio.Situacao.PENDENTE)
+        }
+        self.fotos.exclude(pk__in=[foto for foto in em_uso if e_id(foto)]).delete()
 
     def mostrar_na_fila(self, campo, valor):
         if campo == "redes":
             return "catalogo/_fila_links.html", contato.para_mostrar(valor)
         if campo == "publicar_endereco":
             return "painel/_fila_sim_nao.html", valor
+        if campo == "foto":
+            return "painel/_fila_foto.html", valor if e_id(valor) else ""
         return None
+
+
+def _nome_da_foto(instancia, nome_original):
+    return f"guias/{uuid.uuid4().hex}.jpg"
+
+
+class FotoDePerfil(models.Model):
+    """O arquivo da foto do guia. O nome enviado não é guardado."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name="fotos")
+    arquivo = models.FileField("arquivo", upload_to=_nome_da_foto)
+    criado_em = models.DateTimeField("enviada em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "foto de perfil"
+        verbose_name_plural = "fotos de perfil"
+
+    def __str__(self):
+        return str(self.pk)
+
+
+@receiver(post_delete, sender=FotoDePerfil)
+def _apagar_do_disco(sender, instance, **kwargs):
+    """Vale também para a exclusão em cascata."""
+    apagar_depois(instance.arquivo)

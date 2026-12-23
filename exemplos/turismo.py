@@ -5,17 +5,20 @@ from decimal import Decimal
 from django.db.models import Q
 
 from aprovacao.models import Envio
+from catalogo import imagens
 from contas.models import Perfil, Secao, Vinculo
 from contas.permissoes import SECAO_TURISMO
+from contas.servicos import gravar_foto
 from dinotour import coordenadas
 from dinotour.models import Sitio
 from turismo.models import GuiaDoRoteiro, Local, Roteiro
 
-from . import dinotour
+from . import desenhos, dinotour
 from .comum import conta_de_exemplo, contato, e_de_exemplo
 
 GUIAS = ["exemplo-guia-01", "exemplo-guia-02"]
 NOMES_DOS_GUIAS = ("Lia Exemplo Faveleira", "Raul Exemplo Marmeleiro")
+CORES = ("verde", "azul")
 
 PONTO, RESTAURANTE, SITIO = Local.Tipo.PONTO, Local.Tipo.RESTAURANTE, Local.Tipo.SITIO
 # (nome, tipo, latitude, longitude). O quinto aponta para o sítio com foto 360.
@@ -39,7 +42,7 @@ SLUGS_DOS_ROTEIROS = [f"exemplo--roteiro-{n:02}" for n in range(1, len(ROTEIROS)
 ROTEIRO_PENDENTE = "exemplo--roteiro-pendente"
 
 
-def carregar_guias(avisar):
+def carregar_guias(arquivos, avisar):
     criados = 0
     for n, (usuario, nome) in enumerate(zip(GUIAS, NOMES_DOS_GUIAS, strict=True)):
         conta, preencher = conta_de_exemplo(usuario, avisar)
@@ -50,12 +53,16 @@ def carregar_guias(avisar):
             papel=Vinculo.Papel.GUIA,
             secao=Secao.objects.get(slug=SECAO_TURISMO),
         )
-        Perfil.objects.create(
+        perfil = Perfil.objects.create(
             vinculo=vinculo,
             nome_publico=nome,
             apresentacao="Guia inventado para testar o portal.",
             **contato(101 + n),
         )
+        # O mesmo caminho das fotos enviadas.
+        _, foto = imagens.processar(desenhos.avatar(CORES[n]), miniatura=True)
+        perfil.foto = gravar_foto(perfil, foto, arquivos.gravar)
+        perfil.save(update_fields=["foto"])
         criados += 1
     return criados
 

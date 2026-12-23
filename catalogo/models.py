@@ -4,12 +4,13 @@ import uuid
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
-from django.db import models, transaction
+from django.db import models
 from django.db.models.functions import Lower
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
 from aprovacao.models import Envio
+from config.comum import apagar_depois, e_id
 from contas.contato import para_mostrar, validar_links
 from contas.models import Vinculo
 
@@ -22,24 +23,16 @@ IMAGENS_DEMAIS = (
 )
 
 
-def _e_id(valor):
-    """Um UUID escrito do jeito que o portal grava."""
-    try:
-        return isinstance(valor, str) and str(uuid.UUID(valor)) == valor
-    except ValueError:
-        return False
-
-
 def _itens(imagens):
     """Só os itens que dá para mostrar ou contar, venha o que vier no envio."""
     if not isinstance(imagens, list):
         return []
-    return [i for i in imagens if isinstance(i, dict) and _e_id(i.get("id"))]
+    return [i for i in imagens if isinstance(i, dict) and e_id(i.get("id"))]
 
 
 def _ids_de(foto, imagens):
     ids = {item["id"] for item in _itens(imagens)}
-    if _e_id(foto):
+    if e_id(foto):
         ids.add(foto)
     return ids
 
@@ -126,13 +119,13 @@ class Portfolio(models.Model):
     def _conferir_imagens(self, foto, imagens):
         if not isinstance(imagens, list) or len(imagens) > IMAGENS_MAXIMAS:
             raise ValidationError(IMAGENS_DEMAIS)
-        if foto != "" and not _e_id(foto):
+        if foto != "" and not e_id(foto):
             raise ValidationError("A foto do artesão tem dados inválidos.")
         for item in imagens:
             if not (
                 isinstance(item, dict)
                 and set(item) == {"id", "descricao"}
-                and _e_id(item["id"])
+                and e_id(item["id"])
                 and isinstance(item["descricao"], str)
                 and len(item["descricao"]) <= LEGENDA_MAXIMA
             ):
@@ -157,7 +150,7 @@ class Portfolio(models.Model):
             return "catalogo/_fila_links.html", para_mostrar(valor)
         if campo == "foto":
             fotos = [{"id": valor, "descricao": "Foto do artesão"}]
-            return "catalogo/_fila_imagens.html", fotos if _e_id(valor) else []
+            return "catalogo/_fila_imagens.html", fotos if e_id(valor) else []
         if campo == "imagens":
             return "catalogo/_fila_imagens.html", _itens(valor)
         return None
@@ -184,16 +177,6 @@ class Arquivo(models.Model):
 
     def __str__(self):
         return str(self.pk)
-
-
-def apagar_depois(*campos):
-    """Tira os arquivos do disco quando a transação terminar."""
-    for campo in campos:
-        if campo:
-            armazenamento, nome = campo.storage, campo.name
-            transaction.on_commit(
-                lambda a=armazenamento, n=nome: a.delete(n), robust=True
-            )
 
 
 def _nome_de_credito(instancia, nome_original):

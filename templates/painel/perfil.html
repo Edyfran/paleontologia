@@ -9,6 +9,7 @@
     <div class="card-body gap-2 p-4">
       <h2 id="no-ar" class="card-title">Aprovado (vai para o site)</h2>
       {% if publicado.nome_publico %}
+        {% if publicado.foto %}{% include "painel/_foto.html" with foto=publicado.foto alt="Sua foto aprovada" %}{% endif %}
         <p class="font-bold wrap-anywhere">{{ publicado.nome_publico }}</p>
         <div class="wrap-anywhere">{{ publicado.apresentacao|linebreaks }}</div>
         {% include "painel/_contato.html" with dados=publicado %}
@@ -22,6 +23,7 @@
     <section aria-labelledby="pendente" class="card border-2 border-warning">
       <div class="card-body gap-2 p-4">
         <h2 id="pendente" class="card-title">Esperando aprovação</h2>
+        {% if pendente.dados.foto %}{% include "painel/_foto.html" with foto=pendente.dados.foto alt="Sua foto, esperando aprovação" %}{% endif %}
         <p class="font-bold wrap-anywhere">{{ pendente.dados.nome_publico }}</p>
         <div class="wrap-anywhere">{{ pendente.dados.apresentacao|linebreaks }}</div>
         {% include "painel/_contato.html" with dados=pendente.dados %}
@@ -31,7 +33,8 @@
 
   <h2 class="text-lg font-bold">Alterar</h2>
   <p class="alert alert-warning">Depois de aprovado, tudo o que você preencher aparece no site para qualquer pessoa{% if form.publicar_endereco %}, menos o endereço, que só aparece se você marcar a opção{% endif %}.{% if form.publicar_endereco %} Os mesmos dados entram no PDF do catálogo, e quem já baixou o PDF continua com ele.{% endif %}</p>
-  <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
+  {% if form.foto and form.errors %}<p class="alert alert-error">Nada foi enviado. Confira os avisos e, se escolheu uma foto, escolha-a outra vez.</p>{% endif %}
+  <form method="post"{% if form.foto %} enctype="multipart/form-data"{% endif %} class="flex max-w-lg flex-col gap-4" novalidate>
     {% csrf_token %}
     {% include "painel/_campos.html" %}
     <button type="submit" class="btn btn-primary">Enviar para aprovação</button>
