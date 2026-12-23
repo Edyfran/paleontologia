@@ -26,7 +26,7 @@ Depende de `add-login-permissoes`. O layout da página e do PDF está bloqueado 
 ## Pendente
 
 - Layout da página e do PDF: espera o PDF do catálogo.
-- Quais dados pessoais do artesão aparecem para o público (telefone, endereço, redes)?
+- Quais dados pessoais do artesão aparecem para o público (telefone, endereço, redes)? Até a resposta, esses campos não existem no cadastro.
 - Quando o PDF guardado é refeito.
 
 ## Sugestões sem resposta
