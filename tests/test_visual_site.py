@@ -464,13 +464,17 @@ def test_desenhos_decorativos_leitor_de_tela(publicado):
     desenhos = list(pagina.todos("svg"))
     assert desenhos, "a abertura ilustrada não está na página"
     assert [d.attrs for d in desenhos if not escondido(d)] == []
+    # As logos de "Realização e apoio" são conteúdo: anunciadas pelo nome.
+    logos = logos_do_rodape(pagina)
     anunciadas = [
         img.attrs.get("src")
         for img in pagina.todos("img")
         # `alt` sem valor é o mesmo que vazio; sem `alt`, o leitor diz o arquivo.
-        if "alt" not in img.attrs or img.attrs["alt"]
+        if img not in logos and ("alt" not in img.attrs or img.attrs["alt"])
     ]
     assert anunciadas == []
+    conferir_nomes_das_logos(logos)
+    assert [img.attrs for img in logos if escondido(img)] == []
 
 
 @pytest.mark.parametrize("nome", DA_SECAO)
@@ -754,3 +758,397 @@ def test_cabecalho_janela_larga():
     mostra = displays(regras_do_aberto, na_janela_larga=True)
     assert mostra and mostra[-1] != "none", "o menu não abre na barra"
     assert displays(regras_do_botao, na_janela_larga=True)[-1:] == ["none"]
+
+
+# Cenários acrescentados: logos, cores, componentes, telas, desenhos e movimento.
+
+# (arquivo em realizadores/, o que o texto alternativo precisa dizer)
+LOGOS = [
+    (
+        "governo-da-paraiba",
+        [
+            r"Governo da Paraíba",
+            r"Secretaria (de Estado )?d[ae] Ciência, (e )?Tecnologia, Inovação "
+            r"e (do )?Ensino Superior",
+        ],
+    ),
+    ("fapesq", [r"(?i:\bFapesQ)[- ]PB\b"]),
+    ("ifpb", [r"Instituto Federal (de Educação[^()]* )?da Paraíba", r"Campus Sousa"]),
+    ("ufpb", [r"\bUFPB\b|Universidade Federal da Paraíba"]),
+    ("uepb", [r"\bUEPB\b|Universidade Estadual da Paraíba"]),
+    ("ufcg", [r"\bUFCG\b|Universidade Federal de Campina Grande"]),
+]
+PASTA_DAS_LOGOS = "catalogo/static/catalogo/realizadores"
+
+
+def logos_do_rodape(pagina):
+    """As <img> da parte "Realização e apoio" do rodapé, na ordem."""
+    rodape = fora_do_miolo(pagina, "footer")
+    titulo = um(
+        (
+            n
+            for n in rodape.todos()
+            if re.fullmatch(r"h[1-6]", n.tag) and n.texto() == "Realização e apoio"
+        ),
+        'título "Realização e apoio" no rodapé',
+    )
+    parte = titulo.pai
+    while parte is not rodape and not list(parte.todos("img")):
+        parte = parte.pai
+    assert parte is not rodape, '"Realização e apoio" não tem logos'
+    return list(parte.todos("img"))
+
+
+def conferir_nomes_das_logos(logos):
+    assert len(logos) == len(LOGOS), [img.attrs.get("src") for img in logos]
+    for img, (arquivo, nomes) in zip(logos, LOGOS, strict=True):
+        alt = img.attrs.get("alt") or ""
+        for nome in nomes:
+            assert re.search(nome, alt), (arquivo, nome, alt)
+
+
+@pytest.mark.parametrize("nome", [*PUBLICAS, "en", "es", "nao_encontrada"])
+def test_rodape_logos_de_realizacao_e_apoio(publicado, nome):
+    """Rodapé das páginas públicas, "Logos de realização e apoio".
+
+    Cores originais e fundo claro são conferência visual.
+    """
+    endereco = publicado.get(nome, f"/{nome}/")
+    codigo = 404 if nome == "nao_encontrada" else 200
+
+    logos = logos_do_rodape(abrir(endereco, codigo=codigo))
+
+    conferir_nomes_das_logos(logos)
+    for img, (arquivo, _) in zip(logos, LOGOS, strict=True):
+        caminho = urlsplit(img.attrs.get("src", "")).path
+        assert re.search(
+            rf"/catalogo/realizadores/{arquivo}(\.[0-9a-f]{{12}})?\.png$", caminho
+        ), (arquivo, caminho)
+        assert (RAIZ / PASTA_DAS_LOGOS / f"{arquivo}.png").is_file()
+
+
+CORES = {
+    "folhelho": "#2a1e17",
+    "osso": "#f1ebdf",
+    "osso-claro": "#faf6ee",
+    "arenito": "#e3c9a0",
+    "arenito-escuro": "#c9a777",
+    "ocre": "#d49a2a",
+    "ocre-claro": "#f0b84a",
+    "oxido": "#9a3b1f",
+    "caatinga": "#56613a",
+    "caatinga-claro": "#a7b47c",
+    "texto-suave": "#5b4a3e",
+    "borda": "#d8ccb6",
+}
+FONTES = {
+    "--font-display": ("Big Shoulders Display", "big-shoulders-display"),
+    "--font-sans": ("Atkinson Hyperlegible Next", "atkinson-hyperlegible-next"),
+}
+
+
+def valores_de(css, propriedade, seletor=None):
+    """Os valores dados à propriedade, em qualquer lugar ou só no seletor."""
+    return [
+        valor.lower()
+        for nome, valor, blocos in declaracoes(css)
+        if nome == propriedade
+        and (seletor is None or (blocos and blocos[-1] == seletor))
+    ]
+
+
+def tema():
+    return (RAIZ / "src" / "styles" / "tema.css").read_text(encoding="utf-8")
+
+
+def test_cores_fontes_e_medidas_valores_em_uso():
+    """Cores, fontes e medidas, "Valores em uso"."""
+    folhas = folhas_de_estilo()
+    entrada = folhas["portal.css"]
+    assert re.search(r'@import\s+"[./]*src/styles/tema\.css"', entrada)
+    assert re.search(r'@import\s+"\./site\.css"', entrada)
+
+    for cor, valor in CORES.items():
+        assert valores_de(tema(), f"--color-{cor}") == [valor], cor
+    # O texto-suave muda com o fundo.
+    site = folhas["site.css"]
+    for seletor, valor in (
+        (".faixa-arenito", "#4a382c"),
+        (".cab", "#4a382c"),
+        (".faixa-folhelho", "#d9cdb9"),
+    ):
+        assert valores_de(site, "--color-texto-suave", seletor) == [valor], seletor
+
+    # Fontes do próprio portal: pacotes copiados na construção, nada de fora.
+    copia = (RAIZ / "frontend" / "copiar.mjs").read_text(encoding="utf-8")
+    for propriedade, (familia, pacote) in FONTES.items():
+        [pilha] = valores_de(tema(), propriedade)
+        assert pilha.startswith(f'"{familia.lower()} variable"'), pilha
+        assert f'@import "@fontsource-variable/{pacote}"' in entrada
+        assert pacote in copia
+    for nome, css in (folhas | {"tema.css": tema()}).items():
+        assert not re.search(r"(url\(|@import)\s*[\"']?\s*(https?:)?//", css), nome
+    for no in abrir("/").todos("link"):
+        assert not urlsplit(no.attrs.get("href", "")).netloc, no.attrs
+
+
+def luminancia(cor):
+    canais = [int(cor[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in canais
+    ]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contraste(uma, outra):
+    clara, escura = sorted((luminancia(uma), luminancia(outra)), reverse=True)
+    return (clara + 0.05) / (escura + 0.05)
+
+
+def test_cores_fontes_e_medidas_contraste():
+    """Cores, fontes e medidas, "Contraste" (razão do WCAG)."""
+
+    def cor(nome):
+        [valor] = valores_de(tema(), f"--color-{nome}")
+        return valor
+
+    [suave_no_arenito] = valores_de(
+        folhas_de_estilo()["site.css"], "--color-texto-suave", ".faixa-arenito"
+    )
+    pares = [
+        (cor(texto), cor(fundo))
+        for texto, fundos in (
+            ("folhelho", ("osso", "osso-claro", "arenito", "ocre")),
+            ("oxido", ("osso", "osso-claro")),
+            ("osso", ("folhelho",)),
+            ("ocre-claro", ("folhelho",)),
+        )
+        for fundo in fundos
+    ]
+    pares += [
+        (cor("texto-suave"), cor("osso")),
+        (cor("texto-suave"), cor("osso-claro")),
+        (suave_no_arenito, cor("arenito")),
+    ]
+
+    fracos = [par for par in pares if contraste(*par) < 4.5]
+    assert fracos == []
+
+
+AVISO = "Portal em construção: textos e imagens ainda podem mudar."
+
+
+@pytest.mark.parametrize("nome", [*PUBLICAS, "en", "es", "nao_encontrada"])
+def test_componentes_aviso_em_toda_pagina(publicado, nome):
+    """Componentes, "Aviso em toda página"."""
+    endereco = publicado.get(nome, f"/{nome}/")
+    pagina = abrir(endereco, codigo=404 if nome == "nao_encontrada" else 200)
+
+    ordem = list(pagina.todos())
+    avisos = [n for n in ordem if n.tag == "p" and n.texto() == AVISO]
+    aviso = um(avisos, "parágrafo com o aviso")
+    assert ordem.index(aviso) < ordem.index(fora_do_miolo(pagina, "header"))
+    assert not aviso.esta_dentro_de("header")
+
+
+def cartoes(pagina):
+    """Os itens de lista do miolo que têm título: os cartões de item."""
+    return [
+        li
+        for li in miolo(pagina).todos("li")
+        if any(n.tag in ("h2", "h3") for n in li.todos())
+    ]
+
+
+@pytest.mark.parametrize(
+    "nome",
+    [
+        "turismo",
+        "turismo_roteiros",
+        "modelos",
+        "acoes",
+        "acoes_reflorestamento",
+        "acoes_educacao",
+    ],
+)
+def test_componentes_cartao_inteiro_clicavel(publicado, nome):
+    """Componentes, "Cartão inteiro clicável"."""
+    achados = cartoes(abrir(publicado[nome]))
+
+    assert achados, "a lista não tem cartões"
+    for cartao in achados:
+        link = um(cartao.todos("a"), f"link no cartão {cartao.texto()!r}")
+        assert link.pai.tag in ("h2", "h3"), "o link não está no título"
+        regras = {(p, v) for p, v, _ in regras_do_elemento(link)}
+        assert {("position", "absolute"), ("inset", "0")} <= regras, (
+            "o link não cobre o cartão"
+        )
+
+
+def test_conteudo_da_pagina_inicial_ordem_das_partes(publicado):
+    """Conteúdo da página inicial, "Ordem das partes"."""
+    conteudo = miolo(abrir("/"))
+
+    assert [n.texto() for n in conteudo.todos() if n.tag in ("h1", "h2")] == [
+        TITULO_DO_INICIO,
+        "Ações do projeto",
+        "Explore o Vale de outros jeitos",
+        "Visite o Vale dos Dinossauros",
+        "Quem faz o projeto",
+    ]
+
+
+TITULOS_E_INTRODUCOES = {
+    "turismo": (
+        "Locais para visitar",
+        "Sítios, pontos turísticos e restaurantes de Sousa e da região.",
+    ),
+    "turismo_roteiros": (
+        "Roteiros",
+        "Caminhos prontos, com os pontos na ordem da visita e as distâncias "
+        "por estrada.",
+    ),
+    "turismo_guias": ("Guias", "Quem acompanha você pelos roteiros da região."),
+    "modelos": (
+        "Modelos 3D",
+        "Modelos de paleontologia para ver no navegador, baixar e imprimir.",
+    ),
+    "acoes": ("Ações do projeto", "Escolha uma área para ver o que ela já fez."),
+}
+
+
+@pytest.mark.parametrize("nome", TITULOS_E_INTRODUCOES)
+def test_telas_internas_titulo_e_introducao(publicado, nome):
+    """Telas internas, "Título e introdução"."""
+    titulo, introducao = TITULOS_E_INTRODUCOES[nome]
+    pagina = abrir(publicado[nome])
+
+    assert um(pagina.todos("h1"), "<h1>").texto() == titulo
+    um(
+        (p for p in miolo(pagina).todos("p") if p.texto() == introducao),
+        "parágrafo com a introdução",
+    )
+
+
+def desenho_do_cartao(cartao):
+    img = um(cartao.todos("img"), f"desenho no cartão {cartao.texto()!r}")
+    assert img.attrs.get("alt") == ""
+    achado = re.search(
+        r"/paginas/ilustra-([a-z]+)(\.[0-9a-f]{12})?\.svg$",
+        urlsplit(img.attrs.get("src", "")).path,
+    )
+    assert achado, img.attrs.get("src")
+    return achado[1]
+
+
+def desenhos_por_titulo(endereco):
+    return {
+        um(
+            (n for n in cartao.todos() if n.tag in ("h2", "h3")), "título"
+        ).texto(): desenho_do_cartao(cartao)
+        for cartao in cartoes(abrir(endereco))
+        # Na página inicial, os cartões com ícone não têm imagem.
+        if endereco != "/" or list(cartao.todos("img"))
+    }
+
+
+def test_telas_internas_cartao_sem_foto_locais_e_areas():
+    """Telas internas, "Cartão sem foto": locais e áreas."""
+    criar_local("Sítio de Exemplo", "sitio")
+    criar_local("Praça de Exemplo", "ponto")
+    criar_local("Cantina de Exemplo", "restaurante")
+    criar_acao("reflorestamento", "Plantio de exemplo", publicada=True)
+    criar_acao("educacao", "Aula de exemplo", publicada=True)
+
+    assert desenhos_por_titulo("/turismo/") == {
+        "Sítio de Exemplo": "pegadas",
+        "Praça de Exemplo": "caatinga",
+        "Cantina de Exemplo": "estratos",
+    }
+    for endereco in ("/", "/acoes/"):
+        achados = desenhos_por_titulo(endereco)
+        assert achados.get("Reflorestamento") == "caatinga", endereco
+        assert achados.get("Educação") == "escola", endereco
+    assert desenhos_por_titulo(AREAS["Reflorestamento"]) == {
+        "Plantio de exemplo": "caatinga"
+    }
+    assert desenhos_por_titulo(AREAS["Educação"]) == {"Aula de exemplo": "escola"}
+
+
+def test_telas_internas_cartao_sem_foto_modelos_se_alternam(midia):
+    """Telas internas, "Cartão sem foto": nos modelos 3D os dois se alternam."""
+    for n in range(1, 5):
+        modelo_pronto(midia, f"Modelo de exemplo {n}")
+
+    achados = [desenho_do_cartao(c) for c in cartoes(abrir("/modelos-3d/"))]
+
+    assert len(achados) == 4
+    assert set(achados) == {"pegadas", "estratos"}
+    assert all(a != b for a, b in zip(achados, achados[1:], strict=False)), achados
+
+
+# arquivo -> (largura, altura, pegadas)
+DESENHOS_NA_PAGINA = {
+    "abertura": (1440, 560, 9),
+    "trilha_vale": (600, 420, 8),
+    "trilha_titulo": (400, 250, 6),
+    "trilha_idioma": (400, 240, 5),
+}
+ILUSTRACOES = {
+    "pegadas": 7,  # a trilha de seis e a maior apagada
+    "estratos": 1,
+    "caatinga": 0,
+    "escola": 5,
+}
+
+
+def test_desenhos_do_cenario_desenho_repetivel():
+    """Desenhos do cenário, "Desenho repetível".
+
+    Sem Node, confere-se o que está gravado (tamanho e pegadas) e que o gerador
+    não usa acaso nem relógio. Gerar de novo e comparar é conferência à mão:
+    `node gerar-desenhos.mjs` em frontend/ não pode deixar diferença.
+    """
+    gravados = {
+        RAIZ / "templates" / "desenhos" / f"{nome}.html": medidas
+        for nome, medidas in DESENHOS_NA_PAGINA.items()
+    } | {
+        RAIZ / "paginas" / "static" / "paginas" / f"ilustra-{nome}.svg": (
+            400,
+            300,
+            pegadas,
+        )
+        for nome, pegadas in ILUSTRACOES.items()
+    }
+    for arquivo, (largura, altura, pegadas) in gravados.items():
+        svg = arquivo.read_text(encoding="utf-8")
+        caixas = set(re.findall(r'viewBox="([^"]*)"', svg))
+        assert caixas == {f"0 0 {largura} {altura}"}, arquivo.name
+        assert len(re.findall(r"<use\b", svg)) == pegadas, arquivo.name
+    assert (RAIZ / "paginas" / "static" / "paginas" / "pegada.webp").is_file()
+
+    for gerador in ("frontend/gerar-desenhos.mjs", "src/lib/desenhos.ts"):
+        codigo = (RAIZ / gerador).read_text(encoding="utf-8")
+        assert not re.search(r"Math\.random|Date\.now|new Date|crypto\.", codigo)
+
+
+def test_movimento_sem_javascript(publicado):
+    """Movimento, "Sem JavaScript"."""
+    pagina = abrir("/")
+
+    script = um(pagina.todos("script"), "<script>")
+    assert re.search(r"/htmx\.min(\.[0-9a-f]{12})?\.js$", script.attrs.get("src", ""))
+    assert "defer" in script.attrs
+    conteudo = miolo(pagina)
+    for no in (conteudo, *conteudo.todos()):
+        assert no.tag not in ("script", "noscript"), no.tag
+        assert "hidden" not in no.attrs, no.attrs
+    for no in pagina.todos():
+        presos = [a for a in no.attrs if a.startswith(("hx-", "data-hx-", "on"))]
+        assert presos == [], (no.tag, presos)
+
+    # Os movimentos estão no CSS.
+    css = folhas_de_estilo()["site.css"]
+    for movimento in ("titulo-sobe", "pisar", "parallax", "menu-desce"):
+        assert re.search(rf"@keyframes\s+{movimento}\b", css), movimento
+        assert any(movimento in valor for _, valor, _ in animacoes(css)), movimento
