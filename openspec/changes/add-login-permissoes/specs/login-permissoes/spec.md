@@ -60,7 +60,7 @@ Origem: decidido
 
 O artesão DEVE (MUST) poder editar os próprios dados e portfólios, e nenhum de outra pessoa.
 
-Origem: ligação
+Origem: decidido
 
 #### Scenario: Edita o próprio portfólio
 
@@ -77,7 +77,7 @@ Origem: ligação
 
 Tudo o que um artesão ou um guia envia DEVE (MUST) ser aprovado antes de aparecer no site público.
 
-Origem: decidido para roteiros de guia; ligação para artesãos
+Origem: decidido
 
 #### Scenario: Envio à espera
 
