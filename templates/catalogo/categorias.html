@@ -8,8 +8,11 @@
   <ul class="flex flex-col gap-3">
     {% for categoria in categorias %}
       <li class="flex flex-wrap items-center justify-between gap-3 rounded-box bg-base-200 p-4">
-        <span class="min-w-0 font-bold wrap-anywhere">{{ categoria.nome }}</span>
-        <a class="btn btn-sm btn-outline" href="{% url 'catalogo:renomear_categoria' categoria.pk %}">Renomear<span class="sr-only"> {{ categoria.nome }}</span></a>
+        <span class="min-w-0 wrap-anywhere">
+          <span class="font-bold">{{ categoria.nome }}</span>
+          <span class="flex items-center gap-2 text-sm cor-{{ categoria.cor }}"><span class="marca-de-cor" aria-hidden="true"></span>Cor: {{ categoria.get_cor_display }}</span>
+        </span>
+        <a class="btn btn-sm btn-outline" href="{% url 'catalogo:renomear_categoria' categoria.pk %}">Editar<span class="sr-only"> {{ categoria.nome }}</span></a>
       </li>
     {% empty %}
       <li>Nenhuma categoria ainda.</li>

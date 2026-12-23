@@ -1,0 +1,13 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Excluir do catálogo{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">Excluir {{ credito.nome }}?</h1>
+  <p>O nome e a imagem saem do PDF do catálogo. Não dá para desfazer.</p>
+  <form method="post" class="flex flex-wrap gap-3">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-error">Excluir</button>
+    <a class="btn btn-ghost" href="{% url 'catalogo:creditos' %}">Cancelar</a>
+  </form>
+{% endblock %}

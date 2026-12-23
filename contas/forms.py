@@ -328,14 +328,58 @@ class EdicaoDePerfil(Acessivel, forms.Form):
         ),
     )
 
+    whatsapp = forms.CharField(
+        label="WhatsApp",
+        required=False,
+        max_length=30,
+        widget=forms.TextInput(attrs={"type": "tel"}),
+        help_text="Opcional, com DDD. Por exemplo: (83) 99999-0000.",
+    )
+    email_publico = forms.EmailField(
+        label="E-mail público",
+        required=False,
+        max_length=Perfil._meta.get_field("email_publico").max_length,
+        help_text=(
+            "Opcional. Aparece no site. O e-mail com que você entra no portal não "
+            "é mostrado."
+        ),
+    )
+
+    cidade = forms.CharField(
+        label="Cidade",
+        required=False,
+        max_length=Perfil._meta.get_field("cidade").max_length,
+        help_text="Opcional. Aparece no site. Por exemplo: Sousa - PB.",
+    )
+
+    field_order = [
+        "nome_publico",
+        "apresentacao",
+        "telefone",
+        "whatsapp",
+        "email_publico",
+        "cidade",
+    ]
+
     def __init__(self, *args, papel, **kwargs):
         super().__init__(*args, **kwargs)
         if papel != Vinculo.Papel.ARTESAO:
-            del self.fields["endereco"], self.fields["publicar_endereco"]
+            for campo in (
+                "endereco",
+                "publicar_endereco",
+                "email_publico",
+                "whatsapp",
+                "cidade",
+            ):
+                del self.fields[campo]
 
     def clean_telefone(self):
         telefone = self.cleaned_data["telefone"]
         return contato.telefone_padrao(telefone) if telefone else ""
+
+    def clean_whatsapp(self):
+        numero = self.cleaned_data["whatsapp"]
+        return contato.telefone_padrao(numero) if numero else ""
 
     def clean(self):
         dados = super().clean()

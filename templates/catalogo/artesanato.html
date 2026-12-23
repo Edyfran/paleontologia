@@ -1,0 +1,24 @@
+{% extends "publico.html" %}
+{% load static %}
+
+{% block titulo %}Artesanato - Bacia do Rio do Peixe{% endblock %}
+
+{% block publico %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Artesanato de Sousa</h1>
+  {% if categorias %}
+    <div><a class="btn btn-primary h-auto min-h-10 py-2" href="{% url 'catalogo:pdf' %}">Baixar o catálogo completo (PDF)</a></div>
+  {% endif %}
+  <ul class="grid gap-3 sm:grid-cols-2">
+    {% for categoria in categorias %}
+      <li class="cor-{{ categoria.cor }} faixa-de-cor min-w-0 rounded-box bg-base-200 p-4 wrap-anywhere">
+        <h2 class="flex items-center gap-2 text-lg font-bold">
+          <img class="h-8 w-auto flex-none" src="{% static 'catalogo/pegada-'|add:categoria.cor|add:'.png' %}" alt="">
+          <a class="link min-w-0" href="{% url 'catalogo:categoria' categoria.slug %}">{{ categoria.nome }}</a>
+        </h2>
+        <p class="text-sm">{{ categoria.artesaos }} {{ categoria.artesaos|pluralize:"artesão,artesãos" }}</p>
+      </li>
+    {% empty %}
+      <li>Nenhum artesão publicado ainda.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

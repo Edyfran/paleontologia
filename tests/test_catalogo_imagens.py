@@ -440,3 +440,80 @@ def test_envios_ao_mesmo_tempo(midia):
     assert set(codigos) <= {200, 302} and 302 in codigos, codigos
     assert Envio.pendentes.count() == 1
     conferir_arquivos(midia, novas(croche))
+
+
+# A foto do artesão: o mesmo tratamento das outras imagens.
+
+
+def test_foto_sem_metadados(client):
+    """Imagem enviada com segurança, "Foto com localização": vale na do artesão."""
+    exif = Image.Exif()
+    exif[0x010F] = "marca-secreta"
+    _, croche = artesao_com_portfolio(client)
+
+    resposta = enviar_portfolio(
+        client, croche, foto=arquivo_enviado(bytes_de_imagem(exif=exif))
+    )
+
+    assert resposta.status_code == 302
+    (caminho,) = arquivos_no_banco().values()
+    gravado = caminho.read_bytes()
+    assert dict(Image.open(io.BytesIO(gravado)).getexif()) == {}
+    assert b"secret" not in gravado
+
+
+def test_foto_que_nao_e_imagem(client, midia):
+    """Imagem enviada com segurança, "Arquivo que não é imagem": na do artesão."""
+    _, croche = artesao_com_portfolio(client)
+
+    resposta = enviar_portfolio(
+        client,
+        croche,
+        nova_1=arquivo_enviado(),
+        foto=arquivo_enviado(b"nao sou imagem", "foto.jpg"),
+    )
+
+    assert resposta.status_code == 200
+    assert tem_erro(resposta)
+    assert arquivos_no_banco() == {}
+    assert arquivos_no_disco(midia) == set()
+
+
+@pytest.mark.parametrize(
+    "quem, codigo", [("dono", 200), ("adm_artesaos", 200), ("outro_artesao", 403)]
+)
+def test_quem_ve_a_foto_pendente(client, quem, codigo):
+    """Imagem enviada com segurança, "Imagem pendente": a foto do artesão."""
+    usuario, croche = artesao_com_portfolio(client)
+    enviar_portfolio(client, croche, foto=arquivo_enviado())
+    foto = envio_pendente(croche).dados["foto"]
+    client.force_login(usuario if quem == "dono" else personagem(quem))
+
+    assert client.get(endereco(foto)).status_code == codigo
+
+
+@pytest.mark.parametrize("acao, fica", [("aprovar", "nova"), ("recusar", "velha")])
+def test_limpeza_conta_a_foto(client, midia, acao, fica):
+    """Portfólio passa por aprovação (design: a limpeza de arquivos conta a foto)."""
+    _, croche = artesao_com_portfolio(client)
+    enviar_portfolio(client, croche, foto=arquivo_enviado())
+    decidir(croche)
+    ids = {"velha": croche.foto}
+    enviar_portfolio(client, croche, foto=arquivo_enviado())
+    ids["nova"] = envio_pendente(croche).dados["foto"]
+    conferir_arquivos(midia, ids.values())
+
+    decidir(croche, acao)
+
+    assert croche.foto == ids[fica]
+    conferir_arquivos(midia, [ids[fica]])
+
+
+def test_reenviar_apaga_a_foto_sem_uso(client, midia):
+    """Portfólio passa por aprovação (design: o pendente substituído não fica)."""
+    _, croche = artesao_com_portfolio(client)
+    enviar_portfolio(client, croche, foto=arquivo_enviado())
+
+    enviar_portfolio(client, croche, foto=arquivo_enviado())
+
+    conferir_arquivos(midia, [envio_pendente(croche).dados["foto"]])

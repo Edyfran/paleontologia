@@ -1,0 +1,12 @@
+{% extends "publico.html" %}
+
+{% block titulo %}Trabalho de {{ portfolio.vinculo.perfil.nome_publico }} - Artesanato{% endblock %}
+
+{% block publico %}
+  <p><a class="link wrap-anywhere" href="{% url 'catalogo:categoria' portfolio.categoria.slug %}">Voltar para {{ portfolio.categoria.nome }}</a></p>
+  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ portfolio.vinculo.perfil.nome_publico }}</h1>
+  <figure class="flex min-w-0 flex-col gap-3">
+    <img class="h-auto max-w-full self-start rounded-box" src="{% url 'catalogo:arquivo_publico' imagem.id %}" alt="{{ imagem.alt }}">
+    {% if imagem.descricao %}<figcaption class="wrap-anywhere">{{ imagem.descricao }}</figcaption>{% endif %}
+  </figure>
+{% endblock %}

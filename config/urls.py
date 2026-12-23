@@ -9,5 +9,5 @@ urlpatterns = [
     path("", include("dinotour.urls")),
     path("painel/aprovacoes/", include("aprovacao.urls")),
     path("painel/registros/", include("registro.urls")),
-    path("painel/", include("catalogo.urls")),
+    path("", include("catalogo.urls")),
 ]

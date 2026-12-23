@@ -41,15 +41,21 @@ AVISOS_360 = {
 }
 
 
-def processar(arquivo):
+def processar(arquivo, *, miniatura=False):
     """Devolve os bytes de um JPEG sem metadados, ou levanta `ValidationError`.
 
-    A imagem é aberta em outro processo: um arquivo preparado para gastar tempo
-    ou memória derruba só esse processo, e não o portal.
+    Com `miniatura`, devolve o par (imagem, miniatura). A imagem é aberta em outro
+    processo: um arquivo preparado para gastar tempo ou memória derruba só esse
+    processo, e não o portal.
     """
     if arquivo.size > BYTES_MAXIMOS:
         raise ValidationError("A imagem passa de 10 MB.")
-    return _regravar(arquivo, [], SEGUNDOS, AVISOS, INVALIDA)
+    argumentos = ["miniatura"] if miniatura else []
+    saida = _regravar(arquivo, argumentos, SEGUNDOS, AVISOS, INVALIDA)
+    if not miniatura:
+        return saida
+    fim = 4 + int.from_bytes(saida[:4], "big")
+    return saida[4:fim], saida[fim:]
 
 
 def processar_360(arquivo):
