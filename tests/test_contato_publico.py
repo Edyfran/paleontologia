@@ -143,6 +143,10 @@ def test_telefone_aceito(client, artesao, digitado, gravado):
         {"redes": "javascript:alert(1)"},
         {"redes": "\n".join(f"{REDES[0]}/{n}" for n in range(6))},
         {"redes": REDES[0] + "a" * 300},
+        {"redes": "https://exemplo.org@exemplo.net/"},
+        {"redes": "https://exemplo.org/\u202egpj.exe"},
+        {"redes": "https://exemplo.org/\x01"},
+        {"endereco": "Rua \u202eolpmexE"},
     ],
 )
 def test_contato_recusado(client, artesao, campos):
@@ -169,6 +173,27 @@ def test_servico_confere_o_contato(artesao, dados):
     """Contato público do artesão: o envio é conferido também fora do formulário."""
     with pytest.raises(ValidationError):
         enviar_perfil(artesao.usuario, dados={"nome_publico": "x"} | dados)
+
+
+@pytest.mark.parametrize("acao", ["aprovar", "recusar"])
+def test_envio_decidido_nao_guarda_o_contato(client, artesao, acao):
+    """Contato público do artesão (design: contato antigo não fica guardado)."""
+    client.post(tela(artesao), CAMPOS)
+    decidir_ultimo(acao)
+    primeiro = envios().get()
+    assert primeiro.dados == {} and primeiro.decidido_por
+    client.post(tela(artesao), CAMPOS)
+    assert envios().last().dados["telefone"] == TELEFONE
+
+
+def test_papel_retirado_nao_deixa_o_contato(client, artesao):
+    """Contato público do artesão (design: contato antigo não fica guardado)."""
+    client.post(tela(artesao), CAMPOS)
+    adm = Client()
+    adm.force_login(personagem("adm_artesaos"))
+    adm.post(f"/painel/vinculos/{artesao.pk}/remover/")
+    envio = envios().get()
+    assert (envio.situacao, envio.dados) == ("recusado", {})
 
 
 def test_guia_nao_tem_endereco(client, guia):

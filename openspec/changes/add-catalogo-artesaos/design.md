@@ -30,6 +30,8 @@ Telefone, endereço e redes são públicos, por decisão de 2026-12-23. O perfil
 - **`endereco`** (até 200): só no perfil de artesão. No de guia, o campo não aparece, e um envio com ele é recusado.
 - **`redes`**: lista JSON de até 5 endereços `http` ou `https`, de até 300 caracteres, com a mesma regra dos links do portfólio. No formulário, um por linha.
 - Os três são opcionais e passam pela aprovação junto com o nome e a apresentação: `CAMPOS_ENVIO = ("nome_publico", "apresentacao", "telefone", "endereco", "redes")`. Um envio pendente de antes desta mudança, sem os campos novos, continua valendo e não mexe neles.
+- **Texto que engana é recusado:** link com usuário ou senha (`https://site.org@outro.org/`) e caracteres invisíveis ou de controle, nas redes, nos links do portfólio e no endereço.
+- **Contato antigo não fica guardado:** quando um envio do perfil é aprovado ou recusado, o conteúdo dele é esvaziado. Fica só quem enviou, quem decidiu e quando.
 - **O formulário avisa** que tudo o que for preenchido aparece no site para qualquer pessoa. No endereço, lembra que quem trabalha em casa estaria publicando onde mora.
 - O contato do artesão aparece na página do catálogo (#6). Até lá, fica só no painel.
 
