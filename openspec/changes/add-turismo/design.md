@@ -38,11 +38,11 @@ Login, papéis, aprovação, log e a parte pública já existem. O guia é um `c
 
 - **Só administradores cadastram locais, por enquanto.** É escolha de projeto. A regra fica em uma função só, `contas.permissoes.pode_cadastrar_local(usuario)`, usada por todas as telas e pelo menu. Para liberar aos guias, muda-se essa função e o cadastro deles passa pela aprovação, como o roteiro.
 - **Marcar que faz não passa por aprovação** porque nenhum texto novo aparece: só o nome público do guia, que já foi aprovado. Quem cria o roteiro começa marcado e pode desmarcar.
-- **Guia no site:** aparece só com o papel de guia, nome público aprovado e conta ativa. Sem isso, a marcação fica guardada, e o painel avisa o guia de que falta o perfil.
+- **Guia no site:** aparece só com o papel de guia, nome público aprovado e conta ativa. Sem isso, a marcação fica guardada, e `/painel/roteiros/` avisa o guia de que falta o perfil, com a ligação para preenchê-lo.
 
 ### Coordenadas
 
-- No formulário, um campo só, `coordenadas`, no formato que o Google Maps copia: `-6.759123, -38.231456`. Latitude de -90 a 90 e longitude de -180 a 180, arredondadas para 6 casas. Outro formato volta com erro que mostra um exemplo.
+- No formulário, um campo só, `coordenadas`, no formato que o Google Maps copia: `-6.759123, -38.231456`. Latitude de -90 a 90 e longitude de -180 a 180, arredondadas para 6 casas. O espaço depois da vírgula é opcional. Outro formato volta com erro que mostra um exemplo.
 - A página do local mostra as coordenadas e o botão "Abrir rota no Google Maps", ligação para `https://www.google.com/maps/dir/?api=1&destination=<lat>,<long>`, em outra aba, com `rel="noopener noreferrer"`.
 - **Ocultas:** quem não administra `turismo` não recebe as coordenadas em nenhuma resposta: nem na página do local, nem no roteiro, na lista, no formulário do roteiro ou na fila. O registro guarda só o nome do campo, nunca o valor. Vale no pedido seguinte à mudança: as páginas do turismo saem com `Cache-Control: no-cache`.
 - O formulário do local avisa que nome e descrição são públicos mesmo com a opção ligada.
@@ -53,7 +53,7 @@ Login, papéis, aprovação, log e a parte pública já existem. O guia é um `c
 - Criar grava o `Roteiro` vazio, a marcação de quem criou e o envio na mesma transação. O roteiro não aparece no site até ser aprovado. Se for recusado, continua na lista do guia, que pode corrigir e enviar de novo.
 - `conferir_envio` confere o conjunto e trava os locais citados, na ordem de `pk`. Local que não existe mais volta com erro.
 - **Tirar o papel de guia:** trava os roteiros dele na ordem de `pk`, recusa os pendentes e apaga os que nunca foram publicados. Os publicados ficam no ar, sem criador, porque outros guias podem fazê-los. Roteiro sem criador não aceita envio.
-- **Excluir roteiro** recusa o envio pendente, com registro, e apaga.
+- **Excluir roteiro** recusa o envio pendente, com registro, e apaga. Vale também para o que nunca foi publicado.
 - **Excluir local** trava o local e só apaga se nenhum roteiro, no ar ou em envio pendente, o usar. Se usar, volta com a mensagem e os nomes dos roteiros publicados.
 - Na fila, os pontos aparecem numerados, com nome do local, quilometragem e o que fazer.
 
@@ -69,14 +69,14 @@ Login, papéis, aprovação, log e a parte pública já existem. O guia é um `c
 | `/painel/locais/` | lista para administrar, com excluir | `pode_cadastrar_local` |
 | `/painel/locais/novo/` e `/painel/locais/<id>/` | formulário (`nome`, `tipo`, `descricao`, `coordenadas`, `ocultar_coordenadas`) | `pode_cadastrar_local` |
 | `/painel/locais/<id>/excluir/` | exclusão, só por POST | `pode_cadastrar_local` |
-| `/painel/roteiros/` | para o guia, os seus, com a situação, e os publicados para marcar; para quem administra, todos os publicados, com excluir | guia ou administra `turismo` |
+| `/painel/roteiros/` | para o guia, os seus, com a situação, e os publicados para marcar; para quem administra, todos, com a situação e excluir | guia ou administra `turismo` |
 | `/painel/roteiros/novo/` e `/painel/roteiros/<id>/` | formulário | guia; na edição, só o criador |
 | `/painel/roteiros/<id>/guia/` | marcar (`faz=1`) ou desmarcar (`faz=0`), só por POST, só roteiro publicado | guia |
 | `/painel/roteiros/<id>/excluir/` | exclusão, só por POST | administra `turismo` |
 
 - As telas públicas só aceitam GET e HEAD. Roteiro não publicado responde 404. `?tipo=` desconhecido mostra todos.
 - **Formulário do roteiro:** `nome`, `descricao` e as linhas `ponto-<n>-local` (id), `ponto-<n>-km` e `ponto-<n>-fazer`, com `n` a partir de 1. A quilometragem aceita vírgula ou ponto. Começa pelo envio pendente, ou pelo aprovado se não houver. Um roteiro novo abre com duas linhas.
-- **Mudar as linhas funciona sem JavaScript:** botões de envio com nome `acao` e valor `adicionar`, `subir-<n>`, `descer-<n>` ou `remover-<n>` devolvem o formulário com a mudança e tudo o que foi digitado, sem gravar nem mostrar erros. Outro valor, ou nenhum, envia para aprovação. Apertar Enter em um campo envia, e nunca muda as linhas. Ao mudar a ordem, a quilometragem fica com o ponto, e o formulário lembra de conferi-la.
+- **Mudar as linhas funciona sem JavaScript:** botões de envio com nome `acao` e valor `adicionar`, `subir-<n>`, `descer-<n>` ou `remover-<n>` devolvem o formulário com a mudança e tudo o que foi digitado, sem gravar nem mostrar erros. Outro valor, ou nenhum, envia para aprovação. Apertar Enter em um campo envia, e nunca muda as linhas. Ao mudar a ordem, a quilometragem fica com o ponto, e o formulário lembra de conferi-la. A da primeira linha vai em um campo escondido, para não se perder se a linha descer, e é ignorada no envio. Com 20 linhas, `adicionar` não muda nada e avisa. `remover` nunca deixa o formulário sem linha.
 - Linha toda vazia é ignorada. Linha pela metade volta com o erro no campo.
 - Menu do painel: "Locais" e "Roteiros" para quem pode. Menu público e página inicial: "Turismo".
 
@@ -86,7 +86,7 @@ Na seção `turismo`:
 
 | Ação | `acao` | `item` | `detalhe` |
 | --- | --- | --- | --- |
-| Criar, editar (se mudou) e excluir local | `criou`, `alterou`, `excluiu` | `Local <nome>` | na edição, os nomes dos campos; a opção de ocultar com o valor: `ocultar coordenadas: sim` |
+| Criar, editar (se mudou) e excluir local | `criou`, `alterou`, `excluiu` | `Local <nome novo>` | na edição, os nomes dos campos; a opção de ocultar com o valor: `ocultar coordenadas: sim` |
 | Criar roteiro | só o `enviou` | `<usuário> (roteiro <nome>)` | |
 | Enviar, aprovar, recusar | como já é | `<usuário> (roteiro <nome>)` | campos que mudam |
 | Excluir roteiro | `excluiu` | `Roteiro <nome>` | |
