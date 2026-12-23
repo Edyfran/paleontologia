@@ -12,17 +12,18 @@ from contextlib import closing
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
-from PIL import Image
 
-from catalogo import regravar
+from catalogo import imagens
 from config.comum import gravar_com_slug
 from contas.permissoes import SECAO_DINOTOUR
 from dinotour import servicos
 from dinotour.models import DESCRICAO_MAXIMA, Midia, Sitio
 from registro.models import Registro
+from turismo.models import Local
 
 COLUNAS = (
     "name",
@@ -38,12 +39,16 @@ FOTOS = (
     ("photo_filename", "static/uploads", Midia.Tipo.FOTO),
     ("image_vr_filename", "static/vr_uploads", Midia.Tipo.FOTO_360),
 )
+# Cerca de 110 m.
+PERTO = Decimal("0.001")
 CORRIGIDOS = {"Vale dos Dionssauros": "Vale dos Dinossauros"}
 
 
 def _ler(pasta):
     """As linhas da tabela `site`, como dicionários."""
     banco = pasta / "app.db"
+    if banco.is_symlink():
+        raise CommandError("O app.db é um atalho. Use uma cópia de verdade.")
     if not banco.is_file():
         raise CommandError(f"Não achei o arquivo app.db em {pasta}.")
     endereco = f"{banco.resolve().as_uri()}?mode=ro"
@@ -101,33 +106,27 @@ def _abrir(pasta, subpasta, nome):
     return os.fdopen(descritor, "rb")
 
 
-def _preparar(arquivo, tipo):
-    """Regrava em JPEG, sem metadados, ou levanta `ValueError` com o motivo.
+def _excluidos():
+    """(identificadores, itens) dos sítios que alguém excluiu no painel."""
+    registros = Registro.objects.filter(
+        acao=Registro.Acao.EXCLUIU,
+        item__startswith="Sítio ",
+        secao__slug=SECAO_DINOTOUR,
+    )
+    itens, detalhes = set(), set()
+    for item, detalhe in registros.values_list("item", "detalhe"):
+        itens.add(item)
+        detalhes.add(detalhe)
+    return detalhes, itens
 
-    O tamanho do arquivo e a metadata 360 não são conferidos: são as fotos que o
-    original já publicava. O limite de pixels vale.
-    """
-    e_360 = tipo == Midia.Tipo.FOTO_360
-    try:
-        with Image.open(arquivo, formats=regravar.FORMATOS) as imagem:
-            largura, altura = imagem.size
-            if imagem.format not in ("JPEG", "MPO"):
-                maximo = regravar.PIXELS_OUTROS
-            else:
-                maximo = regravar.PIXELS_360 if e_360 else regravar.PIXELS_JPEG
-            if largura * altura > maximo:
-                raise ValueError("a imagem tem pixels demais")
-            # A mesma folga de 1% do envio pelo painel.
-            if e_360 and abs(largura / altura - 2) > 0.02:
-                raise ValueError("a foto 360 não tem a proporção de 2 para 1")
-            lado = regravar.LADO_MAXIMO_360 if e_360 else regravar.LADO_MAXIMO
-            jpeg = regravar.regravar(imagem, lado)
-    except ValueError:
-        raise
-    except Exception:
-        # O Pillow levanta erros de vários tipos para arquivo corrompido.
-        raise ValueError("não deu para abrir a imagem") from None
-    return servicos.medir(jpeg)
+
+def _escondido_no_turismo(sitio):
+    """Há, no mesmo lugar, um local com as coordenadas ocultas?"""
+    return Local.objects.filter(
+        ocultar_coordenadas=True,
+        latitude__range=(sitio.latitude - PERTO, sitio.latitude + PERTO),
+        longitude__range=(sitio.longitude - PERTO, sitio.longitude + PERTO),
+    ).exists()
 
 
 class Command(BaseCommand):
@@ -141,6 +140,7 @@ class Command(BaseCommand):
         linhas = _ler(pasta)
         criados = existiam = 0
         vistos, youtube = set(), []
+        detalhes, itens = _excluidos()
         with servicos.arquivos_de_fotos() as gravar, transaction.atomic():
             for numero, linha in enumerate(linhas, 1):
                 sitio = self._sitio(numero, linha)
@@ -156,13 +156,18 @@ class Command(BaseCommand):
                 if Sitio.objects.filter(slug=base).exists():
                     existiam += 1
                     continue
-                if Registro.objects.filter(
-                    acao=Registro.Acao.EXCLUIU,
-                    item=f"Sítio {sitio.nome}",
-                    secao__slug=SECAO_DINOTOUR,
-                ).exists():
+                excluido = servicos.detalhe_da_exclusao(base) in detalhes
+                if excluido or f"Sítio {sitio.nome}" in itens:
                     self._avisar(
-                        f"{sitio.nome}: tinha sido excluído no painel e voltou."
+                        f"{sitio.nome}: foi excluído no painel e não voltou. Para "
+                        "tê-lo de novo, cadastre-o."
+                    )
+                    continue
+                if _escondido_no_turismo(sitio):
+                    sitio.ocultar_coordenadas = True
+                    self._avisar(
+                        f"{sitio.nome}: entrou com as coordenadas ocultas, porque um "
+                        "local do turismo no mesmo lugar as esconde."
                     )
                 gravar_com_slug(sitio, sitio.nome, "sitio")
                 criados += 1
@@ -175,8 +180,9 @@ class Command(BaseCommand):
                 f"{'; '.join(youtube)}."
             )
         self.stdout.write(
-            "Antes de publicar, reveja as fotos (rostos, sobretudo de crianças, e "
-            "imagens que não são do lugar) e os nomes sem acento."
+            "Os sítios e as fotos já estão públicos. Reveja as fotos (rostos, "
+            "sobretudo de crianças, e imagens que não são do lugar) e os nomes sem "
+            "acento."
         )
 
     def _avisar(self, texto):
@@ -215,8 +221,14 @@ class Command(BaseCommand):
                 if arquivo is None:
                     raise ValueError("arquivo inexistente ou nome não aceito")
                 with arquivo:
-                    pronta = _preparar(arquivo, tipo)
+                    e_360 = tipo == Midia.Tipo.FOTO_360
+                    jpeg = imagens.processar_importada(arquivo, e_360=e_360)
             except ValueError as erro:
                 self._avisar(f"{sitio.nome}: entrou sem a foto de {coluna}: {erro}.")
                 continue
-            gravar(sitio, tipo, servicos.titulo_da_foto(tipo, sitio.nome), pronta)
+            except ValidationError as erro:
+                motivo = " ".join(erro.messages)
+                self._avisar(f"{sitio.nome}: entrou sem a foto de {coluna}: {motivo}")
+                continue
+            titulo = servicos.titulo_da_foto(tipo, sitio.nome)
+            gravar(sitio, tipo, titulo, servicos.medir(jpeg))

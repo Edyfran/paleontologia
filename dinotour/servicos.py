@@ -79,6 +79,11 @@ def _registrar(quem, acao, sitio, detalhe=""):
 # Sítios.
 
 
+def detalhe_da_exclusao(slug):
+    """`importar_dinotour` o procura no log, para não trazer o sítio de volta."""
+    return f"identificador: {slug}"
+
+
 def _travar_sitio(pk):
     """Levanta `Sitio.DoesNotExist`."""
     return Sitio.objects.select_for_update(no_key=True).get(pk=pk)
@@ -179,7 +184,7 @@ def excluir_sitio(pk, quem):
     midias = list(sitio.midias.select_for_update(no_key=True).values_list("pk"))
     _travar_envios(midia__in=[pk for (pk,) in midias])
     escondidos = _manter_locais_escondidos(sitio, quem)
-    _registrar(quem, "excluiu", sitio)
+    _registrar(quem, "excluiu", sitio, detalhe_da_exclusao(sitio.slug))
     nome = sitio.nome
     sitio.delete()
     return nome, escondidos

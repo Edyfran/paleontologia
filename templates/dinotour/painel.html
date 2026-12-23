@@ -24,7 +24,6 @@
             <tr>
               <th scope="col">Foto</th>
               <th scope="col">Nome</th>
-              <th scope="col">Coordenadas</th>
               <th scope="col">Fotos</th>
               <th scope="col">Fotos 360</th>
               <th scope="col">Vídeos prontos</th>
@@ -41,13 +40,15 @@
                     <span class="text-sm whitespace-nowrap">Sem foto</span>
                   {% endif %}
                 </td>
-                <th scope="row" class="min-w-40 wrap-anywhere">{{ sitio.nome }}</th>
-                <td class="text-sm whitespace-nowrap">{{ sitio.coordenadas }}{% if sitio.oculto %} <span class="badge badge-outline">ocultas</span>{% endif %}</td>
+                <th scope="row" class="min-w-44 wrap-anywhere">
+                  {{ sitio.nome }}
+                  <span class="block text-sm font-normal"><span class="sr-only">Coordenadas: </span><span class="whitespace-nowrap">{{ sitio.coordenadas }}</span>{% if sitio.oculto %} <span class="badge badge-sm badge-outline">ocultas</span>{% endif %}</span>
+                </th>
                 <td class="tabular-nums">{{ sitio.fotos }}</td>
                 <td class="tabular-nums">{{ sitio.fotos_360 }}</td>
                 <td class="tabular-nums">{{ sitio.videos }}</td>
                 <td>
-                  <div class="flex items-start gap-2 whitespace-nowrap">
+                  <div class="flex items-start gap-1 whitespace-nowrap">
                     <a class="btn btn-sm btn-outline" href="{% url 'dinotour:editar' sitio.pk %}">Editar<span class="sr-only"> {{ sitio.nome }}</span></a>
                     <a class="btn btn-sm btn-ghost" href="{% url 'dinotour:sitio' sitio.slug %}">Ver a página<span class="sr-only"> de {{ sitio.nome }}</span></a>
                     <details>
