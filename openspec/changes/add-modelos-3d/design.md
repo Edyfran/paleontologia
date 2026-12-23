@@ -42,6 +42,8 @@ Login, aprovação, log e envio de imagens já existem. `contas.permissoes.pode_
 | `/painel/modelos/<id>/` | edição, com `arquivo` opcional para trocar | `pode_cadastrar_modelo` |
 | `/painel/modelos/<id>/excluir/` | exclusão, só por POST, com confirmação na lista | `pode_cadastrar_modelo` |
 
+- **Quem entrega os STL no servidor é o Nginx:** o Django confere o modelo e responde com `X-Accel-Redirect`, e o Nginx lê o arquivo de um endereço interno, com o volume dos enviados montado só para leitura. Assim, um download lento não ocupa o portal nem cria cópia no disco, e o download interrompido continua de onde parou. São até 40 downloads ao mesmo tempo por endereço de rede, para caber uma turma de escola. A variável `PORTAL_NGINX_ENTREGA=1`, posta pelo `compose.yaml`, liga esse modo. Sem ela, como na máquina de quem desenvolve, o Django entrega.
+- **Visitante sem login não envia arquivo:** um POST em `/painel/` sem login vai para `/entrar/` antes de o corpo ser lido.
 - As telas públicas só aceitam GET e HEAD. Os arquivos saem como `model/stl` com `nosniff`; o original como anexo, com nome `<slug>.stl`.
 - **Cache:** a página aponta para `leve.stl?v=<nome no disco, sem extensão>`, que muda quando o arquivo é trocado.
 - **Página do modelo:** nome, visualizador, descrição, autor, licença, tamanho do arquivo e número de triângulos, e o botão "Baixar STL" com o tamanho.
@@ -61,5 +63,5 @@ Na seção `biblioteca-3d`, com `item` igual a `Modelo 3D <nome>`: `criou`, `alt
 ## Risks / Trade-offs
 
 - A conversão usa até 2 GB de memória no pior caso (2 milhões de triângulos soltos).
-- Os arquivos passam pelo Django, e o download não continua de onde parou. Com muito acesso, convém o Nginx entregar direto.
+- Quem pode cadastrar consegue ocupar o conversor com arquivos feitos para demorar. Os outros recebem o aviso de servidor ocupado.
 - Um STL pode trazer texto no cabeçalho. O original é entregue como veio.
