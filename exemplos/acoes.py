@@ -41,7 +41,7 @@ NUMEROS = (
 
 
 def _slug(area, numero):
-    return f"exemplo-acao-{area}-{numero:02}"
+    return f"exemplo--acao-{area}-{numero:02}"
 
 
 def _criar_fotos(acao, elemento, semente, arquivos):

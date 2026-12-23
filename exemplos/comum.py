@@ -41,6 +41,22 @@ class Arquivos:
             armazenamento.delete(nome)
 
 
+def email_de_exemplo(nome):
+    """A marca das contas inventadas. Nenhuma tela do portal grava este campo."""
+    return f"{nome}@example.com"
+
+
+def e_de_exemplo(conta):
+    """Com a marca, continua sendo de exemplo mesmo que ganhe uma senha.
+
+    As criadas antes da marca se reconhecem por não ter senha utilizável.
+    """
+    return (
+        conta.email == email_de_exemplo(conta.username)
+        or not conta.has_usable_password()
+    )
+
+
 def contato(numero):
     """Telefone que não é de ninguém e rede em um endereço reservado."""
     return {
@@ -50,9 +66,10 @@ def contato(numero):
 
 
 def desativada_pelo_apagar(conta):
-    """Quem uma pessoa desativou ainda tem papel ou permissão; esta, não."""
+    """Quem uma pessoa desativou ainda tem papel, permissão ou senha; esta, não."""
     return not (
         conta.is_active
+        or conta.has_usable_password()
         or conta.is_superuser
         or conta.pode_modelos_3d
         or conta.pode_infografico
@@ -71,8 +88,8 @@ def conta_de_exemplo(nome, avisar):
     usuarios = get_user_model().objects
     conta = usuarios.select_for_update(no_key=True).filter(username=nome).first()
     if conta is None:
-        return usuarios.create_user(username=nome, password=None), True
-    if conta.has_usable_password():
+        return usuarios.create_user(nome, email_de_exemplo(nome), None), True
+    if not e_de_exemplo(conta):
         avisar(f"A conta {nome} é de alguém e ficou como está.")
         return None, False
     if not desativada_pelo_apagar(conta):

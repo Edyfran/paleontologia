@@ -12,7 +12,7 @@ from dinotour.models import Sitio
 from turismo.models import GuiaDoRoteiro, Local, Roteiro
 
 from . import dinotour
-from .comum import conta_de_exemplo, contato
+from .comum import conta_de_exemplo, contato, e_de_exemplo
 
 GUIAS = ["exemplo-guia-01", "exemplo-guia-02"]
 NOMES_DOS_GUIAS = ("Lia Exemplo Faveleira", "Raul Exemplo Marmeleiro")
@@ -27,7 +27,7 @@ LOCAIS = (
     ("Sítio Exemplo Lajedo do Calango", SITIO, "-6.710000", "-38.120000"),
     ("Sítio Exemplo Baixio do Mocó", SITIO, "-6.790000", "-38.360000"),
 )
-SLUGS_DOS_LOCAIS = [f"exemplo-local-{n:02}" for n in range(1, len(LOCAIS) + 1)]
+SLUGS_DOS_LOCAIS = [f"exemplo--local-{n:02}" for n in range(1, len(LOCAIS) + 1)]
 LOCAL_LIGADO = SLUGS_DOS_LOCAIS[4]
 
 # (nome, números dos locais; o primeiro guia da lista é quem criou)
@@ -35,8 +35,8 @@ ROTEIROS = (
     ("Roteiro Exemplo das Pegadas", (1, 5, 3), (0, 1)),
     ("Roteiro Exemplo do Sertão Inventado", (2, 6, 4, 1), (1,)),
 )
-SLUGS_DOS_ROTEIROS = [f"exemplo-roteiro-{n:02}" for n in range(1, len(ROTEIROS) + 1)]
-ROTEIRO_PENDENTE = "exemplo-roteiro-pendente"
+SLUGS_DOS_ROTEIROS = [f"exemplo--roteiro-{n:02}" for n in range(1, len(ROTEIROS) + 1)]
+ROTEIRO_PENDENTE = "exemplo--roteiro-pendente"
 
 
 def carregar_guias(avisar):
@@ -105,9 +105,8 @@ def _vinculo_de_guia(usuario):
 
 def carregar_roteiros():
     criados = 0
-    # Conta que é de alguém tem senha e não entra.
     guias = [
-        v if v and not v.usuario.has_usable_password() else None
+        v if v and e_de_exemplo(v.usuario) else None
         for v in map(_vinculo_de_guia, GUIAS)
     ]
     for slug, (nome, locais, quem) in zip(SLUGS_DOS_ROTEIROS, ROTEIROS, strict=True):

@@ -30,6 +30,11 @@ class Command(BaseCommand):
         turismo.manter_ocultos(ocultos)
         total_de_acoes, numeros = acoes.apagar()
         modelos = modelos3d.apagar()
+        if conferir := contas.pessoas_a_conferir(pessoas):
+            avisar(
+                "Contas de teste cadastraram estas pessoas ou mudaram o acesso delas. "
+                f"Confira se devem continuar: {', '.join(conferir)}."
+            )
         apagadas, desativadas = contas.apagar(pessoas)
         return {
             "Envios apagados": envios.get("aprovacao.Envio", 0),

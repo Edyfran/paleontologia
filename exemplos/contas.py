@@ -9,9 +9,10 @@ from django.db.models import ProtectedError, Q
 from catalogo.models import Portfolio
 from contas import bloqueio
 from contas.models import Perfil, Secao, Vinculo
+from registro.models import Registro
 
 from . import artesaos, turismo
-from .comum import desativada_pelo_apagar
+from .comum import desativada_pelo_apagar, e_de_exemplo
 
 PERMISSOES = ("is_superuser", "pode_modelos_3d", "pode_infografico")
 
@@ -86,8 +87,7 @@ def travar():
         for conta in usuarios.select_for_update(no_key=True)
         .filter(teste | exemplo)
         .order_by("pk")
-        # Exemplo com senha passou a ser de alguém: fica.
-        if conta.email == email(conta.username) or not conta.has_usable_password()
+        if conta.email == email(conta.username) or e_de_exemplo(conta)
     ]
     vinculos = list(
         Vinculo.objects.select_for_update(of=("self",))
@@ -101,6 +101,27 @@ def travar():
             .order_by("pk")
         )
     return contas, vinculos
+
+
+def pessoas_a_conferir(contas):
+    """Quem não é exemplo e teve o acesso mudado por uma destas contas.
+
+    Sai do log, que cita `nome` ou `nome (papel)`.
+    """
+    papeis = tuple(f" ({rotulo})" for rotulo in Vinculo.Papel.labels)
+    citados = set()
+    itens = Registro.objects.filter(autor__in=contas).values_list("item", flat=True)
+    for item in itens.distinct():
+        for papel in papeis:
+            item = item.removesuffix(papel)
+        citados.add(item)
+    return list(
+        get_user_model()
+        .objects.filter(username__in=citados)
+        .exclude(pk__in=[conta.pk for conta in contas])
+        .order_by("username")
+        .values_list("username", flat=True)
+    )
 
 
 def apagar(contas):

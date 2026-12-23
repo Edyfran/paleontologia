@@ -13,7 +13,7 @@ from turismo.models import Local
 
 from . import desenhos
 
-SLUGS = [f"exemplo-sitio-{n:02}" for n in range(1, 5)]
+SLUGS = [f"exemplo--sitio-{n:02}" for n in range(1, 5)]
 DESCRICAO = (
     "Sítio inventado para testar o portal. Não existe, e as coordenadas não são "
     "de nenhum lugar de interesse."

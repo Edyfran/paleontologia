@@ -103,7 +103,7 @@ Rodar de novo cria só o que falta. O que foi editado fica como está.
 docker compose exec -T web python manage.py apagar_exemplos
 ```
 
-As categorias ficam, e os cadastros de verdade não são tocados. O que um exemplo ganhou pelo painel sai junto com ele. Um local ou sítio de exemplo usado por um cadastro de verdade fica, e a saída diz qual e por quê. Uma conta de teste citada no registro de atividades não é apagada: fica sem papel, sem senha e desativada.
+As categorias ficam, e os cadastros de verdade não são tocados. O que um exemplo ganhou pelo painel sai junto com ele. Um local ou sítio de exemplo usado por um cadastro de verdade fica, e a saída diz qual e por quê. Se uma conta de teste cadastrou alguém ou mudou o acesso de alguém, a saída cita essas pessoas: **confira cada uma em `/painel/pessoas/`**, porque elas continuam ativas. Um vídeo que uma conta de teste enviava pela metade perde o envio. Uma conta de teste citada no registro de atividades não é apagada: fica sem papel, sem senha e desativada.
 
 Depois, deixe `PORTAL_EXEMPLOS` vazio no `.env` e rode `docker compose up -d web` de novo.
 

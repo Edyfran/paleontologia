@@ -9,9 +9,13 @@ from . import malhas
 
 # (slug, nome, malha)
 MODELOS = (
-    ("exemplo-modelo-ovo", "Ovo de dinossauro (Exemplo)", malhas.ovo),
-    ("exemplo-modelo-pegada", "Pegada de três dedos (Exemplo)", malhas.laje_com_pegada),
-    ("exemplo-modelo-amonite", "Amonite (Exemplo)", malhas.amonite),
+    ("exemplo--modelo-ovo", "Ovo de dinossauro (Exemplo)", malhas.ovo),
+    (
+        "exemplo--modelo-pegada",
+        "Pegada de três dedos (Exemplo)",
+        malhas.laje_com_pegada,
+    ),
+    ("exemplo--modelo-amonite", "Amonite (Exemplo)", malhas.amonite),
 )
 DESCRICAO = (
     "Forma inventada e calculada pelo portal para testar a biblioteca. Não é a "
