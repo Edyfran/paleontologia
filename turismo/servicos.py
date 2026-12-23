@@ -4,11 +4,11 @@ Ordem das travas: vínculo do guia, roteiro, envio e, por último, os locais na
 ordem de `pk`.
 """
 
-from django.db import IntegrityError, transaction
-from django.utils.text import slugify
+from django.db import transaction
 
 from aprovacao import servicos as aprovacao
 from aprovacao.models import Envio
+from config.comum import gravar_com_slug
 from contas.models import Secao, Vinculo
 from contas.permissoes import SECAO_TURISMO
 from registro.servicos import registrar
@@ -39,28 +39,9 @@ def _registrar(quem, acao, item, detalhe=""):
     registrar(quem, acao, item, secao=_secao(), detalhe=detalhe)
 
 
-def _gravar_com_slug(item, titulo, reserva):
-    """Grava o item, novo ou não, com um slug livre feito do título."""
-    base = slugify(titulo)[:60] or reserva
-    outros = type(item).objects.exclude(pk=item.pk)
-    # Outro pedido pode pegar o mesmo slug: tenta de novo.
-    for restam in reversed(range(5)):
-        item.slug, n = base, 1
-        while outros.filter(slug=item.slug).exists():
-            n += 1
-            item.slug = f"{base}-{n}"
-        try:
-            with transaction.atomic():
-                item.save()
-            return item
-        except IntegrityError:
-            if not restam:
-                raise
-
-
 @transaction.atomic
 def criar_local(quem, dados):
-    local = _gravar_com_slug(Local(**dados), dados["nome"], "local")
+    local = gravar_com_slug(Local(**dados), dados["nome"], "local")
     _registrar(quem, "criou", f"Local {local.nome}")
     return local
 
@@ -136,7 +117,7 @@ def _travar_guia(vinculo):
 def criar_roteiro(vinculo, autor, conteudo):
     """O roteiro vazio, a marcação de quem criou e o envio, tudo junto."""
     _travar_guia(vinculo)
-    roteiro = _gravar_com_slug(
+    roteiro = gravar_com_slug(
         Roteiro(criador_id=vinculo.pk), conteudo["nome"], "roteiro"
     )
     GuiaDoRoteiro.objects.create(roteiro=roteiro, vinculo=vinculo)
@@ -151,7 +132,7 @@ def editar_roteiro(roteiro, autor, conteudo):
         raise aprovacao.AlvoInexistente
     if not atual.nome:
         # Ainda não tem endereço no site: um nome recusado não fica nele.
-        _gravar_com_slug(atual, conteudo["nome"], "roteiro")
+        gravar_com_slug(atual, conteudo["nome"], "roteiro")
     aprovacao.enviar(autor, atual, _secao(), conteudo)
 
 

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tailwindcss -i src/portal.css -o dist/css/portal.css --minify && node copiar.mjs && esbuild src/visualizador.js --bundle --minify --format=iife --legal-comments=eof --outfile=dist/js/visualizador.js"
+    "build": "tailwindcss -i src/portal.css -o dist/css/portal.css --minify && node copiar.mjs && esbuild src/visualizador.js --bundle --minify --format=iife --legal-comments=eof --outfile=dist/js/visualizador.js && esbuild src/borrao.js --bundle --minify --format=iife --outfile=dist/js/borrao.js"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",

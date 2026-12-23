@@ -1,0 +1,105 @@
+{% extends "painel/base.html" %}
+{% load static %}
+
+{% block titulo_painel %}Borrar rostos{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/borrao.js' %}" defer></script>{% endblock %}
+
+{% block painel %}
+  <p><a class="link inline-block py-1" href="{% url 'acoes:editar' acao.pk %}">Voltar à ação</a></p>
+  <div class="wrap-anywhere">
+    <h1 class="font-display text-titulo-3 font-extrabold">Borrar rostos</h1>
+    <p class="text-sm">{{ acao.titulo }}{% if faltam %} · {{ faltam }} foto{{ faltam|pluralize }} por conferir{% endif %}</p>
+  </div>
+  {% if foto.pronta %}
+    <p class="alert alert-warning">Esta foto já foi conferida. O que você borrar agora se soma ao que já está borrado, e nenhum borrão pode ser desfeito.</p>
+  {% elif regioes %}
+    <p>A detecção achou {{ regioes|length }} rosto{{ regioes|length|pluralize }}, numerado{{ regioes|length|pluralize }} na foto. Ela erra: confira a foto inteira.</p>
+  {% else %}
+    <p class="alert alert-warning">Nenhum rosto foi achado. A detecção pode falhar: olhe a foto com atenção e use o pincel.</p>
+  {% endif %}
+  <noscript>
+    <p class="alert alert-warning">Sem JavaScript o pincel não funciona. Se algum rosto que precisa ser borrado estiver sem número, não confirme: ative o JavaScript ou exclua a foto.</p>
+  </noscript>
+
+  <form method="post" class="borrao flex flex-col gap-4" novalidate data-borrao data-largura="{{ largura }}" data-altura="{{ altura }}">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div role="alert" class="alert alert-error">
+        <span>Nada foi gravado. {% if form.non_field_errors %}{{ form.non_field_errors|join:" " }}{% endif %} {{ form.tracos.errors|join:" " }} Suas escolhas continuam abaixo.</span>
+      </div>
+    {% endif %}
+
+    <div data-ferramentas class="flex flex-col gap-3" hidden>
+      <div role="group" aria-label="O que o toque na foto faz" class="grid grid-cols-2 gap-2 sm:max-w-md">
+        <button type="button" class="btn h-auto min-h-12 py-2" data-modo="rostos" aria-pressed="false">{% if regioes %}Tocar nos rostos{% else %}Só olhar{% endif %}</button>
+        <button type="button" class="btn h-auto min-h-12 py-2" data-modo="pincel" aria-pressed="false">Pintar com o pincel</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="flex min-h-12 min-w-0 flex-1 items-center gap-3 font-bold sm:max-w-sm">
+          Tamanho
+          <input type="range" class="range range-primary min-w-0 flex-1" min="5" max="120" value="40" data-tamanho>
+        </label>
+        <button type="button" class="btn btn-outline min-h-12" data-desfazer disabled>Desfazer</button>
+      </div>
+      <p class="text-sm" data-dica></p>
+    </div>
+
+    <div class="borrao-quadro relative mx-auto w-fit max-w-full" data-quadro>
+      <img class="block h-auto max-h-[75dvh] w-auto max-w-full" src="{% url 'acoes:imagem' foto.pk %}" width="{{ largura }}" height="{{ altura }}" alt="Foto a conferir{% if foto.descricao %}: {{ foto.descricao }}{% endif %}" draggable="false">
+      <svg class="absolute inset-0 h-full w-full" viewBox="0 0 {{ largura }} {{ altura }}" aria-hidden="true" data-camada>
+        <g class="borrao-tracos" data-tracos>
+          {% for traco in tracos %}<polyline points="{{ traco.pontos }}" stroke-width="{{ traco.espessura }}"/>{% endfor %}
+        </g>
+        {% for r in regioes %}
+          <ellipse class="borrao-rosto{% if r.marcado %} marcado{% endif %}" data-regiao="{{ r.numero }}" cx="{{ r.cx }}" cy="{{ r.cy }}" rx="{{ r.rx }}" ry="{{ r.ry }}"/>
+        {% endfor %}
+        {% for r in regioes %}
+          <g class="borrao-selo{% if r.marcado %} marcado{% endif %}" data-selo="{{ r.numero }}">
+            <circle cx="{{ r.nx }}" cy="{{ r.ny }}" r="{{ r.selo }}"/>
+            <text x="{{ r.nx }}" y="{{ r.ny }}" font-size="{{ r.letra }}" text-anchor="middle" dominant-baseline="central">{{ r.numero }}</text>
+          </g>
+        {% endfor %}
+        <circle class="borrao-cursor" data-cursor cx="0" cy="0" r="0" visibility="hidden"/>
+      </svg>
+    </div>
+    <p class="sr-only" role="status" data-aviso></p>
+
+    {% if regioes %}
+      <fieldset class="flex flex-col gap-2">
+        <legend class="mb-2 font-bold">Rostos a borrar</legend>
+        <p class="text-sm">Desmarque só o que for de adulto que pode aparecer, ou o que não for rosto.</p>
+        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+          {% for r in regioes %}
+            <li><label class="flex min-h-14 cursor-pointer items-center gap-3 rounded-box border border-base-300 bg-base-200 p-3" data-caixa="{{ r.numero }}">{{ r.campo }} <span>Rosto {{ r.numero }}<span class="sr-only">: borrar</span></span></label></li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+    {% endif %}
+
+    <input type="hidden" name="tracos" value="{{ tracos_json }}">
+
+    <div class="flex max-w-lg flex-col gap-1">
+      <label class="font-bold" for="{{ form.descricao.id_for_label }}">{{ form.descricao.label }}</label>
+      {{ form.descricao }}
+      <p class="text-sm" id="{{ form.descricao.auto_id }}_helptext">{{ form.descricao.help_text }}</p>
+      {% if form.descricao.errors %}<p class="text-sm font-bold text-error" id="{{ form.descricao.auto_id }}_erro">{{ form.descricao.errors|join:" " }}</p>{% endif %}
+    </div>
+
+    <div class="flex max-w-lg flex-col gap-1">
+      <label class="flex min-h-14 cursor-pointer items-center gap-3 rounded-box border border-base-300 bg-base-200 p-3 font-bold" for="{{ form.sem_crianca.id_for_label }}">{{ form.sem_crianca }} <span>{{ form.sem_crianca.label }}</span></label>
+      {% if form.sem_crianca.errors %}<p class="text-sm font-bold text-error" id="{{ form.sem_crianca.auto_id }}_erro">{{ form.sem_crianca.errors|join:" " }}</p>{% endif %}
+    </div>
+
+    <p class="text-sm">Ao confirmar, o borrão vira parte da foto e a versão sem ele é apagada.</p>
+    <div><button type="submit" class="btn btn-primary btn-lg w-full sm:w-auto">Confirmar foto</button></div>
+  </form>
+
+  <details>
+    <summary class="btn btn-ghost">Excluir esta foto</summary>
+    <form method="post" action="{% url 'acoes:excluir_foto' foto.pk %}" class="py-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+    </form>
+  </details>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Nova ação{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Nova ação</h1>
+  <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
+    {% csrf_token %}
+    {% include "painel/_campos.html" %}
+    <p class="text-sm">A ação começa fora do site. As fotos são enviadas no próximo passo.</p>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn btn-primary">Criar</button>
+      <a class="btn btn-ghost" href="{% url 'acoes:painel' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

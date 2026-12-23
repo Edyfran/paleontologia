@@ -1,0 +1,13 @@
+{% extends "publico.html" %}
+
+{% block titulo %}Ações - Bacia do Rio do Peixe{% endblock %}
+
+{% block publico %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Ações do projeto</h1>
+  <p>Escolha uma área para ver o que ela já fez.</p>
+  <ul class="grid gap-3 sm:grid-cols-2">
+    {% for area in areas %}
+      <li><a class="btn btn-primary h-auto w-full py-6 text-lg" href="{% url 'acoes:lista' area.slug %}">{{ area.nome }}</a></li>
+    {% endfor %}
+  </ul>
+{% endblock %}

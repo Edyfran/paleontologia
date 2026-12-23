@@ -27,6 +27,12 @@
           {% if atalhos.roteiros %}
             <li><a class="link link-hover inline-block py-1" href="{% url 'turismo:painel_roteiros' %}">Roteiros</a></li>
           {% endif %}
+          {% if atalhos.acoes %}
+            <li><a class="link link-hover inline-block py-1" href="{% url 'acoes:painel' %}">Ações</a></li>
+          {% endif %}
+          {% if atalhos.infografico %}
+            <li><a class="link link-hover inline-block py-1" href="{% url 'acoes:infografico' %}">Infográfico</a></li>
+          {% endif %}
           {% for vinculo in atalhos.perfis %}
             <li><a class="link link-hover inline-block py-1" href="{% url 'contas:perfil' vinculo.pk %}">Meu perfil de {{ vinculo.get_papel_display|lower }}</a></li>
             {% if vinculo.papel == "artesao" %}

@@ -51,6 +51,19 @@ docker compose exec -T web python manage.py apagar_arquivos_sobrando
 
 O STL enviado (até 100 MB) e a versão leve (até 100 mil triângulos) ficam em `media/modelos/`, no mesmo volume das imagens. O servidor converte um modelo por vez, em um processo separado, que no pior caso usa cerca de 2 GB de memória: reserve essa folga no servidor. O comando acima apaga também as sobras desta pasta.
 
+## Fotos das ações e borrão de rostos
+
+A foto enviada é regravada como as outras imagens (até 2000 px, sem metadados) e os rostos são procurados no próprio servidor, com o modelo YuNet pelo OpenCV (`opencv-python-headless`). O modelo e a licença dele (MIT) ficam em `acoes/modelo/`. Nada é enviado a outro serviço. A detecção roda em um processo separado, uma por vez em cada processo do portal, sem as variáveis de ambiente dele e com limite de tempo, CPU e memória. Se ela falhar, a foto é recusada. **A detecção erra**: quem publica confere cada foto e cobre com o pincel o que faltou.
+
+- `media/acoes/`: fotos confirmadas, já borradas. O Nginx as entrega por `/_enviados/acoes/`, depois que o Django confere que a ação está publicada.
+- `media/acoes-rascunho/`: fotos **sem borrão**, esperando a confirmação por no máximo 24 horas. O Nginx não as alcança. **Deixe esta pasta, e também `media/temporarios/` (onde passam os envios), fora das cópias de segurança.** No Docker elas estão no volume `enviados`.
+
+Foto sem confirmação é apagada depois de 24 horas quando alguém abre `/painel/acoes/` ou envia fotos, e pelo comando `apagar_arquivos_sobrando`. Como o portal pode passar dias sem que ninguém faça isso, **agende o comando de hora em hora**:
+
+```sh
+docker compose exec -T web python manage.py apagar_arquivos_sobrando
+```
+
 ## Turismo
 
 Só quem administra a seção de turismo cadastra locais. Ocultar as coordenadas tira o dado das respostas do portal, mas ele continua no banco e nas cópias de segurança, e quem o viu enquanto era público continua com ele.
