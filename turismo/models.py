@@ -40,6 +40,8 @@ class Local(models.Model):
     latitude = models.DecimalField("latitude", max_digits=8, decimal_places=6)
     longitude = models.DecimalField("longitude", max_digits=9, decimal_places=6)
     ocultar_coordenadas = models.BooleanField("ocultar coordenadas", default=False)
+    # Sobe a cada mudança: um formulário aberto antes dela não é aceito.
+    versao = models.PositiveIntegerField("versão", default=1, editable=False)
 
     class Meta:
         ordering = [Lower("nome"), "pk"]

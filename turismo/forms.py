@@ -25,7 +25,7 @@ _KM_DIGITADA = re.compile(r"([0-9]{1,3})(?:[.,]([0-9]))?")
 _CAMPO_DE_PONTO = re.compile(r"ponto-([1-9][0-9]{0,2})-(local|km|fazer)")
 _ACAO = re.compile(r"adicionar|(subir|descer|remover)-([1-9][0-9]{0,2})")
 # Folga sobre o máximo, para o erro aparecer. Mais que isso é pedido forjado.
-_LINHAS_ACEITAS = 2 * PONTOS_MAXIMOS
+_LINHAS_ACEITAS = PONTOS_MAXIMOS + 5
 
 
 class FormularioDeLocal(Acessivel, forms.Form):
@@ -57,6 +57,7 @@ class FormularioDeLocal(Acessivel, forms.Form):
     ocultar_coordenadas = forms.BooleanField(
         label="Ocultar as coordenadas do público", required=False
     )
+    versao = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, local=None, **kwargs):
         if local:
@@ -66,6 +67,7 @@ class FormularioDeLocal(Acessivel, forms.Form):
                 "descricao": local.descricao,
                 "coordenadas": f"{local.latitude:f}, {local.longitude:f}",
                 "ocultar_coordenadas": local.ocultar_coordenadas,
+                "versao": local.versao,
             }
         super().__init__(*args, **kwargs)
 
@@ -84,6 +86,7 @@ class FormularioDeLocal(Acessivel, forms.Form):
 
     def campos_do_local(self):
         dados = dict(self.cleaned_data)
+        dados.pop("versao")
         dados["latitude"], dados["longitude"] = dados.pop("coordenadas")
         return dados
 

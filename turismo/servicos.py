@@ -23,6 +23,10 @@ class LocalEmUso(Exception):
         self.roteiros = roteiros
 
 
+class LocalMudou(Exception):
+    """Outra pessoa mudou o local depois que o formulário foi aberto."""
+
+
 class PapelRetirado(Exception):
     pass
 
@@ -35,17 +39,20 @@ def _registrar(quem, acao, item, detalhe=""):
     registrar(quem, acao, item, secao=_secao(), detalhe=detalhe)
 
 
-def _criar_com_slug(modelo, titulo, reserva, **campos):
+def _gravar_com_slug(item, titulo, reserva):
+    """Grava o item, novo ou não, com um slug livre feito do título."""
     base = slugify(titulo)[:60] or reserva
+    outros = type(item).objects.exclude(pk=item.pk)
     # Outro pedido pode pegar o mesmo slug: tenta de novo.
     for restam in reversed(range(5)):
-        slug, n = base, 1
-        while modelo.objects.filter(slug=slug).exists():
+        item.slug, n = base, 1
+        while outros.filter(slug=item.slug).exists():
             n += 1
-            slug = f"{base}-{n}"
+            item.slug = f"{base}-{n}"
         try:
             with transaction.atomic():
-                return modelo.objects.create(slug=slug, **campos)
+                item.save()
+            return item
         except IntegrityError:
             if not restam:
                 raise
@@ -53,21 +60,29 @@ def _criar_com_slug(modelo, titulo, reserva, **campos):
 
 @transaction.atomic
 def criar_local(quem, dados):
-    local = _criar_com_slug(Local, dados["nome"], "local", **dados)
+    local = _gravar_com_slug(Local(**dados), dados["nome"], "local")
     _registrar(quem, "criou", f"Local {local.nome}")
     return local
 
 
 @transaction.atomic
-def alterar_local(pk, quem, dados):
-    """Levanta `Local.DoesNotExist` se o local foi excluído nesse meio-tempo."""
+def alterar_local(pk, quem, dados, versao=None):
+    """`versao` é a que o formulário leu.
+
+    Levanta `Local.DoesNotExist` se o local foi excluído nesse meio-tempo, e
+    `LocalMudou` se foi alterado: uma aba antiga mostraria de novo as coordenadas
+    que alguém acabou de ocultar.
+    """
     local = Local.objects.select_for_update().get(pk=pk)
+    if versao is not None and versao != local.versao:
+        raise LocalMudou
     campos = [c for c, valor in dados.items() if getattr(local, c) != valor]
     if not campos:
         return
     for campo in campos:
         setattr(local, campo, dados[campo])
-    local.save(update_fields=campos)
+    local.versao += 1
+    local.save(update_fields=[*campos, "versao"])
     # Nomes dos campos, nunca os valores. Só a opção de ocultar diz sim ou não.
     mudancas = []
     for campo in campos:
@@ -121,16 +136,23 @@ def _travar_guia(vinculo):
 def criar_roteiro(vinculo, autor, conteudo):
     """O roteiro vazio, a marcação de quem criou e o envio, tudo junto."""
     _travar_guia(vinculo)
-    roteiro = _criar_com_slug(
-        Roteiro, conteudo["nome"], "roteiro", criador_id=vinculo.pk
+    roteiro = _gravar_com_slug(
+        Roteiro(criador_id=vinculo.pk), conteudo["nome"], "roteiro"
     )
     GuiaDoRoteiro.objects.create(roteiro=roteiro, vinculo=vinculo)
     aprovacao.enviar(autor, roteiro, _secao(), conteudo)
     return roteiro
 
 
+@transaction.atomic
 def editar_roteiro(roteiro, autor, conteudo):
-    aprovacao.enviar(autor, roteiro, _secao(), conteudo)
+    atual = Roteiro.objects.select_for_update().filter(pk=roteiro.pk).first()
+    if atual is None:
+        raise aprovacao.AlvoInexistente
+    if not atual.nome:
+        # Ainda não tem endereço no site: um nome recusado não fica nele.
+        _gravar_com_slug(atual, conteudo["nome"], "roteiro")
+    aprovacao.enviar(autor, atual, _secao(), conteudo)
 
 
 def conteudo_em_edicao(roteiro, autor):

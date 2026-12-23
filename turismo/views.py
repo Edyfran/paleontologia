@@ -177,11 +177,23 @@ def editar_local(request, pk):
     )
     if form.is_valid():
         try:
-            servicos.alterar_local(pk, request.user, form.campos_do_local())
+            servicos.alterar_local(
+                pk,
+                request.user,
+                form.campos_do_local(),
+                form.cleaned_data["versao"],
+            )
         except Local.DoesNotExist:
             raise Http404 from None
-        messages.success(request, "Local salvo.")
-        return redirect("turismo:painel_locais")
+        except servicos.LocalMudou:
+            form.add_error(
+                None,
+                "Outra pessoa mudou este local depois que você abriu o formulário. "
+                "Recarregue a página e tente de novo. Nada foi gravado.",
+            )
+        else:
+            messages.success(request, "Local salvo.")
+            return redirect("turismo:painel_locais")
     return _tela_de_local(request, form, f"Editar {achado.nome}")
 
 
