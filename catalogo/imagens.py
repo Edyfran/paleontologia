@@ -1,75 +1,47 @@
 """Confere e regrava a imagem enviada. O original não é guardado."""
 
-import io
+import subprocess
+import sys
 
 from django.core.exceptions import ValidationError
-from PIL import Image, ImageCms, ImageOps
+
+from . import regravar
 
 BYTES_MAXIMOS = 10 * 1024 * 1024
-PIXELS_MAXIMOS = 60_000_000
-LADO_MAXIMO = 2000
-FORMATOS = ("JPEG", "PNG", "WEBP")
+# Três imagens cabem nos 30 segundos que o Gunicorn dá a cada pedido.
+SEGUNDOS = 8
 
 INVALIDA = "Não deu para ler este arquivo. Envie uma foto em JPEG, PNG ou WebP."
+AVISOS = {
+    regravar.GRANDE: (
+        "A imagem é grande demais. O limite é de 60 megapixels em JPEG "
+        "e 25 em PNG e WebP."
+    ),
+    regravar.ANIMADA: "Imagem animada não é aceita.",
+}
 
 
 def processar(arquivo):
-    """Devolve os bytes de um JPEG sem metadados, ou levanta `ValidationError`."""
+    """Devolve os bytes de um JPEG sem metadados, ou levanta `ValidationError`.
+
+    A imagem é aberta em outro processo: um arquivo preparado para gastar tempo
+    ou memória derruba só esse processo, e não o portal.
+    """
     if arquivo.size > BYTES_MAXIMOS:
         raise ValidationError("A imagem passa de 10 MB.")
+    arquivo.seek(0)
     try:
-        arquivo.seek(0)
-        with Image.open(arquivo, formats=FORMATOS) as original:
-            # Só o cabeçalho foi lido até aqui.
-            if original.width * original.height > PIXELS_MAXIMOS:
-                raise ValidationError("A imagem passa de 60 megapixels.")
-            # MPO é a foto de celular com uma segunda imagem junto: vale a primeira.
-            if original.format != "MPO" and getattr(original, "is_animated", False):
-                raise ValidationError("Imagem animada não é aceita.")
-            return _regravar(original)
-    except ValidationError:
-        raise
-    except Image.DecompressionBombError:
-        raise ValidationError("A imagem passa de 60 megapixels.") from None
-    except Exception:
-        # O Pillow levanta erros de vários tipos para arquivo corrompido.
+        resultado = subprocess.run(
+            [sys.executable, "-I", regravar.__file__],
+            input=arquivo.read(),
+            capture_output=True,
+            timeout=SEGUNDOS,
+            check=False,
+            # As senhas do portal não passam para este processo.
+            env={},
+        )
+    except subprocess.TimeoutExpired:
         raise ValidationError(INVALIDA) from None
-
-
-def _regravar(imagem):
-    perfil = imagem.info.get("icc_profile")
-    if imagem.mode.startswith("I"):
-        # 16 bits: reduz a escala, senão quase tudo vira branco.
-        imagem = imagem.convert("I").point(lambda v: v * (1 / 256)).convert("L")
-    elif imagem.has_transparency_data:
-        if imagem.mode not in ("RGBA", "LA"):
-            imagem = imagem.convert("RGBA")
-    elif imagem.mode not in ("RGB", "L", "CMYK"):
-        imagem = imagem.convert("RGB")
-    # Não amplia. No JPEG, já decodifica em tamanho menor (`draft`).
-    imagem.thumbnail((LADO_MAXIMO, LADO_MAXIMO))
-    imagem = ImageOps.exif_transpose(imagem)
-    transparencia = None
-    if imagem.mode in ("RGBA", "LA"):
-        transparencia = imagem.getchannel("A")
-        imagem = imagem.convert(imagem.mode[:-1])
-    # Imagem nova: nenhum metadado da original vai junto.
-    saida = Image.new("RGB", imagem.size, "white")
-    saida.paste(_em_srgb(imagem, perfil), mask=transparencia)
-    destino = io.BytesIO()
-    saida.save(destino, "JPEG", quality=85)
-    return destino.getvalue()
-
-
-def _em_srgb(imagem, perfil):
-    if perfil:
-        try:
-            return ImageCms.profileToProfile(
-                imagem,
-                ImageCms.ImageCmsProfile(io.BytesIO(perfil)),
-                ImageCms.createProfile("sRGB"),
-                outputMode="RGB",
-            )
-        except (ImageCms.PyCMSError, OSError, ValueError):
-            pass  # Perfil que não serve para estas cores: segue sem ele.
-    return imagem.convert("RGB")
+    if resultado.returncode or not resultado.stdout:
+        raise ValidationError(AVISOS.get(resultado.returncode, INVALIDA))
+    return resultado.stdout

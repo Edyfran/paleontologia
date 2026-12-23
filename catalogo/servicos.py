@@ -12,7 +12,7 @@ from aprovacao import servicos as aprovacao
 from aprovacao.models import Envio
 from registro.servicos import registrar
 
-from .models import IMAGENS_MAXIMAS, Arquivo, Categoria, Portfolio
+from .models import IMAGENS_DEMAIS, IMAGENS_MAXIMAS, Arquivo, Categoria, Portfolio
 
 SECAO = "artesaos"
 
@@ -118,10 +118,7 @@ def _montar_imagens(atuais, campos, novas):
             {"id": lugares[lugar][0], "descricao": legenda, "principal": False}
         )
     if len(lista) > IMAGENS_MAXIMAS:
-        raise ValidationError(
-            f"São no máximo {IMAGENS_MAXIMAS} imagens. "
-            "Marque alguma para remover ou envie menos arquivos."
-        )
+        raise ValidationError(IMAGENS_DEMAIS)
     if lista:
         escolhida = campos.get("principal", "")
         if escolhida in lugares:

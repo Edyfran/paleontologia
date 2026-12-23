@@ -6,6 +6,8 @@ from contas.forms import Acessivel, TextoLongo
 from . import imagens
 from .models import (
     DESCRICAO_MAXIMA,
+    IMAGENS_DEMAIS,
+    IMAGENS_MAXIMAS,
     LEGENDA_MAXIMA,
     LINKS_MAXIMOS,
     Categoria,
@@ -112,14 +114,20 @@ class EdicaoDePortfolio(Acessivel, forms.Form):
 
     def clean(self):
         dados = super().clean()
-        novas = []
-        for n in LUGARES:
-            arquivo = dados.get(f"nova-{n}-arquivo")
-            if not arquivo:
-                continue
-            legenda = dados.get(f"nova-{n}-descricao", "")
-            if len(legenda) > LEGENDA_MAXIMA:
+        lugares = [n for n in LUGARES if dados.get(f"nova-{n}-arquivo")]
+        for n in lugares:
+            if len(dados.get(f"nova-{n}-descricao", "")) > LEGENDA_MAXIMA:
                 self.add_error(f"nova-{n}-descricao", "Use até 300 caracteres.")
+        ficam = [i for i in self.atuais if not dados.get(f"imagem-{i['id']}-remover")]
+        if len(ficam) + len(lugares) > IMAGENS_MAXIMAS:
+            self.add_error(None, IMAGENS_DEMAIS)
+        # Abrir a imagem é caro: só com o resto certo.
+        if self.errors:
+            return dados
+        novas = []
+        for n in lugares:
+            arquivo = dados[f"nova-{n}-arquivo"]
+            legenda = dados.get(f"nova-{n}-descricao", "")
             try:
                 novas.append((f"nova-{n}", imagens.processar(arquivo), legenda))
             except forms.ValidationError as erro:

@@ -17,6 +17,10 @@ LINKS_MAXIMOS = 5
 LINK_MAXIMO = 300
 IMAGENS_MAXIMAS = 12
 LEGENDA_MAXIMA = 300
+IMAGENS_DEMAIS = (
+    f"São no máximo {IMAGENS_MAXIMAS} imagens. "
+    "Marque alguma para remover ou envie menos arquivos."
+)
 
 validar_endereco = URLValidator(schemes=["http", "https"])
 
