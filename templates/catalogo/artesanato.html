@@ -33,5 +33,34 @@
         <p class="indice-fim">Nenhum artesão publicado ainda.</p>
       {% endif %}
     </nav>
+    {% if equipe %}
+      <section class="folha equipe" aria-labelledby="equipe">
+        <span class="morro morro-areia" aria-hidden="true"></span>
+        <span class="morro morro-ocre" aria-hidden="true"></span>
+        <span class="seixos" aria-hidden="true"></span>
+        <h2 id="equipe">Quem desenvolveu este livro</h2>
+        <ul>
+          {% for pessoa in equipe %}
+            <li class="cor-{% cycle 'terracota' 'ocre' 'verde' 'azul' 'roxo' %}">
+              <span class="circulo">{% if pessoa.imagem %}<img src="{% url 'catalogo:credito_publico' pessoa.pk %}" alt="" loading="lazy">{% endif %}</span>
+              <p>{{ pessoa.nome }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+        <img class="equipe-logo" src="{% static 'catalogo/vale-dos-dinossauros.png' %}" alt="" width="766" height="144" loading="lazy">
+      </section>
+    {% endif %}
+    {% if realizadores %}
+      <section class="folha realizadores" aria-labelledby="realizadores">
+        <span class="seixos" aria-hidden="true"></span>
+        <h2 id="realizadores">Realizadores</h2>
+        <p class="chamada">Quem acreditou e tornou este catálogo possível</p>
+        <ul>
+          {% for item in realizadores %}
+            <li>{% if item.imagem %}<img src="{% url 'catalogo:credito_publico' item.pk %}" alt="{{ item.nome }}" loading="lazy">{% else %}<p>{{ item.nome }}</p>{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
   </div>
 {% endblock %}

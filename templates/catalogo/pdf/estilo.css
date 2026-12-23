@@ -67,6 +67,10 @@ hr { border: 0; border-top: 2px solid #d2ae74; margin: 0; }
 .indice a span { flex: 1; min-width: 0; padding-left: 62px; font-size: 26px; line-height: 32px; letter-spacing: 3.5px; text-transform: uppercase; }
 
 .abertura { page: abertura; break-before: page; position: relative; height: 810px; }
+.voltar { position: absolute; font-size: 17px; line-height: 21px; }
+.abertura .voltar { left: 125px; top: 32px; }
+/* A folha da ficha tem margem: 114 à esquerda e 30 em cima. */
+.ficha .voltar { left: 11px; top: 2px; }
 .abertura .pegada { position: absolute; left: 245px; top: 207px; width: 212px; height: 268px; }
 .abertura .titulo { margin-left: 553px; width: 868px; padding-top: 258px; }
 .abertura h2 { font-size: 56px; line-height: 68px; letter-spacing: 8px; text-transform: uppercase; }
@@ -75,7 +79,7 @@ hr { border: 0; border-top: 2px solid #d2ae74; margin: 0; }
 .abertura .tecnicas { font-size: 23px; margin-bottom: 36px; }
 .abertura .quantos { font-size: 19px; color: #57523f; }
 
-.ficha { page: ficha; break-before: page; display: flow-root; }
+.ficha { page: ficha; break-before: page; display: flow-root; position: relative; }
 .quadro { background: #dfd3bf; border-radius: 18px; }
 .foto { float: left; margin-top: 73px; width: 388px; height: 598px; padding: 14px; }
 .foto .retrato { width: 388px; height: 598px; border-radius: 14px; object-fit: cover; object-position: center top; }
@@ -147,7 +151,5 @@ h3.n4 { font-size: 24px; }
 .equipe .logo { position: absolute; left: 548px; top: 675px; width: 345px; height: 65px; }
 .realizadores h2 { padding-top: 148px; font-size: 52px; line-height: 68px; text-transform: uppercase; }
 .realizadores .chamada { margin: 4px 0 30px; font-size: 24px; color: #4d5642; }
-.realizadores ul { display: flex; justify-content: center; gap: 20px; margin-top: 46px; }
-.realizadores li { width: 206px; font-size: 13px; line-height: 18px; }
-.marca { width: 174px; height: 220px; padding: 16px; margin-bottom: 12px; background: #ffffff; border-radius: 18px; }
-.marca img { width: 174px; height: 220px; object-fit: contain; }
+.realizadores ul { position: absolute; left: 0; top: 380px; width: 1440px; height: 225px; display: flex; justify-content: center; align-items: center; gap: 28px; }
+.realizadores li { flex: none; font-size: 20px; line-height: 27px; font-weight: 700; }

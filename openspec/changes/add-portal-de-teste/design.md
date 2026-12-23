@@ -8,7 +8,7 @@ O plano grátis do Render não roda o Compose. O serviço usa o mesmo `Dockerfil
 
 1. Aceita o endereço que o Render informa em `RENDER_EXTERNAL_HOSTNAME`.
 2. `recomecar_do_zero`, `migrate` e `collectstatic`.
-3. Inicia o Gunicorn na porta de `PORT`, com um processo, e carrega os exemplos ao mesmo tempo. O portal abre antes de o conteúdo aparecer.
+3. Inicia o Gunicorn na porta de `PORT`, com um processo, e carrega ao mesmo tempo os realizadores do catálogo e, depois, os exemplos. O portal abre antes de o conteúdo aparecer.
 
 ## Por que apagar tudo a cada subida
 
