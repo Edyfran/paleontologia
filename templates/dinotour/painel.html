@@ -4,21 +4,70 @@
 
 {% block painel %}
   <h1 class="font-display text-titulo-3 font-extrabold">Dinotour</h1>
-  <div><a class="btn btn-primary" href="{% url 'dinotour:novo' %}">Novo sítio</a></div>
-  <ul class="flex flex-col gap-3">
-    {% for sitio in sitios %}
-      <li class="flex flex-col gap-3 rounded-box bg-base-200 p-4">
-        <div class="min-w-0 wrap-anywhere">
-          <h2 class="font-bold">{{ sitio.nome }}</h2>
-          <p class="text-sm">{{ sitio.total }} mídia{{ sitio.total|pluralize }}{% if sitio.ocultar_coordenadas %} · coordenadas ocultas{% endif %}</p>
-        </div>
-        <div class="flex flex-wrap gap-3">
-          <a class="btn btn-sm btn-outline" href="{% url 'dinotour:editar' sitio.pk %}">Editar<span class="sr-only"> {{ sitio.nome }}</span></a>
-          <a class="btn btn-sm btn-ghost" href="{% url 'dinotour:sitio' sitio.slug %}">Ver a página<span class="sr-only"> de {{ sitio.nome }}</span></a>
-        </div>
-      </li>
-    {% empty %}
-      <li>Nenhum sítio ainda.</li>
-    {% endfor %}
-  </ul>
+
+  <section aria-labelledby="novo" class="flex max-w-lg flex-col gap-4 rounded-box bg-base-200 p-4">
+    <h2 id="novo" class="text-lg font-bold">Adicionar novo sítio</h2>
+    <form method="post" action="{% url 'dinotour:novo' %}" enctype="multipart/form-data" class="flex flex-col gap-4" novalidate>
+      {% csrf_token %}
+      {% include "painel/_campos.html" %}
+      <p class="alert alert-warning">Não publique foto em que apareça rosto de criança. Aqui não há borrão de rostos.</p>
+      <div><button type="submit" class="btn btn-primary">Salvar sítio</button></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="cadastrados" class="flex min-w-0 flex-col gap-3">
+    <h2 id="cadastrados" class="text-lg font-bold">Sítios cadastrados ({{ sitios|length }})</h2>
+    {% if sitios %}
+      <div class="relative overflow-x-auto rounded-box bg-base-200" role="region" aria-labelledby="cadastrados" tabindex="0">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Foto</th>
+              <th scope="col">Nome</th>
+              <th scope="col">Fotos</th>
+              <th scope="col">Fotos 360</th>
+              <th scope="col">Vídeos prontos</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sitio in sitios %}
+              <tr>
+                <td>
+                  {% if sitio.capa %}
+                    <img class="size-12 max-w-none rounded-box object-cover" src="{% url 'dinotour:foto' sitio.capa %}" alt="" width="48" height="48" loading="lazy">
+                  {% else %}
+                    <span class="text-sm whitespace-nowrap">Sem foto</span>
+                  {% endif %}
+                </td>
+                <th scope="row" class="min-w-44 wrap-anywhere">
+                  {{ sitio.nome }}
+                  <span class="block text-sm font-normal"><span class="sr-only">Coordenadas: </span><span class="whitespace-nowrap">{{ sitio.coordenadas }}</span>{% if sitio.oculto %} <span class="badge badge-sm badge-outline">ocultas</span>{% endif %}</span>
+                </th>
+                <td class="tabular-nums">{{ sitio.fotos }}</td>
+                <td class="tabular-nums">{{ sitio.fotos_360 }}</td>
+                <td class="tabular-nums">{{ sitio.videos }}</td>
+                <td>
+                  <div class="flex items-start gap-1 whitespace-nowrap">
+                    <a class="btn btn-sm btn-outline" href="{% url 'dinotour:editar' sitio.pk %}">Editar<span class="sr-only"> {{ sitio.nome }}</span></a>
+                    <a class="btn btn-sm btn-ghost" href="{% url 'dinotour:sitio' sitio.slug %}">Ver a página<span class="sr-only"> de {{ sitio.nome }}</span></a>
+                    <details>
+                      <summary class="btn btn-sm btn-ghost">Excluir<span class="sr-only"> {{ sitio.nome }}</span></summary>
+                      <form method="post" action="{% url 'dinotour:excluir' sitio.pk %}" class="flex w-56 flex-col items-start gap-2 py-2 whitespace-normal">
+                        {% csrf_token %}
+                        <p class="text-sm">O sítio, as fotos e os vídeos são apagados e não há como desfazer.</p>
+                        <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+                      </form>
+                    </details>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>Nenhum sítio ainda.</p>
+    {% endif %}
+  </section>
 {% endblock %}

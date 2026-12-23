@@ -13,9 +13,11 @@ Django com templates no servidor, PostgreSQL, Tailwind com daisyUI, HTMX e o mí
 
 ## Especificação
 
-- O que fazer está em `openspec/`. Leia o `proposal.md` e o `spec.md` da mudança antes de começar.
+- O que o portal já faz está em `openspec/specs/`, e o que está em andamento, em `openspec/changes/`. Comece pelo `openspec/README.md` e leia o `proposal.md`, o `spec.md` e o `design.md` da mudança antes de começar.
 - Cada requisito tem uma linha `Origem:`. "ligação" quer dizer que falta confirmar: não comece o código antes disso.
-- O que está em "Pendente" ou "Sugestões sem resposta" não é requisito. Não implemente e não escolha sozinho: pergunte na issue.
+- O que está em `openspec/pendencias.md`, "Pendente" ou "Sugestões sem resposta" não é requisito. Não implemente e não escolha sozinho: pergunte na issue.
+- Toda decisão ou mudança pedida, inclusive de aparência, atualiza a especificação antes do código, no mesmo PR. A especificação precisa bastar para refazer o portal.
+- Mudança pronta é arquivada, como está no `openspec/README.md`.
 - Uma funcionalidade só está pronta quando todo cenário tem teste e todos os testes passam.
 
 ## Fluxo de uma issue

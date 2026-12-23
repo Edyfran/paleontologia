@@ -57,7 +57,7 @@ Quando o que é público muda, o portal inicia sozinho, em outro processo, o com
 docker compose exec -T web python manage.py gerar_catalogos
 ```
 
-A fonte é a JetBrains Mono, em `catalogo/fontes/` (licença OFL). As artes, tiradas do catálogo de referência com autorização, ficam em `catalogo/static/catalogo/` e servem ao PDF e às páginas. O estilo do PDF está em `templates/catalogo/pdf/`. Ao mudar o desenho ou uma arte, suba `VERSAO` em `catalogo/pdf.py`, para os PDFs serem refeitos.
+A fonte é a JetBrains Mono, em `catalogo/fontes/` (licença OFL). As artes, tiradas do catálogo de referência com autorização, ficam em `catalogo/static/catalogo/` e servem ao PDF e às páginas. O estilo do PDF está em `templates/catalogo/pdf/`. Ao mudar o desenho ou uma arte, suba `VERSAO` em `catalogo/pdf.py`, para os PDFs serem refeitos. As texturas e os ícones só das páginas ficam em `catalogo/static/catalogo/pagina/`, e o estilo delas em `frontend/src/catalogo.css`.
 
 ### Realizadores
 
@@ -69,9 +69,9 @@ docker compose exec -T web python manage.py carregar_realizadores
 
 A equipe não vem no código: cadastre-a no painel, em "Equipe e realizadores".
 
-### Artesãos de exemplo
+## Dados fictícios para testar
 
-**Só em um portal de teste.** O comando cria as cinco categorias do catálogo que faltarem e dez artesãos inventados, dois em cada, já publicados, com fotos desenhadas pelo próprio comando. As contas não têm senha.
+**Só em um portal de teste.** O comando preenche todas as áreas com dados inventados, já publicados: dez artesãos, dois guias, quatro sítios do Dinotour (sem vídeo), seis locais, dois roteiros, ações, números do infográfico e três modelos 3D. As imagens e os modelos são desenhados pelo próprio comando. Ele também cria uma conta para cada papel e deixa um perfil e um roteiro esperando aprovação.
 
 1. No `.env`, ponha `PORTAL_EXEMPLOS=1`.
 2. Recrie o contêiner do portal, para ele ler a variável, e carregue:
@@ -81,13 +81,47 @@ docker compose up -d web
 docker compose exec -T web python manage.py carregar_exemplos
 ```
 
-Para apagar (as categorias ficam, e os cadastros de verdade não são tocados):
+3. Anote a senha que aparece no fim. Ela é sorteada a cada execução, vale para todas as contas de teste e **é mostrada uma vez só**. Perdeu? Rode o comando de novo: sai outra, e a anterior deixa de valer.
+4. Entre em <http://localhost:8080/entrar/> com uma das contas:
+
+| Conta | Papel |
+| --- | --- |
+| `teste-administrador` | administrador do portal |
+| `teste-admin-artesaos`, `teste-admin-turismo`, `teste-admin-dinotour`, `teste-admin-reflorestamento`, `teste-admin-educacao`, `teste-admin-biblioteca-3d` | administrador da seção |
+| `teste-artesao` | artesão |
+| `teste-guia` | guia |
+| `teste-modelos-3d` | cuida da biblioteca 3D |
+| `teste-infografico` | edita os números do infográfico |
+
+Rodar de novo cria só o que falta. O que foi editado fica como está.
+
+### Apagar
+
+**Antes de publicar o portal, apague os exemplos.** Desligar `PORTAL_EXEMPLOS` não apaga nada: os dados e a conta de administrador de teste continuariam no ar.
 
 ```sh
 docker compose exec -T web python manage.py apagar_exemplos
 ```
 
+As categorias ficam, e os cadastros de verdade não são tocados. O que um exemplo ganhou pelo painel sai junto com ele. Um local ou sítio de exemplo usado por um cadastro de verdade fica, e a saída diz qual e por quê. Se uma conta de teste cadastrou alguém ou mudou o acesso de alguém, a saída cita essas pessoas: **confira cada uma em `/painel/pessoas/`**, porque elas continuam ativas. Um vídeo que uma conta de teste enviava pela metade perde o envio. Uma conta de teste citada no registro de atividades não é apagada: fica sem papel, sem senha e desativada.
+
 Depois, deixe `PORTAL_EXEMPLOS` vazio no `.env` e rode `docker compose up -d web` de novo.
+
+## Portal de teste no Render
+
+Um portal grátis e descartável, para mostrar e testar. **Não ponha nada de verdade nele:** qualquer pessoa com o endereço o vê, e tudo é apagado a cada subida.
+
+1. Entre no [Render](https://dashboard.render.com) com a sua conta.
+2. Abra <https://render.com/deploy?repo=https://github.com/Edyfran/paleontologia/tree/portal-django>. O Render lê o `render.yaml` e mostra um serviço e um banco, os dois grátis. Confirme.
+3. Quando o serviço estiver no ar, abra o endereço que aparece no alto da página dele. O conteúdo de exemplo surge alguns minutos depois.
+4. A senha das contas de teste fica em "Logs", na linha "Senha das contas de teste". As contas são as de [Dados fictícios](#dados-fictícios-para-testar).
+
+O que esperar do plano grátis:
+
+- Depois de 15 minutos sem visita, o serviço dorme. A visita seguinte espera alguns minutos, encontra o portal como novo, e **a senha muda**.
+- O banco vence 30 dias depois de criado. Para continuar, apague o serviço e o banco no Render e refaça os passos.
+- Fotos comuns e modelos 3D de até uns 25 MB cabem na memória. Foto 360 grande e STL perto de 100 MB podem falhar ou reiniciar o serviço.
+- Mudança nova na `portal-django` não vai sozinha: no serviço, use "Manual Deploy".
 
 ## Modelos 3D
 
@@ -109,6 +143,39 @@ Só quem administra a seção de turismo cadastra locais. O local do tipo Sítio
 ## Dinotour
 
 Quem administra a seção `dinotour` cadastra os sítios em `/painel/dinotour/`, com fotos normais, fotos 360 e vídeos 360 (até 40 mídias por sítio). Publica direto, sem aprovação. **Não há borrão de rostos aqui**: não publique rosto de criança.
+
+### Cadastro em uma tela
+
+`/painel/dinotour/` reúne o formulário de sítio novo, com uma foto e uma foto 360 (as duas opcionais), e a tabela dos sítios. Se uma foto for recusada, nada é gravado. Os títulos das fotos são gerados e podem ser mudados depois, assim como os vídeos e as outras mídias, na edição do sítio. O Nginx aceita 52 MB em `/painel/dinotour/`, para as duas fotos juntas.
+
+### Mapa
+
+`/dinotour/` abre no mapa dos sítios de coordenadas públicas (Leaflet 1.9.4, montado por `npm run build`), com a lista de sítios abaixo. Biblioteca, estilos e marcadores saem do portal. Só o desenho do mapa vem de fora, direto para o navegador de quem visita, que manda a origem do portal como referência.
+
+| Variável | Padrão (vazio) |
+| --- | --- |
+| `PORTAL_MAPA_URL` | `https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png` |
+| `PORTAL_MAPA_CREDITO` | colaboradores do OpenStreetMap, SRTM e OpenTopoMap (CC-BY-SA), com links |
+
+O crédito é HTML e fica sempre no canto do mapa: ao trocar o serviço, troque os dois. O [OpenTopoMap](https://opentopomap.org/about#verwendung) é um serviço voluntário, sem garantia: o uso é livre com o crédito, desde que não sobrecarregue o servidor deles. O portal não guarda cópia do mapa.
+
+### Importar o Dinotour original
+
+O comando lê uma cópia do repositório original (a tabela `site` de `app.db` e as fotos em `static/`), sem mudar nada nela. Pelo Docker, com o portal no ar, a partir da pasta do portal:
+
+```sh
+git clone https://github.com/IntegraMaker/dinotour ../dinotour-original
+git -C ../dinotour-original checkout 924e4b9
+docker compose run --rm -v "$PWD/../dinotour-original:/origem:ro" web python manage.py importar_dinotour /origem
+```
+
+Cria os sítios que faltam, com a foto e a foto 360 regravadas em JPEG e sem metadados. Rodar de novo não duplica nem desfaz o que foi mudado no painel: o sítio é reconhecido pelo identificador feito do nome. **Um sítio excluído no painel não volta**, enquanto a exclusão estiver no registro de atividades (um ano): o comando diz qual pulou. Se o portal já esconder um local ou outro sítio no mesmo lugar, o sítio entra com as coordenadas ocultas. Os vídeos, que lá eram endereços do YouTube, não vêm: a saída lista os sítios que os tinham, para enviar o arquivo pelo painel.
+
+Os dados e as fotos do original não entram neste repositório. **O que é importado fica público na hora.** Reveja antes as fotos da cópia (rosto de criança, placa de carro, imagem que não é do lugar) e tire as que não devem ir. Depois, confira os nomes sem acento no painel.
+
+### Origem do código
+
+O mapa, o cartão, o marcador por situação, o cadastro em uma tela e a tabela partem de <https://github.com/IntegraMaker/dinotour>, commit `924e4b9`. **Esse repositório não tem arquivo de licença**: confirme com quem o escreveu a permissão de uso antes de redistribuir o portal.
 
 ### Arquivos e disco
 

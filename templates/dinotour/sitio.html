@@ -1,14 +1,21 @@
-{% extends "publico.html" %}
+{% extends "interna.html" %}
 {% load static %}
 
 {% block titulo %}{{ sitio.nome }} - Dinotour{% endblock %}
 
 {% block scripts %}{% if videos or fotos_360 %}<script src="{% static 'js/panorama.js' %}" defer></script>{% endif %}{% endblock %}
 
+{% block migalhas %}
+  <li><a href="{% url 'dinotour:lista' %}">Dinotour</a></li>
+  <li><span aria-current="page">{{ sitio.nome }}</span></li>
+{% endblock %}
+
+{% block classe_titulo %}{% if sitio.nome|length > 40 %}cab-titulo-longo{% endif %}{% endblock %}
+
+{% block titulo_pagina %}{{ sitio.nome }}{% endblock %}
+
 {% block publico %}
-  <p><a class="link inline-block py-1" href="{% url 'dinotour:lista' %}">Todos os sítios</a></p>
-  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ sitio.nome }}</h1>
-  {% if sitio.descricao %}<div class="wrap-anywhere">{{ sitio.descricao|linebreaks }}</div>{% endif %}
+  {% if sitio.descricao %}<div class="prosa">{{ sitio.descricao|linebreaks }}</div>{% endif %}
   {% include "_como_chegar.html" %}
 
   {% if videos or fotos_360 %}
@@ -21,7 +28,7 @@
       <h2 id="videos" class="text-lg font-bold">Vídeos 360</h2>
       <ul class="flex flex-col gap-4">
         {% for midia, versoes, dados in videos %}
-          <li class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-3" data-midia="video" data-titulo="{{ midia.titulo }}" data-versoes="{{ dados }}">
+          <li id="midia-{{ midia.pk.hex }}" class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-3" data-midia="video" data-titulo="{{ midia.titulo }}" data-versoes="{{ dados }}">
             <h3 class="font-bold wrap-anywhere">{{ midia.titulo }}</h3>
             {{ versoes|json_script:dados }}
             {% include "dinotour/_abrir.html" %}
@@ -37,7 +44,7 @@
       <h2 id="fotos360" class="text-lg font-bold">Fotos 360</h2>
       <ul class="flex flex-col gap-4">
         {% for midia in fotos_360 %}
-          <li class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-3" data-midia="foto" data-titulo="{{ midia.titulo }}" data-foto="{% url 'dinotour:foto' midia.pk %}">
+          <li id="midia-{{ midia.pk.hex }}" class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-3" data-midia="foto" data-titulo="{{ midia.titulo }}" data-foto="{% url 'dinotour:foto' midia.pk %}">
             <h3 class="font-bold wrap-anywhere">{{ midia.titulo }}</h3>
             {% include "dinotour/_abrir.html" %}
             <div class="w-full" data-lugar></div>

@@ -26,11 +26,14 @@
       </div>
       <section aria-labelledby="realizacao" class="mt-12 border-t border-[#ffffff26] pt-8">
         <h2 id="realizacao" class="rodape-titulo">Realização e apoio</h2>
-        <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <li class="realizacao">SECTIES-PB</li>
-          <li class="realizacao">UFPB</li>
-          <li class="realizacao">IF Sertão PB</li>
-          <li class="realizacao">UFCG</li>
+        {# As logos são as do catálogo de artesãos, na ordem dele. #}
+        <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <li class="realizacao"><img src="{% static 'catalogo/realizadores/governo-da-paraiba.png' %}" alt="Governo da Paraíba - Secretaria de Estado da Ciência, Tecnologia, Inovação e Ensino Superior" width="600" height="423" loading="lazy"></li>
+          <li class="realizacao"><img src="{% static 'catalogo/realizadores/fapesq.png' %}" alt="FapesQ-PB" width="428" height="424" loading="lazy"></li>
+          <li class="realizacao"><img src="{% static 'catalogo/realizadores/ifpb.png' %}" alt="Instituto Federal da Paraíba - Campus Sousa" width="339" height="480" loading="lazy"></li>
+          <li class="realizacao"><img src="{% static 'catalogo/realizadores/ufpb.png' %}" alt="UFPB - Universidade Federal da Paraíba" width="335" height="480" loading="lazy"></li>
+          <li class="realizacao"><img src="{% static 'catalogo/realizadores/uepb.png' %}" alt="UEPB - Universidade Estadual da Paraíba" width="301" height="480" loading="lazy"></li>
+          <li class="realizacao"><img src="{% static 'catalogo/realizadores/ufcg.png' %}" alt="UFCG - Universidade Federal de Campina Grande" width="467" height="480" loading="lazy"></li>
         </ul>
       </section>
     </div>

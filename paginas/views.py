@@ -10,10 +10,30 @@ from acoes import areas
 
 log = logging.getLogger(__name__)
 
+# Enquanto o portal não é traduzido. Não prometem data.
+SEM_TRADUCAO = {
+    "en": {
+        "titulo": "The English version is not ready yet",
+        "texto": "For now, all content on this website is available in Portuguese.",
+        "voltar": "Go to the Portuguese version",
+    },
+    "es": {
+        "titulo": "La versión en español aún no está lista",
+        "texto": "Por ahora, todo el contenido del sitio está disponible en portugués.",
+        "voltar": "Ir a la versión en portugués",
+    },
+}
+
 
 @require_safe
 def inicio(request):
     return render(request, "paginas/inicio.html", {"areas": areas.secoes()})
+
+
+@require_safe
+def sem_traducao(request, idioma):
+    contexto = {"idioma": idioma, **SEM_TRADUCAO[idioma]}
+    return render(request, "paginas/idioma.html", contexto)
 
 
 @never_cache

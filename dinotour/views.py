@@ -1,9 +1,11 @@
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Count, OuterRef, Subquery
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.cache import patch_cache_control
 from django.views.decorators.http import require_POST, require_safe
 
@@ -35,7 +37,43 @@ def lista(request):
         titulo_da_capa=Subquery(capa.values("titulo")[:1]),
     )
     pagina = Paginator(todos, POR_PAGINA).get_page(request.GET.get("page"))
-    return render(request, "dinotour/lista.html", {"pagina": pagina})
+    contexto = {"pagina": pagina, "sitios_do_mapa": _sitios_do_mapa()}
+    if contexto["sitios_do_mapa"]:
+        contexto |= {
+            "mapa_url": settings.MAPA_URL,
+            "mapa_credito": settings.MAPA_CREDITO,
+        }
+    return render(request, "dinotour/lista.html", contexto)
+
+
+def _sitios_do_mapa():
+    """O que o marcador e o cartão mostram, só de quem tem coordenadas públicas."""
+    midias = Midia.objects.filter(sitio=OuterRef("pk"))
+    foto = midias.filter(tipo=Midia.Tipo.FOTO)
+    foto_360 = midias.filter(tipo=Midia.Tipo.FOTO_360)
+    video = midias.filter(tipo=Midia.Tipo.VIDEO, versoes__isnull=False)
+    sitios = coordenadas.sitios_a_mostra().annotate(
+        capa=Subquery(foto.values("pk")[:1]),
+        foto_360=Subquery(foto_360.values("pk")[:1]),
+        video=Subquery(video.values("pk")[:1]),
+    )
+    dados = []
+    for s in sitios:
+        pagina = reverse("dinotour:sitio", args=[s.slug])
+        dados.append(
+            {
+                "nome": s.nome,
+                "descricao": s.descricao,
+                "latitude": float(s.latitude),
+                "longitude": float(s.longitude),
+                "foto": reverse("dinotour:foto", args=[s.capa]) if s.capa else "",
+                "pagina": pagina,
+                "rota": coordenadas.rota(s.latitude, s.longitude),
+                "foto360": f"{pagina}#midia-{s.foto_360.hex}" if s.foto_360 else "",
+                "video": f"{pagina}#midia-{s.video.hex}" if s.video else "",
+            }
+        )
+    return dados
 
 
 @require_safe
@@ -115,27 +153,56 @@ def _conferir(request):
         raise PermissionDenied
 
 
+def _tela_do_painel(request, form):
+    """O formulário de sítio novo e, abaixo, a tabela."""
+    capa = Midia.objects.filter(sitio=OuterRef("pk"), tipo=Midia.Tipo.FOTO)
+
+    def quantas(tipo, **filtro):
+        # `distinct`: a ligação com as versões repete as linhas.
+        filtro = Q(midias__tipo=tipo, **filtro)
+        return Count("midias", filter=filtro, distinct=True)
+
+    sitios = list(
+        Sitio.objects.defer("descricao").annotate(
+            capa=Subquery(capa.values("pk")[:1]),
+            fotos=quantas(Midia.Tipo.FOTO),
+            fotos_360=quantas(Midia.Tipo.FOTO_360),
+            videos=quantas(Midia.Tipo.VIDEO, midias__versoes__isnull=False),
+        )
+    )
+    ocultos = set(coordenadas.sitios_ocultos().values_list("pk", flat=True))
+    for sitio in sitios:
+        sitio.coordenadas = f"{sitio.latitude:f}, {sitio.longitude:f}"
+        sitio.oculto = sitio.pk in ocultos
+    return render(request, "dinotour/painel.html", {"form": form, "sitios": sitios})
+
+
 @no_painel
 @require_safe
 def painel(request):
     _conferir(request)
-    todos = Sitio.objects.only("nome", "slug", "ocultar_coordenadas").annotate(
-        total=Count("midias")
-    )
-    return render(request, "dinotour/painel.html", {"sitios": todos})
+    return _tela_do_painel(request, forms.FormularioDeSitioNovo())
 
 
 @no_painel
 def novo(request):
     _conferir(request)
-    form = forms.FormularioDeSitio(request.POST if request.method == "POST" else None)
+    if request.method != "POST":
+        return _tela_do_painel(request, forms.FormularioDeSitioNovo())
+    form = forms.FormularioDeSitioNovo(request.POST, request.FILES)
     if form.is_valid():
-        criado = servicos.criar_sitio(request.user, form.campos_do_sitio())
-        messages.success(
-            request, f"Sítio {criado.nome} publicado. Agora envie fotos e vídeos."
-        )
-        return redirect("dinotour:editar", criado.pk)
-    return render(request, "dinotour/novo.html", {"form": form})
+        try:
+            criado = servicos.criar_sitio(
+                request.user, form.campos_do_sitio(), form.fotos()
+            )
+        except ValidationError as erro:
+            form.add_error(None, erro)
+        else:
+            messages.success(
+                request, f"Sítio {criado.nome} publicado. Agora envie fotos e vídeos."
+            )
+            return redirect("dinotour:editar", criado.pk)
+    return _tela_do_painel(request, form)
 
 
 def _tela_do_sitio(request, achado, form=None, foto=None, video=None):

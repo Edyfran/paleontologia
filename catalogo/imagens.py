@@ -65,6 +65,15 @@ def processar_360(arquivo):
     return _regravar(arquivo, ["360"], SEGUNDOS_360, AVISOS_360, INVALIDA_360)
 
 
+def processar_importada(arquivo, *, e_360=False):
+    """Para foto já publicada em outro lugar: sem limite de bytes nem metadata 360."""
+    if e_360:
+        argumentos = ["360-sem-metadata"]
+        avisos = AVISOS | AVISOS_360
+        return _regravar(arquivo, argumentos, SEGUNDOS_360, avisos, INVALIDA)
+    return _regravar(arquivo, [], SEGUNDOS, AVISOS, INVALIDA)
+
+
 def _regravar(arquivo, argumentos, segundos, avisos, invalida):
     arquivo.seek(0)
     if not VEZ.acquire(timeout=ESPERA):

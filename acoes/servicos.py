@@ -5,6 +5,7 @@ ou exclui trava a ação primeiro, e por isso essas coisas acontecem uma por vez
 """
 
 import time
+from collections import Counter
 from contextlib import suppress
 from datetime import timedelta
 from pathlib import Path
@@ -17,6 +18,7 @@ from django.utils import timezone
 from catalogo import imagens
 from config.comum import gravar_com_slug
 from contas.models import Secao
+from registro.models import Registro
 from registro.servicos import registrar
 
 from . import borrao, rostos
@@ -259,16 +261,39 @@ def confirmar(pk, quem, *, marcados, tracos, descricao):
     return acao
 
 
+def _numeros_que_mudaram(antes, depois):
+    """Os rótulos, sem os valores: é o rótulo que diz qual número é."""
+    novos, velhos = Counter(depois), Counter(antes)
+    mudaram = [*(novos - velhos), *(velhos - novos)]
+    if not mudaram:
+        return "ordem"
+    # `dict` tira o rótulo repetido (valor antigo e novo) e guarda a ordem.
+    rotulos = list(dict.fromkeys(rotulo for _, rotulo in mudaram))
+    # O log corta o que passa do limite: encurta cada um para nenhum sumir.
+    maximo = Registro._meta.get_field("detalhe").max_length
+    if len("; ".join(rotulos)) > maximo:
+        cabem = (maximo + 2) // len(rotulos) - 2
+        rotulos = [r if len(r) <= cabem else r[: cabem - 1] + "…" for r in rotulos]
+    return "; ".join(rotulos)
+
+
 @transaction.atomic
 def gravar_numeros(quem, numeros):
     """`numeros` são pares (valor, rótulo), na ordem. Só registra se mudaram."""
     # A trava da seção põe duas gravações em fila.
     secao = Secao.objects.select_for_update(no_key=True).get(slug=SECAO_DO_INFOGRAFICO)
-    if list(Numero.objects.values_list("valor", "rotulo")) == numeros:
+    antes = list(Numero.objects.values_list("valor", "rotulo"))
+    if antes == numeros:
         return
     Numero.objects.all().delete()
     Numero.objects.bulk_create(
         Numero(valor=valor, rotulo=rotulo, ordem=ordem)
         for ordem, (valor, rotulo) in enumerate(numeros, 1)
     )
-    registrar(quem, "alterou", "Números do infográfico", secao=secao)
+    registrar(
+        quem,
+        "alterou",
+        "Números do infográfico",
+        secao=secao,
+        detalhe=_numeros_que_mudaram(antes, numeros),
+    )

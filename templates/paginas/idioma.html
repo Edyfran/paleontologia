@@ -1,0 +1,16 @@
+{% extends "publico.html" %}
+
+{% block titulo %}{{ titulo }} - Bacia do Rio do Peixe{% endblock %}
+
+{% block pagina %}
+  <div class="visual-site">
+    <section class="faixa" lang="{{ idioma }}">
+      <div class="container-site flex flex-col items-center text-center">
+        {% include "desenhos/trilha_idioma.html" %}
+        <h1 class="titulo-2 mt-4">{{ titulo }}</h1>
+        <p class="texto-intro mt-4">{{ texto }}</p>
+        <a class="btn btn-primary mt-8" href="{% url 'paginas:inicio' %}" hreflang="pt-BR">{{ voltar }}</a>
+      </div>
+    </section>
+  </div>
+{% endblock %}

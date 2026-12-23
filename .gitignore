@@ -11,6 +11,7 @@ telas/
 .env*
 !.env.exemplo
 *.sqlite3
+*.db
 *.dump
 __pycache__/
 *.py[cod]

@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "turismo",
     "acoes",
     "dinotour",
+    "exemplos",
 ]
 
 MIDDLEWARE = [
@@ -55,6 +56,15 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+# O portal de teste do Render (render.yaml), que não tem Nginx, mas tem HTTPS.
+RENDER = os.environ.get("PORTAL_RENDER") == "1"
+if RENDER:
+    MIDDLEWARE[1:1] = [
+        "config.render.SemNginx",
+        "whitenoise.middleware.WhiteNoiseMiddleware",
+    ]
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = RENDER
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -121,14 +131,29 @@ MEDIA_ROOT = BASE_DIR / "media"
 # No servidor, o Django confere e o Nginx entrega os STL (docker/nginx.conf).
 NGINX_ENTREGA = os.environ.get("PORTAL_NGINX_ENTREGA") == "1"
 
+# Desenho do mapa do Dinotour: o único arquivo que vem de outro site. O crédito é
+# HTML escrito por quem configura o servidor.
+MAPA_URL = os.environ.get("PORTAL_MAPA_URL") or (
+    "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
+)
+MAPA_CREDITO = os.environ.get("PORTAL_MAPA_CREDITO") or (
+    "Dados do mapa: © colaboradores do "
+    '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, '
+    '<a href="http://viewfinderpanoramas.org">SRTM</a> | Desenho: © '
+    '<a href="https://opentopomap.org">OpenTopoMap</a> '
+    '(<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)'
+)
+
 # Deixa `carregar_exemplos` rodar. Só em portal de teste.
 EXEMPLOS = os.environ.get("PORTAL_EXEMPLOS") == "1"
+# Deixa `recomecar_do_zero` apagar o banco inteiro. Só no portal de teste do Render.
+DESCARTAVEL = os.environ.get("PORTAL_DESCARTAVEL") == "1"
 # Criada e esvaziada por docker/entrada.sh. Sem ela, vale a pasta do sistema.
 _TEMPORARIOS = MEDIA_ROOT / "temporarios"
 FILE_UPLOAD_TEMP_DIR = _TEMPORARIOS if _TEMPORARIOS.is_dir() else None
 
-# Não há redirecionamento para HTTPS, HSTS nem cookies só de HTTPS: o portal
-# ainda é servido por HTTP. Isso entra junto com a mudança do HTTPS.
+# Não há redirecionamento para HTTPS, HSTS nem, fora do Render, cookies só de
+# HTTPS: o portal ainda é servido por HTTP. Isso entra junto com a mudança do HTTPS.
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
