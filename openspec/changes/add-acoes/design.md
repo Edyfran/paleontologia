@@ -1,7 +1,5 @@
 # Design
 
-> Falta uma resposta antes do código: se a foto com rosto achado pode ir ao ar sem borrão (ver "Pendente" no `proposal.md`). O resto não depende dela.
-
 ## Context
 
 Login, papéis, log, envio de imagens (`catalogo.imagens.processar`) e entrega de arquivos pelo Nginx já existem. `contas.permissoes.pode_publicar(usuario, slug)` diz quem publica em cada seção, e `pode_editar_infografico(usuario)` diz quem altera os números. As seções `reflorestamento` e `educacao` já existem.
@@ -16,55 +14,79 @@ Login, papéis, log, envio de imagens (`catalogo.imagens.processar`) e entrega d
 
 ### Dados (app `acoes`)
 
-- **`Acao`**: `secao`, `titulo` (até 150), `slug` (único, gerado na criação, não muda), `relato` (até 10.000), `local` (texto, até 200), `data` (do que foi feito), `publicada` (falso até publicar), `criado_em`.
-- **`Foto`** (`id` UUID): `acao`, `arquivo`, `descricao` (texto alternativo, até 300, obrigatória), `ordem`, `pronta` (falso até passar pela tela de borrar), `rostos` (JSON com as regiões achadas; esvaziado quando a foto fica pronta), `criado_em`. Até 20 por ação.
+- **`Acao`**: `secao`, `titulo` (até 150), `slug` (único, gerado na criação, não muda), `relato` (até 10.000), `local` (texto, até 200), `data` (do que foi feito, não pode ser futura), `publicada` (falso até publicar), `criado_em`. Todos os textos são obrigatórios. A seção não muda depois de criada.
+- **`Foto`** (`id` UUID): `acao`, `arquivo`, `descricao` (texto alternativo, até 300), `pronta` (falso até ser confirmada), `rostos` (JSON com as regiões achadas, esvaziado quando a foto fica pronta), `criado_em`, `confirmada_por` e `confirmada_em`. Até 20 por ação, na ordem de envio.
 - **`Numero`** do infográfico: `valor` (texto, até 20, como "12 mil"), `rotulo` (até 80), `ordem`. Até 8.
-- **Áreas com ações:** uma lista só no código, com `reflorestamento` e `educacao`. Outra área entra acrescentando a seção e um item na lista.
+- **Áreas com ações:** `acoes.areas.AREAS = ("reflorestamento", "educacao")`, uma lista só no código. Outra área entra acrescentando a seção e um item nela.
 
 ### Da foto enviada à foto publicada
 
-1. A imagem passa por `catalogo.imagens.processar`: conferida, reduzida para até 2000 px e sem metadados. O arquivo que veio do aparelho nunca é gravado.
-2. No mesmo tipo de processo separado, com limite de tempo e de memória e sem as variáveis de ambiente do portal, a detecção procura rostos.
-3. A versão sem borrão fica em `media/acoes-rascunho/`, que o Nginx não alcança. Só quem administra a seção a vê, pelo Django, sem cache.
-4. **Se achou rosto, a tela de borrar abre.** Se não achou, a foto espera na lista com o botão "Conferir e borrar", porque a detecção pode falhar.
-5. Ao confirmar, o servidor grava a foto final em `media/acoes/` com nome novo e apaga a versão sem borrão quando a transação termina.
-6. **Foto não confirmada nunca aparece no site.** A versão sem borrão que ficar parada é apagada, com a linha, depois de 24 horas, pelo comando `apagar_arquivos_sobrando`.
+1. A imagem passa por `catalogo.imagens.processar`: conferida, reduzida para até 2000 px e sem metadados. O arquivo que veio do aparelho não é guardado.
+2. Em um processo separado, com limite de tempo e de memória e sem as variáveis de ambiente do portal, `acoes.rostos.procurar(jpeg)` devolve os rostos.
+3. A versão sem borrão fica em `media/acoes-rascunho/`, que o Nginx não alcança. Só quem pode publicar na seção a vê, pelo Django, com `Cache-Control: no-store`.
+4. Depois do envio, **a tela de borrar abre**, na primeira foto ainda não confirmada. Abre também quando nenhum rosto foi achado, porque a detecção pode falhar.
+5. **Confirmação em cada foto:** a pessoa escolhe o que borrar, escreve a descrição e marca "Confirmo que nenhum rosto de criança aparece nesta foto". Sem a marcação, nada é gravado, com ou sem rosto achado. Um rosto achado pode ir ao ar sem borrão, desde que ela confirme. A foto guarda quem confirmou e quando.
+6. O servidor aplica o borrão, grava a foto final em `media/acoes/` com nome novo e apaga a versão sem borrão quando a transação termina. Se a gravação falhar, o arquivo novo é apagado.
+7. **Foto não confirmada nunca aparece no site.** Depois de 24 horas, ela é apagada, linha e arquivo. Isso acontece ao abrir `/painel/acoes/`, ao enviar fotos e no comando `apagar_arquivos_sobrando`, que cuida também dos arquivos sem linha nas duas pastas.
 
-Depois de confirmada, a foto pode ser borrada de novo em outro lugar, mas nenhum borrão pode ser desfeito. Para isso, a pessoa envia a foto outra vez.
+A mesma tela serve para mudar a descrição ou borrar mais uma foto já pronta, com nova confirmação. O borrão é sempre somado ao que já está gravado: nenhum pode ser desfeito. Para isso, a pessoa envia a foto outra vez.
 
 ### Detecção
 
-- **YuNet** pelo OpenCV (`opencv-python-headless`, versão fixa). O modelo tem 230 KB e licença MIT, e fica no repositório com a licença. Nada é enviado a outro serviço.
-- Medido em 2026-12-23 com o OpenCV 5.1.0: cerca de 0,1 s por foto de 2000 px e 325 MB de memória. Achou rostos a partir de 10 px de largura e com a cabeça inclinada até 180 graus. Foi uma foto só, de um adulto de frente: **perfil, rosto coberto e grupo de crianças ainda não foram medidos**.
-- Limiar baixo (0,3): é melhor marcar um rosto que não existe do que deixar passar um.
+- **YuNet** pelo OpenCV (`opencv-python-headless==5.1.0.95`). O modelo (`face_detection_yunet_2023mar.onnx`, 230 KB, licença MIT) fica em `acoes/modelo/`, com a licença ao lado. Nada é enviado a outro serviço.
+- Medido em 2026-12-23: cerca de 0,1 s por foto de 2000 px e 325 MB de memória. Achou rostos a partir de 10 px de largura e com a cabeça inclinada até 180 graus. Foi uma foto só, de um adulto de frente: **perfil, rosto coberto e grupo de crianças ainda não foram medidos**. Achou também um rosto desenhado, o que dispensa foto real nos testes.
+- Limiar baixo (0,3): é melhor marcar um rosto que não existe do que deixar passar um. Até 100 rostos por foto.
+- Cada rosto é `[x, y, largura, altura]`, em frações da imagem, de 0 a 1.
 - Se a detecção falhar, a foto não é aceita, e o aviso pede para tentar de novo. Nunca segue como se não houvesse rosto.
 
 ### Borrão
 
-- Feito no servidor: a região é reduzida a poucos blocos, ampliada e suavizada. Um borrão leve poderia ser revertido por programa. A região do rosto achado cresce 30% para cobrir cabelo e queixo.
-- O formulário manda só regiões, em frações da largura e da altura: os rostos escolhidos e os traços do pincel (`{"pontos": [[x, y], ...], "raio": r}`). O servidor confere os limites e aplica. A imagem nunca volta do navegador.
-- **Todos os rostos achados começam marcados para borrar.** Quem confere desmarca os que não quer.
-- Sem JavaScript, os rostos achados aparecem numerados na foto, com uma caixa para cada um. O pincel precisa de JavaScript e funciona com mouse e dedo. Pelo teclado, dá para mover e aumentar um círculo e aplicá-lo.
+- `acoes.borrao.aplicar(jpeg, rostos, tracos)` devolve o JPEG borrado, sem metadados. Cada região é reduzida a no máximo 4 blocos no lado maior, ampliada e suavizada. Um borrão leve poderia ser revertido por programa.
+- **Rosto:** uma elipse centrada nele, com 1,5 vez a largura e a altura, que cobre o retângulo inteiro.
+- **Traço do pincel:** `{"pontos": [[x, y], ...], "raio": r}`, com `x` e `y` em frações da largura e da altura, e `r` em fração do lado maior, de 0,005 a 0,25. Até 100 traços, 500 pontos em cada e 5.000 no total. Um ponto só vale como um círculo.
+- A imagem nunca volta do navegador: ele manda só as escolhas.
 
 ### Telas
 
 | Endereço | Uso | Quem |
 | --- | --- | --- |
 | `/acoes/` | só as áreas, sem nenhuma ação | todos |
-| `/acoes/<seção>/` | as ações da área, da mais nova para a mais antiga, 12 por página; no reflorestamento, o infográfico em cima | todos |
+| `/acoes/<seção>/` | as ações da área, da data mais nova para a mais antiga, 12 por página (`?page=`); no reflorestamento, o infográfico em cima | todos |
 | `/acoes/<seção>/<slug>/` | a ação, com fotos, relato, local e data | todos |
-| `/acoes/fotos/<uuid>.jpg` | foto pronta de ação publicada | todos |
-| `/painel/acoes/` | ações das seções que a pessoa administra | `pode_publicar` em alguma área |
-| `/painel/acoes/nova/`, `/painel/acoes/<id>/` | texto e fotos | `pode_publicar` na seção |
-| `/painel/acoes/<id>/publicar/`, `.../retirar/`, `.../excluir/` | só por POST | `pode_publicar` na seção |
-| `/painel/acoes/fotos/<uuid>/` | tela de borrar | `pode_publicar` na seção |
+| `/acoes/fotos/<uuid>.jpg` | foto pronta de ação publicada; para as outras, 404 | todos |
+| `/painel/acoes/` | ações das áreas em que a pessoa publica | `pode_publicar` em alguma área |
+| `/painel/acoes/nova/` | cria (`secao`, com o slug, `titulo`, `data`, `local`, `relato`), ainda fora do site | `pode_publicar` na seção escolhida |
+| `/painel/acoes/<id>/` | edita o texto e mostra as fotos | `pode_publicar` na seção da ação |
+| `/painel/acoes/<id>/fotos/` | recebe até 3 fotos (`fotos`, vários arquivos), só por POST | idem |
+| `/painel/acoes/<id>/publicar/`, `.../retirar/`, `.../excluir/` | só por POST | idem |
+| `/painel/acoes/fotos/<uuid>/` | tela de borrar | idem |
+| `/painel/acoes/fotos/<uuid>/imagem.jpg` | a foto, confirmada ou não | idem |
+| `/painel/acoes/fotos/<uuid>/excluir/` | só por POST | idem |
 | `/painel/infografico/` | os números | `pode_editar_infografico` |
 
-- Publicar é direto, sem fila. Retirar tira do ar sem apagar. Excluir apaga a ação e as fotos.
-- Tudo entra no log, na seção da ação: criar, alterar, publicar, retirar, excluir e confirmar foto, com o número de regiões borradas. Os números do infográfico entram na seção `reflorestamento`.
+- As telas públicas só aceitam GET e HEAD. Seção que não é área, ação de outra seção no endereço e ação não publicada respondem 404.
+- **Publicar** é direto, sem fila. Com foto ainda não confirmada, volta com o aviso e não publica. Fotos são opcionais. **Retirar** tira do ar sem apagar. **Excluir** apaga a ação, as fotos e os arquivos. Editar o texto de uma ação publicada vale na hora. Foto nova em ação publicada entra no site quando é confirmada.
+- **Foto pública:** o Nginx entrega, como nos modelos 3D (`X-Accel-Redirect` para `/_enviados/acoes/`, endereço interno que só alcança `media/acoes/`), com `nosniff` e `Cache-Control: no-cache`, para a foto retirada sair do ar logo.
+- **Nginx:** `/painel/acoes/` aceita corpo de até 32 MB, com os mesmos limites do portfólio.
+- **Formulário da tela de borrar:** `rosto-<n>` (caixa, `n` a partir de 1, na ordem de `rostos`), `tracos` (JSON), `descricao` (obrigatória) e `sem_crianca` (caixa). **Todos os rostos começam marcados para borrar.** Se o formulário voltar com erro, nada se perde.
+- **Sem JavaScript**, os rostos aparecem numerados sobre a foto, com uma caixa para cada um. **Com JavaScript**, dá para tocar no rosto para marcar ou desmarcar, e o pincel funciona com mouse e dedo, com tamanho ajustável e "Desfazer". Pelo teclado, as setas movem um círculo sobre a foto e Enter o aplica. A tela mostra onde vai borrar antes de confirmar. O arquivo é `js/borrao.js`, carregado só nela.
+- **Infográfico:** `/painel/infografico/` tem oito linhas, `numero-<n>-valor` e `numero-<n>-rotulo`. Linha vazia é ignorada, e pela metade volta com erro. Sem nenhum número, a seção do infográfico não aparece no site.
+- Menu do painel: "Ações" e "Infográfico" para quem pode. Menu público e página inicial: "Ações".
+
+### Log
+
+Na seção da ação (o infográfico, em `reflorestamento`):
+
+| Ação | `acao` | `item` | `detalhe` |
+| --- | --- | --- | --- |
+| Criar, editar (se mudou), excluir | `criou`, `alterou`, `excluiu` | `Ação <título>` | na edição, os nomes dos campos |
+| Publicar e retirar, se mudou | `publicou`, `alterou` | `Ação <título>` | ao retirar, `retirada do site` |
+| Confirmar foto | `alterou` | `Ação <título>` | `foto confirmada sem rosto de criança; rostos achados: 3, borrados: 2, traços: 1` |
+| Excluir foto | `alterou` | `Ação <título>` | `foto excluída` |
+| Números, se mudaram | `alterou` | `Números do infográfico` | |
 
 ## Risks / Trade-offs
 
-- A detecção erra. O que protege a criança é a pessoa que confere cada foto antes de publicar.
+- A detecção erra. O que protege a criança é a pessoa que confere cada foto.
 - O OpenCV aumenta a imagem do Docker em cerca de 170 MB.
-- Quem administra a seção vê a foto sem borrão até confirmar. Uma cópia de segurança feita nesse intervalo pode guardá-la: `media/acoes-rascunho/` precisa ficar fora das cópias.
+- Quem publica na seção vê a foto sem borrão até confirmar. Uma cópia de segurança feita nesse intervalo pode guardá-la: `media/acoes-rascunho/` precisa ficar fora das cópias.
