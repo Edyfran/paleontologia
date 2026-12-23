@@ -797,3 +797,26 @@ def test_lista_nao_consulta_por_linha(quem):
 
     assert botoes and len(mais_botoes) > len(botoes)
     assert muitas == poucas
+
+
+def test_troca_em_andamento_nao_desfaz_a_redefinicao():
+    """Redefinir a senha, "Administrador do portal redefine": quem ainda usava a
+    senha antiga não consegue gravar outra por cima da provisória."""
+    from contas import servicos
+    from contas.forms import TrocaDeSenha
+
+    antiga, nova, provisoria = senha_nova(), senha_nova(), senha_nova()
+    pessoa = alvo(senha=antiga)
+    troca = TrocaDeSenha(
+        pessoa,
+        {"old_password": antiga, "new_password1": nova, "new_password2": nova},
+    )
+    assert troca.is_valid(), troca.errors
+    servicos.redefinir_senha(autor(), do_banco(pessoa), provisoria)
+
+    with pytest.raises(PermissionDenied):
+        troca.save()
+
+    depois = do_banco(pessoa)
+    assert depois.check_password(provisoria)
+    assert depois.deve_trocar_senha
