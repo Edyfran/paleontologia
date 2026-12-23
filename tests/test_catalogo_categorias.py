@@ -57,7 +57,7 @@ def test_categoria_nova(client, quem):
     entrar_como(client, quem)
     assert client.get(NOVA).status_code == 200
 
-    resposta = client.post(NOVA, {"nome": "Xilogravura"})
+    resposta = client.post(NOVA, {"nome": "Xilogravura", "cor": "ocre"})
 
     assert resposta.status_code == 302
     assert nomes() == ["Xilogravura"]
@@ -138,7 +138,8 @@ def test_categoria_nome_recusado(client, onde, nome):
     outra = categoria("Tecido")
     entrar_como(client)
 
-    resposta = client.post(NOVA if onde == "nova" else renomear(outra), {"nome": nome})
+    endereco = NOVA if onde == "nova" else renomear(outra)
+    resposta = client.post(endereco, {"nome": nome, "cor": "ocre"})
 
     assert resposta.status_code == 200
     assert nomes() == ["Crochê", "Tecido"]
@@ -152,7 +153,7 @@ def test_categoria_nomes_no_limite_e_slugs_diferentes(client):
     entrar_como(client)
 
     for nome in ("Crochê", "Croche", "3D", "y" * 60):
-        assert client.post(NOVA, {"nome": nome}).status_code == 302, nome
+        assert client.post(NOVA, {"nome": nome, "cor": "ocre"}).status_code == 302, nome
 
     slugs = list(Categoria.objects.values_list("slug", flat=True))
     assert len(set(slugs)) == 4
@@ -162,15 +163,19 @@ def test_categoria_nomes_no_limite_e_slugs_diferentes(client):
 def test_categoria_renomear_mantem_o_slug_e_registra(client):
     """Categorias cadastráveis (design: `slug` não muda; log de criar e renomear)."""
     entrar_como(client)
-    client.post(NOVA, {"nome": "Croche"})
+    client.post(NOVA, {"nome": "Croche", "cor": "verde"})
 
     from catalogo.models import Categoria
 
     cat = Categoria.objects.get()
     slug = cat.slug
     assert client.get(renomear(cat)).status_code == 200
-    assert client.post(renomear(cat), {"nome": "Croche"}).status_code == 302
-    assert client.post(renomear(cat), {"nome": "Crochê fino"}).status_code == 302
+    assert (
+        client.post(renomear(cat), {"nome": "Croche", "cor": "verde"}).status_code
+        == 302
+    )
+    novo = {"nome": "Crochê fino", "cor": "verde"}
+    assert client.post(renomear(cat), novo).status_code == 302
 
     cat.refresh_from_db()
     assert (cat.nome, cat.slug) == ("Crochê fino", slug)
@@ -184,7 +189,12 @@ def test_categoria_inexistente(client):
     """Categorias cadastráveis (design: renomear pelo id)."""
     entrar_como(client)
 
-    assert client.post("/painel/categorias/999999/", {"nome": "A"}).status_code == 404
+    assert (
+        client.post(
+            "/painel/categorias/999999/", {"nome": "A", "cor": "ocre"}
+        ).status_code
+        == 404
+    )
 
 
 def test_categorias_em_ordem_alfabetica(client):
@@ -206,8 +216,8 @@ def test_falha_do_log_desfaz(acao):
     client = Client(raise_request_exception=False)
     usuario = entrar_como(client, "artesao" if acao == "portfolio" else "portal")
     endereco, dados = {
-        "criar": (NOVA, {"nome": "Tecido"}),
-        "renomear": (renomear(cat), {"nome": "Tecido"}),
+        "criar": (NOVA, {"nome": "Tecido", "cor": "ocre"}),
+        "renomear": (renomear(cat), {"nome": "Tecido", "cor": "ocre"}),
         "portfolio": (None, {"categoria": cat.slug}),
     }[acao]
     if acao == "portfolio":
@@ -231,10 +241,9 @@ def test_categoria_criada_duas_vezes_ao_mesmo_tempo():
         client = Client(raise_request_exception=False)
         client.force_login(personagem("portal"))
         clientes.append(client)
+    tecido = {"nome": "Tecido", "cor": "ocre"}
     try:
-        codigos = em_paralelo(
-            lambda c: c.post(NOVA, {"nome": "Tecido"}).status_code, clientes, 4
-        )
+        codigos = em_paralelo(lambda c: c.post(NOVA, tecido).status_code, clientes, 4)
     finally:
         consertar_o_log()
 

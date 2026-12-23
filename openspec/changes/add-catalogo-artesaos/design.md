@@ -103,8 +103,8 @@ Um portfólio está no site quando tem `descricao`, o vínculo é de artesão, a
 
 - **`contas.Perfil.email_publico`** (até 254, `EmailField`) e **`contas.Perfil.whatsapp`** (como `telefone`): opcionais, só no perfil de artesão, como o endereço; em um perfil de guia, o envio é recusado. Entram em `CAMPOS_ENVIO`. O formulário não preenche o e-mail com o da conta. Vazio, some.
 - O aviso do formulário passa a dizer que os dados também entram no PDF do catálogo e que quem já baixou continua com ele.
-- **`Categoria.cor`**: `terracota`, `ocre`, `verde`, `azul` ou `roxo`, escolhida ao criar e ao renomear. O formulário de categoria nova sugere a menos usada. A migração distribui as cores entre as categorias que já existem, em ordem alfabética. As cores em si ficam no CSS e no arquivo de estilo do PDF.
-- **`Arquivo.miniatura`**: JPEG de até 640 px no lado maior, feito no mesmo processo separado que regrava a imagem, e apagado junto com ela. Vazio nas imagens de antes: aí vale a imagem inteira.
+- **`Categoria.cor`**: `terracota`, `ocre`, `verde`, `azul` ou `roxo`, escolhida ao criar e ao renomear. O formulário de categoria nova sugere a menos usada. A migração distribui as cores entre as categorias que já existem, em ordem alfabética, na ordem acima e em ciclo, e pode ser desfeita. Sem cor, ou com cor fora da lista, o formulário volta com erro. As cores em si ficam no CSS e no arquivo de estilo do PDF.
+- **`Arquivo.miniatura`**: JPEG de até 640 px no lado maior, sem aumentar imagem menor, em `portfolios/`, feito no mesmo processo separado que regrava a imagem, e apagado junto com ela. Vazio nas imagens de antes: aí vale a imagem inteira.
 - **`Credito`** (`grupo` `equipe` ou `realizador`, `nome` até 120, `imagem` opcional, `ordem`): quem aparece nas duas últimas páginas do PDF. A imagem passa pelo mesmo `processar`, até 10 MB, e o arquivo antigo sai do disco ao trocar ou excluir. É guardada em `media/catalogo-creditos/`. No máximo 30 por grupo.
 - **`PdfGuardado`** (`categoria`, única, vazia no completo; `impressao`; `arquivo`; `criado_em`). O arquivo tem nome sorteado em `media/catalogo/`.
 
@@ -114,8 +114,8 @@ Só GET e HEAD, com `Cache-Control: no-cache`, para o que saiu do ar sumir no pe
 
 | Endereço | O que mostra |
 | --- | --- |
-| `/artesanato/` | categorias com ao menos um artesão no site, em ordem alfabética, com a cor, o nome e o número de artesãos; link para o PDF completo |
-| `/artesanato/<slug>/` | os artesãos da categoria, em quadros, por nome, 12 por página (`?pagina=`); link para o PDF dela |
+| `/artesanato/` | categorias com ao menos um artesão no site, em ordem alfabética, com a cor, o nome e o número de artesãos; link para o PDF completo, se houver algum |
+| `/artesanato/<slug>/` | os artesãos da categoria, em quadros, por nome, 12 por página (`?pagina=`, com a mesma regra das páginas do turismo); link para o PDF dela |
 | `/artesanato/imagens/<uuid>/` | a imagem grande com a descrição, o nome do artesão e a volta para a categoria |
 | `/artesanato/imagens/<uuid>.jpg` | o arquivo |
 | `/artesanato/imagens/<uuid>/miniatura.jpg` | a miniatura |
@@ -138,13 +138,13 @@ Log, na seção `artesaos`: `criou`, `alterou` (com os nomes dos campos em `deta
 
 - **WeasyPrint**, que monta o PDF a partir de um template HTML e CSS do Django. A imagem Docker e a verificação no GitHub instalam a biblioteca Pango, de que ele precisa. A fonte JetBrains Mono, livre e a mesma do modelo, fica em `catalogo/fontes/` com a licença.
 - **Páginas,** em A4 deitado: capa com o título "Catálogo digital" e "Artesanato de Sousa"; índice das categorias com a cor e o link para a página (só no completo); em cada categoria, uma folha de abertura e uma ficha por artesão, por nome; por fim, a equipe e os realizadores, se houver.
-- **Ficha:** a principal à esquerda; à direita, o nome, a categoria com a pegada na cor dela, a descrição, as três primeiras das outras imagens e o contato. Descrição longa diminui a letra e, se ainda não couber, continua na folha seguinte; nada é cortado. Sem imagem, o texto ocupa a folha inteira. As imagens entram reduzidas, para o arquivo ser leve.
+- **Ficha:** a principal à esquerda; à direita, o nome, a categoria com a pegada na cor dela, a descrição, as três primeiras das outras imagens e o contato. O tamanho da letra sai do comprimento da descrição, sem montar a folha duas vezes; se não couber, continua na folha seguinte; nada é cortado. Sem imagem, o texto ocupa a folha inteira. As imagens entram reduzidas, para o arquivo ser leve.
 - **Artes** em `templates/catalogo/pdf/arte/`: `capa.svg`, `pegada.svg` e `faixa.svg`, desenhadas para o projeto. Trocar o arquivo e subir `VERSAO` troca a arte.
 - **Nada de fora:** o WeasyPrint só abre, por um buscador próprio, as artes, as fontes e as imagens daquele catálogo. Qualquer outro endereço é recusado, e todo texto é escapado pelo Django.
 
 ### Quando o PDF é refeito
 
-- `catalogo.pdf.dados(categoria)` devolve, em listas e textos simples, tudo o que o PDF mostra. O template só recebe isso. A `impressao` é o SHA-256 desses dados com `VERSAO`, que muda quando o desenho muda.
+- `catalogo.pdf.dados(categoria=None)` (sem categoria, o completo) devolve, em listas e textos simples, tudo o que o PDF mostra. O template só recebe isso. A `impressao` é o SHA-256 desses dados com `VERSAO`, que muda quando o desenho muda.
 - `catalogo.pdf.atualizar()` refaz só os PDFs cuja impressão não bate, apaga os que não têm mais ninguém e troca o arquivo depois que o novo está pronto. Uma trava no banco deixa um só trabalhar por vez; quem não a consegue sai sem erro. Ao terminar, confere de novo, para pegar o que mudou no meio. É o que roda `python manage.py gerar_catalogos`.
 - `catalogo.pdf.pedir()` chama `catalogo.pdf.iniciar_processo()`, que roda o comando em outro processo (`gerar_catalogos --espera 10`), em prioridade baixa, sem segurar o pedido, com limite de 10 minutos. É chamado depois que a transação termina, quando muda ou some um `Perfil` de artesão, um `Portfolio`, uma `Categoria`, um `Credito`, um vínculo de artesão ou a conta dele. Se nada público mudou, não inicia nada. Várias mudanças na mesma transação pedem uma vez só. O comando pega a trava e espera 10 segundos antes de ler o catálogo, para juntar aprovações seguidas em uma geração.
 - **No download,** o portal compara a impressão guardada com a de agora. Se não bate, responde 503 com `Retry-After: 30`, uma página que diz que o PDF está sendo atualizado, e pede a atualização de novo, no máximo uma vez por minuto em cada processo do portal. Assim uma falha se conserta sozinha, sem agendamento.
