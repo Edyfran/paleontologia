@@ -32,6 +32,7 @@ O painel já tem login, papéis, cadastro de pessoas e aprovação de perfis. Ro
 | Envio recusado porque o papel foi tirado | `recusou` | nome de usuário do dono | a do envio |
 
   Cadastrar pessoa gera um registro só, e não um da pessoa e outro do papel.
+- **Formato:** o papel aparece com o rótulo ("Artesão"), a pessoa com o nome de usuário e a data como `dd/mm/aaaa hh:mm`. No envio e na aprovação, o `detalhe` lista os nomes dos campos que mudam. Reenviar o mesmo texto cria um envio novo e por isso gera registro.
 - **Sem seção**, o registro só aparece para o administrador do portal.
 - **Tela `/painel/registros/`**, só por GET (outro método responde 405): os mais novos primeiro, 50 por página (`?page=`), com data e hora de Fortaleza, pessoa, ação, item, detalhe e seção. Página fora do intervalo mostra a última. Sem login, vai para `/entrar/`. Quem não administra nada recebe 403. O link "Registros" aparece no menu só para quem pode ver.
 - **Sem edição:** não há endereço para alterar ou apagar, e o modelo não é registrado em nenhum admin.
