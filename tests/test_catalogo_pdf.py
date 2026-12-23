@@ -607,7 +607,7 @@ def test_pango_na_imagem_e_na_verificacao():
     assert re.search(r"^weasyprint==\d", requisitos, re.MULTILINE | re.IGNORECASE)
 
 
-@pytest.mark.parametrize("pasta", ["portfolios", "catalogo"])
+@pytest.mark.parametrize("pasta", ["portfolios", "catalogo", "catalogo-creditos"])
 def test_nginx_entrega_so_por_dentro(pasta):
     """PDF pronto para baixar (design: `location` internos)."""
     nginx = re.sub(r"#.*", "", (RAIZ / "docker" / "nginx.conf").read_text())
@@ -618,5 +618,4 @@ def test_nginx_entrega_so_por_dentro(pasta):
     assert "internal;" in bloco
     assert f"alias /vol/enviados/{pasta}/;" in bloco
     assert "nosniff" in bloco
-    assert "catalogo-creditos" not in nginx
     assert not re.search(r"/vol/enviados/?;", nginx)
