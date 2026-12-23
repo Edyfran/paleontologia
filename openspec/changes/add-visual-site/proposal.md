@@ -29,6 +29,7 @@ Só páginas públicas. O painel não muda. As páginas do Dinotour e do catálo
 
 - A página inicial não mostra "Últimas ações": o portal não tem página que misture as áreas (`add-acoes`). No lugar, há um cartão por área.
 - O rodapé não diz que o site nunca mostra a localização dos sítios, porque as coordenadas passaram a ser públicas.
+- O rodapé mostra as seis logos do catálogo de artesãos, por pedido de 2026-12-23, no lugar dos nomes com "logo provisório".
 - As contas de Instagram dos grupos da UFPB e da UFCG vieram do site em Astro. O formulário de contato, que não existe no portal, não veio.
 - Ficam de fora as partes que ainda não existem no portal: subprojetos, agenda, "o que vem por aí" e contato.
 
@@ -36,4 +37,3 @@ Só páginas públicas. O painel não muda. As páginas do Dinotour e do catálo
 
 - Traduzir o portal. `/en/` e `/es/` só dizem que a versão ainda não está pronta, como no site em Astro, mas sem prometer data.
 - Quais páginas institucionais serão refeitas: sobre, subprojetos, equipe, parceiros, agenda, cursos e contato.
-- Logos das instituições no rodapé. Por enquanto aparecem os nomes.
