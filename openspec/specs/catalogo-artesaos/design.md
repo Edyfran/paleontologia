@@ -88,7 +88,7 @@ Seguem as peças de `padrao-visual`, seção "Painel". O que é próprio daqui:
   4. o formulário: descrição, links, "Foto do artesão", um quadro para cada foto de produto que já existe, com a imagem, a descrição e a caixa de remover, o aviso dos limites e três quadros em contorno para fotos novas. O botão é "Enviar para aprovação".
 - **Erro no envio:** o aviso no alto do formulário diz que nada foi enviado e que os arquivos precisam ser escolhidos de novo.
 - **Novo portfólio:** a escolha da categoria e a frase de que ele começa vazio e nada aparece antes da aprovação.
-- **Equipe e realizadores:** botão "Incluir" e uma lista por grupo, com a imagem em 4 rem, o nome, a ordem, "Alterar" e "Excluir". Grupo vazio: "Ninguém ainda. O PDF sai sem esta página.". Excluir abre outra tela, que avisa que não dá para desfazer.
+- **Equipe e realizadores:** botão "Incluir" e uma lista por grupo, com a imagem em 4 rem, o nome, a ordem, "Alterar" e "Excluir". Grupo vazio: "Ninguém ainda. A página e o PDF saem sem esta parte.". Excluir abre outra tela, que avisa que não dá para desfazer.
 
 ### Log
 

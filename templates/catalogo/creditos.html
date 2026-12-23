@@ -4,7 +4,7 @@
 
 {% block painel %}
   <h1 class="font-display text-titulo-3 font-extrabold">Equipe e realizadores</h1>
-  <p>Aparecem nas últimas páginas do PDF do catálogo.</p>
+  <p>Aparecem no fim da página do artesanato e nas últimas páginas do PDF do catálogo.</p>
   <div><a class="btn btn-primary" href="{% url 'catalogo:novo_credito' %}">Incluir</a></div>
   {% for titulo, creditos in grupos %}
     <h2 class="text-lg font-bold">{{ titulo }}</h2>
@@ -17,7 +17,7 @@
           <a class="btn btn-sm btn-ghost" href="{% url 'catalogo:excluir_credito' credito.pk %}">Excluir<span class="sr-only"> {{ credito.nome }}</span></a>
         </li>
       {% empty %}
-        <li>Ninguém ainda. O PDF sai sem esta página.</li>
+        <li>Ninguém ainda. A página e o PDF saem sem esta parte.</li>
       {% endfor %}
     </ul>
   {% endfor %}
