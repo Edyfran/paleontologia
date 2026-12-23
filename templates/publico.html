@@ -3,7 +3,7 @@
 
 {% block conteudo %}
   <a href="#conteudo" class="pular-conteudo">Pular para o conteúdo</a>
-  <p class="aviso-construcao">{% include "_icone.html" with nome="info" classe="h-4 w-4" only %}O portal está em construção.</p>
+  <p class="aviso-construcao">{% include "_icone.html" with nome="info" classe="h-4 w-4" only %}Portal em construção: textos e imagens ainda podem mudar.</p>
   <header class="cabecalho">
     <div class="container-site cabecalho-linha">
       <div class="marca">
@@ -16,12 +16,18 @@
       <nav aria-label="Menu do portal" class="menu-largo">
         <ul>{% include "_menu.html" %}</ul>
       </nav>
-      <details class="menu-celular">
-        <summary><span class="menu-riscos" aria-hidden="true"><span></span><span></span><span></span></span>Menu</summary>
-        <nav aria-label="Menu do portal no celular">
-          <ul>{% include "_menu.html" %}</ul>
-        </nav>
-      </details>
+      <div class="flex flex-none items-center gap-2">
+        <div class="idiomas-na-barra">{% include "_idiomas.html" %}</div>
+        <details class="menu-celular">
+          <summary><span class="menu-riscos" aria-hidden="true"><span></span><span></span><span></span></span>Menu</summary>
+          <div class="menu-painel">
+            <nav aria-label="Menu do portal no celular" class="container-site">
+              <ul>{% include "_menu.html" %}</ul>
+            </nav>
+            <div class="container-site idiomas-no-menu">{% include "_idiomas.html" %}</div>
+          </div>
+        </details>
+      </div>
     </div>
   </header>
   <main id="conteudo" tabindex="-1" class="flex flex-1 flex-col">

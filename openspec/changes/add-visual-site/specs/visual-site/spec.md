@@ -29,13 +29,18 @@ Origem: decidido
 
 #### Scenario: Botão "Menu" no computador
 
-- **WHEN** um visitante abre o portal em uma janela com menos de 1360 px de largura
+- **WHEN** um visitante abre o portal em uma janela de 640 px até menos de 1360 px de largura
 - **THEN** a barra mostra a marca, a escolha de idioma e o botão "Menu", e a lista das seções fica dentro do botão
 
 #### Scenario: Janela larga
 
 - **WHEN** a janela tem 1360 px ou mais
 - **THEN** as cinco seções aparecem abertas na barra, e o botão "Menu" some
+
+#### Scenario: Celular estreito
+
+- **WHEN** a janela tem menos de 640 px
+- **THEN** a barra mostra a marca e o botão "Menu", e a escolha de idioma fica dentro do botão
 
 ### Requirement: Escolha de idioma
 
