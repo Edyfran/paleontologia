@@ -1,4 +1,7 @@
 {% if dados.telefone %}<p class="wrap-anywhere">Telefone: {{ dados.telefone }}</p>{% endif %}
+{% if dados.whatsapp %}<p class="wrap-anywhere">WhatsApp: {{ dados.whatsapp }}</p>{% endif %}
+{% if dados.email_publico %}<p class="wrap-anywhere">E-mail público: {{ dados.email_publico }}</p>{% endif %}
+{% if dados.cidade %}<p class="wrap-anywhere">Cidade: {{ dados.cidade }}</p>{% endif %}
 {% if dados.endereco %}<p class="wrap-anywhere">Endereço: {{ dados.endereco }}{% if not dados.publicar_endereco %} (não aparece no site){% endif %}</p>{% endif %}
 {% if dados.redes %}
   <p>Redes e site:</p>

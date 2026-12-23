@@ -5,10 +5,22 @@ numpy==2.5.5
 opencv-python-headless==5.1.0.95
 Pillow==13.0.0
 psycopg[binary]==3.3.10
+weasyprint==70.0
 
 # Dependências das anteriores
 asgiref==3.14.0
+brotli==1.2.1
+cffi==2.1.1
+cssselect2==0.10.1
+fonttools==4.69.1
 packaging==26.4
 psycopg-binary==3.3.10
+pycparser==3.12
+pydyf==0.13.0
+pyphen==0.19.0
 sqlparse==0.6.1
+tinycss2==1.5.1
+tinyhtml5==2.1.0
 tzdata==2026.6; sys_platform == "win32"
+webencodings==0.6.1
+zopfli==0.4.3

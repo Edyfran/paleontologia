@@ -176,3 +176,23 @@ header :focus-visible {
   aspect-ratio: auto;
   max-height: none;
 }
+
+/* Cores das categorias do catálogo. No PDF: templates/catalogo/pdf/estilo.css e as artes.
+   O nome da categoria sempre aparece junto. */
+.cor-terracota { --cor-da-categoria: #a5533a; }
+.cor-ocre { --cor-da-categoria: #d9a441; }
+.cor-verde { --cor-da-categoria: #55604a; }
+.cor-azul { --cor-da-categoria: #2f6f82; }
+.cor-roxo { --cor-da-categoria: #7a3f63; }
+
+.marca-de-cor {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--cor-da-categoria);
+}
+
+.faixa-de-cor {
+  border-left: 0.5rem solid var(--cor-da-categoria);
+}

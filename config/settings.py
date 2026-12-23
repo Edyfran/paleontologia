@@ -120,6 +120,9 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 # No servidor, o Django confere e o Nginx entrega os STL (docker/nginx.conf).
 NGINX_ENTREGA = os.environ.get("PORTAL_NGINX_ENTREGA") == "1"
+
+# Deixa `carregar_exemplos` rodar. Só em portal de teste.
+EXEMPLOS = os.environ.get("PORTAL_EXEMPLOS") == "1"
 # Criada e esvaziada por docker/entrada.sh. Sem ela, vale a pasta do sistema.
 _TEMPORARIOS = MEDIA_ROOT / "temporarios"
 FILE_UPLOAD_TEMP_DIR = _TEMPORARIOS if _TEMPORARIOS.is_dir() else None

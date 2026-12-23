@@ -1,0 +1,19 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}{% if credito %}Alterar{% else %}Incluir{% endif %} no catálogo{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{% if credito %}Alterar {{ credito.nome }}{% else %}Incluir na equipe ou nos realizadores{% endif %}</h1>
+  <p class="alert alert-warning">O nome e a imagem saem no PDF público do catálogo. É preciso ter a autorização de cada pessoa e de cada instituição.</p>
+  {% if credito.imagem %}
+    <img class="max-h-48 w-auto max-w-full self-start rounded-box bg-white" src="{% url 'catalogo:imagem_de_credito' credito.pk %}" alt="Imagem atual de {{ credito.nome }}">
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" class="flex max-w-lg flex-col gap-4" novalidate>
+    {% csrf_token %}
+    {% include "painel/_campos.html" %}
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn btn-primary">Salvar</button>
+      <a class="btn btn-ghost" href="{% url 'catalogo:creditos' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

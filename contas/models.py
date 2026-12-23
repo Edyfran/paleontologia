@@ -128,6 +128,9 @@ class Perfil(models.Model):
         "endereco",
         "publicar_endereco",
         "redes",
+        "email_publico",
+        "whatsapp",
+        "cidade",
     )
 
     vinculo = models.OneToOneField(
@@ -140,6 +143,11 @@ class Perfil(models.Model):
     endereco = models.CharField("endereço", max_length=200, blank=True)
     publicar_endereco = models.BooleanField("publicar endereço", default=False)
     redes = models.JSONField("redes", default=list, blank=True)
+    # Só do artesão. Nunca é preenchido com o e-mail da conta.
+    email_publico = models.EmailField("e-mail público", max_length=254, blank=True)
+    whatsapp = models.CharField("WhatsApp", max_length=20, blank=True)
+    # Separada do endereço, que só é público com a opção ligada.
+    cidade = models.CharField("cidade", max_length=80, blank=True)
 
     class Meta:
         verbose_name = "perfil"
@@ -160,17 +168,24 @@ class Perfil(models.Model):
 
     def conferir_envio(self, dados):
         """Só confere o que veio: um envio antigo pode não ter o contato."""
-        for campo in ("telefone", "endereco"):
+        for campo in ("telefone", "endereco", "email_publico", "whatsapp", "cidade"):
             if not isinstance(dados.get(campo, ""), str):
                 raise ValidationError("Há um dado de contato inválido.")
-        telefone = dados.get("telefone")
-        if telefone and contato.telefone_padrao(telefone) != telefone:
-            raise ValidationError("O telefone está fora do padrão.")
+        for campo, nome in (("telefone", "telefone"), ("whatsapp", "WhatsApp")):
+            numero = dados.get(campo)
+            if numero and contato.telefone_padrao(numero) != numero:
+                raise ValidationError(f"O {nome} está fora do padrão.")
+        artesao = self.vinculo.papel == Vinculo.Papel.ARTESAO
+        do_artesao = ("email_publico", "whatsapp", "cidade")
+        if any(dados.get(c) for c in do_artesao) and not artesao:
+            raise ValidationError(
+                "Só o perfil de artesão tem e-mail, WhatsApp e cidade."
+            )
         publicar = dados.get("publicar_endereco", self.publicar_endereco)
         if not isinstance(publicar, bool):
             raise ValidationError("Há um dado de contato inválido.")
         endereco = dados.get("endereco", self.endereco)
-        if (endereco or publicar) and self.vinculo.papel != Vinculo.Papel.ARTESAO:
+        if (endereco or publicar) and not artesao:
             raise ValidationError("Só o perfil de artesão tem endereço.")
         if publicar and not endereco:
             raise ValidationError("Não há endereço para publicar.")

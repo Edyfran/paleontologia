@@ -93,9 +93,15 @@ def remover_papel(vinculo, quem):
 def enviar_perfil(vinculo, autor, dados):
     """Põe o perfil na fila. Tirar o endereço do site não espera a aprovação."""
     perfil, _ = Perfil.objects.get_or_create(vinculo=vinculo)
-    if dados.get("publicar_endereco") is False and Perfil.objects.filter(
-        pk=perfil.pk, publicar_endereco=True
-    ).update(publicar_endereco=False):
+    ligado = (
+        Perfil.objects.select_for_update()
+        .filter(pk=perfil.pk, publicar_endereco=True)
+        .first()
+    )
+    if dados.get("publicar_endereco") is False and ligado:
+        # Com `save`, e não `update`: o sinal dele pede os PDFs de novo.
+        ligado.publicar_endereco = False
+        ligado.save(update_fields=["publicar_endereco"])
         registrar(
             autor,
             "alterou",

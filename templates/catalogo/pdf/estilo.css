@@ -1,0 +1,153 @@
+/* Estilo do PDF do catálogo: 16:9, com as medidas do catálogo de referência
+   (1440 por 810). Ao mudar o desenho, suba `VERSAO` em catalogo/pdf.py. */
+@font-face { font-family: PortalMono; font-weight: 400; src: url("catalogo:fontes/jetbrains-mono-latin-400-normal.woff2"); }
+@font-face { font-family: PortalMono; font-weight: 700; src: url("catalogo:fontes/jetbrains-mono-latin-700-normal.woff2"); }
+@font-face { font-family: PortalMonoExtra; font-weight: 400; src: url("catalogo:fontes/jetbrains-mono-latin-ext-400-normal.woff2"); }
+@font-face { font-family: PortalMonoExtra; font-weight: 700; src: url("catalogo:fontes/jetbrains-mono-latin-ext-700-normal.woff2"); }
+
+@page { size: 1440px 810px; margin: 0; background-color: #e9e2d0; }
+
+@page capa {
+  background: #ffffff url("catalogo:arte/capa.jpg") no-repeat 0 0 / 1440px 810px;
+}
+
+@page indice {
+  background-color: #e9e2d0;
+  background-image: url("catalogo:arte/seixos.png"), url("catalogo:arte/morros-do-indice.jpg");
+  background-position: 1336px -43px, 0 0;
+  background-size: 104px 153px, 680px 810px;
+  background-repeat: no-repeat;
+}
+
+@page abertura {
+  background-color: #e9e2d0;
+  background-image: url("catalogo:arte/faixa.png"), url("catalogo:arte/morro-ocre-virado.png"), url("catalogo:arte/morro-areia-espelho.png");
+  background-position: 0 0, 1015px 0, 732px 583px;
+  background-size: 99px 810px, 425px 150px, 708px 227px;
+  background-repeat: no-repeat;
+}
+
+/* O fundo da folha se mede a partir da margem: os valores negativos a descontam. */
+@page ficha {
+  margin: 30px 24px 6px 114px;
+  background: #e9e2d0 url("catalogo:arte/faixa.png") no-repeat -114px -30px / 99px 810px;
+}
+
+@page equipe {
+  background-color: #e9e2d0;
+  background-image: url("catalogo:arte/seixos.png"), url("catalogo:arte/morro-areia.png"), url("catalogo:arte/morro-ocre-espelho.png");
+  background-position: 1336px -43px, -60px 678px, 1070px 670px;
+  background-size: 104px 153px, 425px 136px, 445px 140px;
+  background-repeat: no-repeat;
+}
+
+@page realizadores {
+  background: #e9e2d0 url("catalogo:arte/seixos.png") no-repeat 1336px 40px / 104px 153px;
+}
+
+/* "Mono" sozinho seria o apelido de sistema para outra letra. */
+html { font-family: PortalMono, PortalMonoExtra, monospace; color: #1c1a17; font-size: 19px; line-height: 1.4; }
+body, h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+img { display: block; }
+/* Nome, endereço e link longos quebram a linha: nada sai da folha. */
+body { overflow-wrap: anywhere; }
+hr { border: 0; border-top: 2px solid #d2ae74; margin: 0; }
+
+.capa { page: capa; position: relative; height: 810px; }
+.capa .logo { position: absolute; left: 472px; top: 40px; width: 466px; height: 88px; }
+.capa h1 { position: absolute; left: 0; top: 140px; width: 1440px; text-align: center; text-transform: uppercase; font-size: 62px; line-height: 75px; letter-spacing: 13px; }
+
+.indice { page: indice; break-before: page; height: 770px; padding: 40px 104px 0 680px; }
+.indice li { height: 139px; border-bottom: 2px solid #d2ae74; }
+.indice li:last-child { border-bottom: 0; }
+.indice a { display: flex; align-items: center; height: 139px; }
+.indice a img { flex: none; width: 93px; height: 118px; }
+.indice a span { flex: 1; min-width: 0; padding-left: 62px; font-size: 26px; line-height: 32px; letter-spacing: 3.5px; text-transform: uppercase; }
+
+.abertura { page: abertura; break-before: page; position: relative; height: 810px; }
+.abertura .pegada { position: absolute; left: 245px; top: 207px; width: 212px; height: 268px; }
+.abertura .titulo { margin-left: 553px; width: 868px; padding-top: 258px; }
+.abertura h2 { font-size: 56px; line-height: 68px; letter-spacing: 8px; text-transform: uppercase; }
+.abertura h2.longo { font-size: 40px; line-height: 50px; letter-spacing: 4px; }
+.abertura hr { margin: 32px 0 20px; }
+.abertura .tecnicas { font-size: 23px; margin-bottom: 36px; }
+.abertura .quantos { font-size: 19px; color: #57523f; }
+
+.ficha { page: ficha; break-before: page; display: flow-root; }
+.quadro { background: #dfd3bf; border-radius: 18px; }
+.foto { float: left; margin-top: 73px; width: 388px; height: 598px; padding: 14px; }
+.foto .retrato { width: 388px; height: 598px; border-radius: 14px; object-fit: cover; object-position: center top; }
+.foto .sem-foto { width: 212px; height: 268px; margin: 165px auto 0; }
+.ficha .texto { margin-left: 460px; }
+
+.ficha h3 { min-height: 62px; line-height: 1.22; margin-bottom: 6px; }
+h3.n1 { font-size: 46px; letter-spacing: 6px; }
+h3.n2 { font-size: 36px; letter-spacing: 3px; }
+h3.n3 { font-size: 30px; letter-spacing: 1px; }
+h3.n4 { font-size: 24px; }
+.categoria { display: table; border-collapse: separate; margin-bottom: 6px; }
+.categoria img { display: table-cell; width: 63px; height: 80px; }
+.categoria .etiqueta { display: table-cell; vertical-align: middle; padding-left: 14px; }
+.categoria p { display: inline-block; min-width: 190px; padding: 12px 20px; border-radius: 10px; background: #e8c983; text-align: center; font-size: 25px; line-height: 30px; text-transform: uppercase; }
+.descricao { border-top: 2px solid #d2ae74; padding-top: 24px; min-height: 162px; }
+.descricao p { margin-bottom: 10px; }
+.ficha.grande .descricao { font-size: 19.5px; line-height: 27px; }
+.ficha.media .descricao { font-size: 16px; line-height: 22px; }
+.ficha.miuda .descricao { font-size: 13.5px; line-height: 17px; padding-top: 12px; }
+/* Descrição longa: foto do artesão menor, para o texto ter mais largura. */
+.ficha.miuda .foto { width: 290px; }
+.ficha.miuda .foto .retrato { width: 290px; }
+.ficha.miuda .foto .sem-foto { width: 180px; height: 227px; margin-top: 185px; }
+.ficha.miuda .texto { margin-left: 362px; }
+
+.produtos { display: flex; gap: 20px; margin-top: 12px; break-inside: avoid; }
+.produtos .quadro { width: 230px; height: 223px; padding: 10px 16px; }
+.produtos img { width: 230px; height: 223px; border-radius: 12px; object-fit: cover; }
+.ficha.media .produtos .quadro, .ficha.media .produtos img { height: 165px; }
+.ficha.miuda .produtos { margin-top: 6px; }
+.ficha.miuda .produtos .quadro, .ficha.miuda .produtos img { height: 126px; }
+.ficha.apertada .produtos .quadro, .ficha.apertada .produtos img { height: 150px; }
+
+.contato { margin-top: 14px; padding-top: 16px; border-top: 3px solid #d2ae74; font-size: 15px; line-height: 20px; }
+.contato .item { display: flex; align-items: center; gap: 14px; min-height: 44px; break-inside: avoid; }
+.contato .item img { width: 28px; height: 28px; flex: none; margin-left: 8px; }
+.contato .item p { flex: 1; min-width: 0; }
+.em-colunas { display: table; table-layout: fixed; width: 100%; break-inside: avoid; }
+.coluna { display: table-cell; vertical-align: middle; }
+.coluna:first-child { width: 38%; }
+.coluna:nth-child(2) { width: 42%; }
+.coluna + .coluna { border-left: 2px solid #d2ae74; padding-left: 8px; }
+/* Em lista, dois por linha, e o valor comprido ocupa a linha toda. */
+.em-lista { display: flex; flex-wrap: wrap; }
+.em-lista .item { width: 50%; }
+.em-lista .item.largo { width: 100%; }
+.ficha.apertada .contato { margin-top: 10px; padding-top: 8px; font-size: 14px; line-height: 18px; }
+.ficha.apertada .contato .item { min-height: 30px; gap: 12px; }
+.ficha.apertada .contato .item img { width: 22px; height: 22px; }
+
+.equipe, .realizadores { break-before: page; position: relative; height: 810px; text-align: center; }
+.equipe { page: equipe; }
+.realizadores { page: realizadores; }
+.equipe h2 { padding-top: 198px; font-size: 27px; line-height: 38px; font-weight: 400; color: #4d5642; }
+.equipe hr, .realizadores hr { width: 824px; margin: 0 auto; }
+.equipe hr { margin-top: 34px; }
+.equipe ul { display: flex; justify-content: center; gap: 26px; margin-top: 26px; }
+.equipe li { width: 246px; min-height: 318px; padding-top: 26px; padding-bottom: 14px; background: #dfd3bf; border-radius: 18px; }
+.equipe li p { margin: 20px 12px 0; font-size: 20px; line-height: 27px; font-weight: 700; }
+.equipe li.longo p { font-size: 15px; line-height: 20px; }
+.circulo { width: 148px; height: 148px; margin: 0 auto; border: 4px solid; border-radius: 50%; background: #e9e2d0; overflow: hidden; }
+.circulo img { width: 148px; height: 148px; object-fit: cover; object-position: center top; border-radius: 50%; }
+.borda-terracota .circulo { border-color: #a5533a; }
+.borda-ocre .circulo { border-color: #d9a441; }
+.borda-verde .circulo { border-color: #55604a; }
+.borda-azul .circulo { border-color: #2f6f82; }
+.borda-roxo .circulo { border-color: #7a3f63; }
+.equipe .logo { position: absolute; left: 548px; top: 675px; width: 345px; height: 65px; }
+.realizadores h2 { padding-top: 148px; font-size: 52px; line-height: 68px; text-transform: uppercase; }
+.realizadores .chamada { margin: 4px 0 30px; font-size: 24px; color: #4d5642; }
+.realizadores ul { display: flex; justify-content: center; gap: 20px; margin-top: 46px; }
+.realizadores li { width: 206px; font-size: 13px; line-height: 18px; }
+.marca { width: 174px; height: 220px; padding: 16px; margin-bottom: 12px; background: #ffffff; border-radius: 18px; }
+.marca img { width: 174px; height: 220px; object-fit: contain; }

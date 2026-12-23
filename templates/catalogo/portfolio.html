@@ -50,23 +50,29 @@
       {% include "catalogo/_campo.html" with campo=form.descricao %}
       {% include "catalogo/_campo.html" with campo=form.links %}
 
+      <fieldset class="flex min-w-0 flex-col gap-2 rounded-box bg-base-200 p-4">
+        <legend class="font-bold">Foto do artesão (opcional)</legend>
+        {% if foto %}
+          <img class="max-h-48 w-auto max-w-full self-start rounded-box" src="{% url 'catalogo:imagem' foto %}" alt="Sua foto">
+        {% endif %}
+        {% for campo in form.campos_da_foto %}{% include "catalogo/_campo.html" with campo=campo %}{% endfor %}
+      </fieldset>
+
       {% for imagem in form.blocos %}
         <fieldset class="flex min-w-0 flex-col gap-2 rounded-box bg-base-200 p-4">
-          <legend class="font-bold">Imagem {{ forloop.counter }}</legend>
+          <legend class="font-bold">Foto de produto {{ forloop.counter }}</legend>
           <img class="max-h-48 w-auto max-w-full self-start rounded-box" src="{% url 'catalogo:imagem' imagem.id %}" alt="{{ imagem.legenda|default:'Imagem sem descrição' }}">
           {% include "catalogo/_campo.html" with campo=imagem.descricao %}
-          <label class="flex items-center gap-3"><input type="radio" class="radio" name="principal" value="{{ imagem.id }}" {% if imagem.principal %}checked{% endif %}> Imagem principal</label>
           {% include "catalogo/_campo.html" with campo=imagem.remover %}
         </fieldset>
       {% endfor %}
 
-      <p class="text-sm">Até 12 imagens em cada portfólio, 3 novas por envio. JPEG, PNG ou WebP, com até 10 MB cada. A localização gravada pelo celular é apagada.</p>
+      <p class="text-sm">Até 3 fotos de produtos em cada portfólio, além da sua foto. JPEG, PNG ou WebP, com até 10 MB cada. A localização gravada pelo celular é apagada.</p>
       {% for lugar in form.lugares %}
         <fieldset class="flex min-w-0 flex-col gap-2 rounded-box border border-base-300 p-4">
-          <legend class="font-bold">Imagem nova {{ lugar.numero }} (opcional)</legend>
+          <legend class="font-bold">Foto de produto nova {{ lugar.numero }} (opcional)</legend>
           {% include "catalogo/_campo.html" with campo=lugar.arquivo %}
           {% include "catalogo/_campo.html" with campo=lugar.descricao %}
-          <label class="flex items-center gap-3"><input type="radio" class="radio" name="principal" value="{{ lugar.valor }}" {% if lugar.principal %}checked{% endif %}> Usar como principal</label>
         </fieldset>
       {% endfor %}
 

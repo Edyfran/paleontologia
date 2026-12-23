@@ -1,0 +1,24 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Equipe e realizadores{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Equipe e realizadores</h1>
+  <p>Aparecem nas últimas páginas do PDF do catálogo.</p>
+  <div><a class="btn btn-primary" href="{% url 'catalogo:novo_credito' %}">Incluir</a></div>
+  {% for titulo, creditos in grupos %}
+    <h2 class="text-lg font-bold">{{ titulo }}</h2>
+    <ul class="flex flex-col gap-3">
+      {% for credito in creditos %}
+        <li class="flex flex-wrap items-center gap-3 rounded-box bg-base-200 p-4">
+          {% if credito.imagem %}<img class="size-16 rounded-box bg-white object-contain" src="{% url 'catalogo:imagem_de_credito' credito.pk %}" alt="" loading="lazy">{% endif %}
+          <span class="mr-auto min-w-0 wrap-anywhere"><span class="font-bold">{{ credito.nome }}</span> <span class="block text-sm">Ordem: {{ credito.ordem }}</span></span>
+          <a class="btn btn-sm btn-outline" href="{% url 'catalogo:editar_credito' credito.pk %}">Alterar<span class="sr-only"> {{ credito.nome }}</span></a>
+          <a class="btn btn-sm btn-ghost" href="{% url 'catalogo:excluir_credito' credito.pk %}">Excluir<span class="sr-only"> {{ credito.nome }}</span></a>
+        </li>
+      {% empty %}
+        <li>Ninguém ainda. O PDF sai sem esta página.</li>
+      {% endfor %}
+    </ul>
+  {% endfor %}
+{% endblock %}

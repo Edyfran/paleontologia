@@ -1,7 +1,7 @@
 {% if pagina.has_other_pages %}
   <nav aria-label="{{ rotulo }}" class="flex flex-wrap items-center gap-3">
-    {% if pagina.has_previous %}<a class="btn btn-sm btn-outline" href="?{{ consulta }}page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+    {% if pagina.has_previous %}<a class="btn btn-sm btn-outline" href="?{{ consulta }}{{ parametro|default:'page' }}={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
     <span class="text-sm">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
-    {% if pagina.has_next %}<a class="btn btn-sm btn-outline" href="?{{ consulta }}page={{ pagina.next_page_number }}">Próxima</a>{% endif %}
+    {% if pagina.has_next %}<a class="btn btn-sm btn-outline" href="?{{ consulta }}{{ parametro|default:'page' }}={{ pagina.next_page_number }}">Próxima</a>{% endif %}
   </nav>
 {% endif %}

@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
-from django.core.paginator import Paginator
 from django.db.models import Prefetch
 from django.db.models.functions import Lower
 from django.http import Http404
@@ -8,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_safe
 
 from aprovacao import servicos as aprovacao
-from config.comum import avisar_escondidos, sem_copia_velha
+from config.comum import avisar_escondidos, pagina, sem_copia_velha
 from contas import permissoes
 from contas.acesso import no_painel
 from contas.models import Perfil
@@ -21,7 +20,7 @@ POR_PAGINA = 24
 
 
 def _pagina(request, itens):
-    return Paginator(itens, POR_PAGINA).get_page(request.GET.get("page"))
+    return pagina(request, itens, POR_PAGINA)
 
 
 # Telas públicas. As consultas carregam só o que a tela mostra: as coordenadas
