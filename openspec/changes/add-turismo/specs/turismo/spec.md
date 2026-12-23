@@ -19,7 +19,7 @@ Origem: ligação
 
 ### Requirement: Coordenadas públicas com rota
 
-Todo local e sítio publicado DEVE (MUST) mostrar as coordenadas e um botão que abre a rota no Google Maps.
+Todo local publicado DEVE (MUST) mostrar as coordenadas e um botão que abre a rota no Google Maps, salvo quando a opção de ocultar estiver ligada.
 
 Origem: decidido
 
@@ -65,3 +65,20 @@ Origem: ligação
 
 - **WHEN** um guia marca que faz o roteiro criado por outro
 - **THEN** a página do roteiro lista os dois guias
+
+### Requirement: Opção de ocultar as coordenadas
+
+Cada local DEVE (MUST) ter uma opção para ocultar as coordenadas, desligada por padrão.
+
+Origem: decidido
+
+#### Scenario: Cadastro novo
+
+- **WHEN** uma pessoa autorizada cadastra um local sem mexer na opção
+- **THEN** as coordenadas e o botão de rota aparecem para o público
+
+#### Scenario: Coordenadas ocultas
+
+- **WHEN** a opção de ocultar está ligada e um visitante abre a página
+- **THEN** a página não mostra as coordenadas, o ponto no mapa nem o botão de rota
+- **AND** as coordenadas não aparecem no código da página nem em outra resposta pública do portal

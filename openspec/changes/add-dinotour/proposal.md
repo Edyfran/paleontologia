@@ -26,7 +26,7 @@ Depende de `add-login-permissoes`. O login e o painel antigos em Flask deixam de
 
 ## Pendente
 
-- Confirmar as coordenadas públicas. A regra RNF06 de `docs/planejamento-site.md` só permite mostrar coordenadas de geossítios abertos à visitação. Não publicar coordenadas antes dessa confirmação.
+- A regra RNF06 de `docs/planejamento-site.md` foi substituída por esta especificação e precisa ser atualizada no documento.
 - Banda do servidor. Com 8K a 80 Mbps (taxa suposta), 20 pessoas ao mesmo tempo pedem cerca de 1,6 Gbps.
 - Se só houver 8K, celular ou computador que não toque 8K fica sem vídeo. Falta decidir as versões menores.
 - O que fazer com o Dinotour antigo depois da troca.
