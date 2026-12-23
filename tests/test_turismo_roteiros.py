@@ -156,7 +156,7 @@ def test_reenvio_substitui_o_pendente(client, guia, locais):
     assert envios().count() == 1 and roteiros().count() == 1
     decidir(roteiro)
     assert roteiro.nome == "Novo nome"
-    assert roteiro.slug == "roteiro-das-pegadas", "o slug vem do primeiro nome"
+    assert roteiro.slug == "novo-nome", "acompanha o nome até a publicação"
 
 
 def test_slug_nao_se_repete(client, guia, locais):
