@@ -254,7 +254,7 @@ def test_entrada_certa_zera_so_aquele_endereco():
 
 @pytest.mark.parametrize(
     "primeiro, segundo",
-    [("203.0.113.10", "203.0.113.11"), ("2001:db8::1", "2001:db8::2")],
+    [("203.0.113.10", "203.0.113.11"), ("2001:db8:0:1::1", "2001:db8:0:2::1")],
 )
 def test_endereco_vem_do_x_real_ip(primeiro, segundo):
     """Bloqueio após senhas erradas, "Dono da conta em outra rede" (design:
