@@ -8,7 +8,7 @@ Dá ao portal a aparência do site em Astro, que serve de modelo, sem levar o vi
 
 ### Requirement: Cabeçalho das páginas públicas
 
-Toda página pública DEVE (MUST) ter o mesmo cabeçalho, com a marca do projeto, que leva ao início, e o menu com Artesanato, Turismo, Dinotour, Modelos 3D e Ações.
+Toda página pública DEVE (MUST) ter o mesmo cabeçalho, com a marca do projeto, que leva ao início, a escolha de idioma e o menu com Artesanato, Turismo, Dinotour, Modelos 3D e Ações.
 
 Origem: decidido
 
@@ -26,6 +26,33 @@ Origem: decidido
 
 - **WHEN** um visitante abre o portal no celular com o JavaScript desligado
 - **THEN** o botão "Menu" abre a lista com as cinco seções
+
+#### Scenario: Botão "Menu" no computador
+
+- **WHEN** um visitante abre o portal em uma janela com menos de 1360 px de largura
+- **THEN** a barra mostra a marca, a escolha de idioma e o botão "Menu", e a lista das seções fica dentro do botão
+
+#### Scenario: Janela larga
+
+- **WHEN** a janela tem 1360 px ou mais
+- **THEN** as cinco seções aparecem abertas na barra, e o botão "Menu" some
+
+### Requirement: Escolha de idioma
+
+O cabeçalho DEVE (MUST) oferecer português, inglês e espanhol, com o idioma atual marcado, e não DEVE (MUST) dar a entender que o portal já está traduzido.
+
+Origem: decidido
+
+#### Scenario: Página em português
+
+- **WHEN** um visitante abre qualquer página pública do portal
+- **THEN** a escolha de idioma tem PT, que leva a `/`, EN, que leva a `/en/`, e ES, que leva a `/es/`, com PT marcado como o atual
+
+#### Scenario: Idioma sem tradução
+
+- **WHEN** um visitante escolhe inglês ou espanhol
+- **THEN** a página diz, nesse idioma, que a versão ainda não está pronta e tem um link para a versão em português
+- **AND** a escolha de idioma marca o idioma escolhido
 
 ### Requirement: Rodapé das páginas públicas
 

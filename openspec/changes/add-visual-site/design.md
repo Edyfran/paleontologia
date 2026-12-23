@@ -9,9 +9,15 @@
 ## Menu
 
 - Itens em um arquivo só, `_menu.html`, usado no computador, no celular e no rodapé.
-- No celular o menu é um `<details>`: abre sem JavaScript, com o dedo ou o teclado.
+- Abaixo de 1360 px (85rem, a mesma medida do site em Astro) o menu é um `<details>`: abre sem JavaScript, com o dedo ou o teclado.
 - São dois `<nav>` com nomes diferentes. O CSS esconde um deles conforme a largura.
 - A seção aberta leva `aria-current`: `page` na página do próprio link e `true` nas outras da seção.
+
+## Idioma
+
+- `_idiomas.html` é um grupo (`role="group"`) com os três links, fora dos `<nav>`. Abaixo de 640 px ele vai para dentro do botão "Menu", por falta de espaço.
+- O idioma atual leva `aria-current="true"`. O texto visível é a sigla, e o leitor de tela ouve o nome do idioma.
+- `/en/` e `/es/` são páginas fixas. O trecho nelas leva o atributo `lang` do idioma.
 
 ## Desenhos
 
