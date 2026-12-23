@@ -1,0 +1,36 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Meu perfil{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Meu perfil de {{ vinculo.get_papel_display|lower }}</h1>
+
+  <section aria-labelledby="no-ar" class="card bg-base-200">
+    <div class="card-body gap-2 p-4">
+      <h2 id="no-ar" class="card-title">Aprovado (vai para o site)</h2>
+      {% if publicado.nome_publico %}
+        <p class="font-bold wrap-anywhere">{{ publicado.nome_publico }}</p>
+        <div class="wrap-anywhere">{{ publicado.apresentacao|linebreaks }}</div>
+      {% else %}
+        <p>Nada aprovado ainda.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if pendente %}
+    <section aria-labelledby="pendente" class="card border-2 border-warning">
+      <div class="card-body gap-2 p-4">
+        <h2 id="pendente" class="card-title">Esperando aprovação</h2>
+        <p class="font-bold wrap-anywhere">{{ pendente.dados.nome_publico }}</p>
+        <div class="wrap-anywhere">{{ pendente.dados.apresentacao|linebreaks }}</div>
+      </div>
+    </section>
+  {% endif %}
+
+  <h2 class="text-lg font-bold">Alterar</h2>
+  <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
+    {% csrf_token %}
+    {% include "painel/_campos.html" %}
+    <button type="submit" class="btn btn-primary">Enviar para aprovação</button>
+  </form>
+{% endblock %}

@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "contas",
+    "aprovacao",
     "paginas",
 ]
 
@@ -42,6 +43,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "contas.acesso.TrocaDeSenhaObrigatoria",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -59,6 +61,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "contas.context_processors.atalhos",
             ],
         },
     },
@@ -89,6 +92,10 @@ AUTH_PASSWORD_VALIDATORS = [
         "NumericPasswordValidator",
     )
 ]
+
+LOGIN_URL = "contas:entrar"
+LOGIN_REDIRECT_URL = "contas:painel"
+LOGOUT_REDIRECT_URL = "contas:entrar"
 
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Fortaleza"

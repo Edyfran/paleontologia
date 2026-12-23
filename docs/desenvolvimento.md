@@ -11,6 +11,16 @@ O portal só abre na própria máquina, porque ainda não há HTTPS. A porta mud
 
 O portal ainda responde só por HTTP. Não publique na internet antes da mudança que trata do HTTPS.
 
+## Entrar no painel
+
+O portal começa sem nenhuma conta. Crie o primeiro administrador do portal, que escolhe a própria senha:
+
+```sh
+docker compose exec web python manage.py createsuperuser
+```
+
+Depois entre em <http://localhost:8080/entrar/>. As outras pessoas são cadastradas pelo painel, com uma senha provisória que elas trocam na primeira entrada.
+
 ## Usuários do banco
 
 Na primeira subida, com o volume vazio, o banco tem duas contas:
