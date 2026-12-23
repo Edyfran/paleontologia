@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "contas",
     "aprovacao",
     "paginas",
+    "registro",
 ]
 
 MIDDLEWARE = [

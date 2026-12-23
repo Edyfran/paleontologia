@@ -21,6 +21,7 @@ COPY config config
 COPY contas contas
 COPY aprovacao aprovacao
 COPY paginas paginas
+COPY registro registro
 COPY templates templates
 COPY docker docker
 COPY --from=frente /montagem/frontend/dist frontend/dist

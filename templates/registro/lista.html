@@ -1,0 +1,29 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Registros{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Registros</h1>
+  <p class="text-sm">Quem fez o quê no painel. Os mais novos aparecem primeiro.</p>
+  <ul class="flex flex-col gap-3">
+    {% for registro in pagina %}
+      <li class="card bg-base-200">
+        <div class="card-body min-w-0 gap-1 p-4 wrap-anywhere">
+          <p class="text-sm"><time datetime="{{ registro.quando|date:'c' }}">{{ registro.quando|date:"d/m/Y H:i" }}</time></p>
+          <p><strong>{{ registro.autor.get_full_name|default:registro.autor.username }}</strong>{% if registro.autor.get_full_name %} ({{ registro.autor.username }}){% endif %} {{ registro.get_acao_display }}: <strong>{{ registro.item }}</strong></p>
+          {% if registro.detalhe %}<p class="text-sm">{{ registro.detalhe }}</p>{% endif %}
+          <p class="text-sm">Seção: {{ registro.secao|default:"nenhuma" }}</p>
+        </div>
+      </li>
+    {% empty %}
+      <li>Nada registrado ainda.</li>
+    {% endfor %}
+  </ul>
+  {% if pagina.has_other_pages %}
+    <nav aria-label="Páginas dos registros" class="flex flex-wrap items-center gap-3">
+      {% if pagina.has_previous %}<a class="btn btn-sm btn-outline" href="?page={{ pagina.previous_page_number }}">Mais novos</a>{% endif %}
+      <span class="text-sm">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+      {% if pagina.has_next %}<a class="btn btn-sm btn-outline" href="?page={{ pagina.next_page_number }}">Mais antigos</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

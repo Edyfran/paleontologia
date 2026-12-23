@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.core.exceptions import PermissionDenied
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -103,7 +103,9 @@ def nova_pessoa(request):
     if form.is_valid():
         campos = ("username", "first_name", "last_name", "senha", "papel", "secao")
         try:
-            pessoa = servicos.cadastrar(**{c: form.cleaned_data[c] for c in campos})
+            pessoa = servicos.cadastrar(
+                quem=request.user, **{c: form.cleaned_data[c] for c in campos}
+            )
         except IntegrityError:
             form.add_error("username", "Este nome de usuário acabou de ser usado.")
         else:
@@ -127,7 +129,10 @@ def outro_papel(request):
         pessoa = form.cleaned_data["pessoa"]
         try:
             vinculo = servicos.dar_papel(
-                pessoa, form.cleaned_data["papel"], form.cleaned_data["secao"]
+                pessoa,
+                form.cleaned_data["papel"],
+                form.cleaned_data["secao"],
+                request.user,
             )
         except IntegrityError:
             form.add_error("papel", "Esta pessoa já tem este papel.")
@@ -199,8 +204,9 @@ def perfil(request, pk):
     )
     if form.is_valid():
         try:
-            alvo, _ = Perfil.objects.get_or_create(vinculo=vinculo)
-            aprovacao.enviar(request.user, alvo, vinculo.secao, form.cleaned_data)
+            with transaction.atomic():
+                alvo, _ = Perfil.objects.get_or_create(vinculo=vinculo)
+                aprovacao.enviar(request.user, alvo, vinculo.secao, form.cleaned_data)
         except (IntegrityError, aprovacao.AlvoInexistente):
             messages.error(request, "Este papel foi retirado. Nada foi enviado.")
             return redirect("contas:painel")
