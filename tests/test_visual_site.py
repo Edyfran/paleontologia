@@ -1136,9 +1136,8 @@ def test_movimento_sem_javascript(publicado):
     """Movimento, "Sem JavaScript"."""
     pagina = abrir("/")
 
-    script = um(pagina.todos("script"), "<script>")
-    assert re.search(r"/htmx\.min(\.[0-9a-f]{12})?\.js$", script.attrs.get("src", ""))
-    assert "defer" in script.attrs
+    # Nem o HTMX: `base-portal`, requisito "HTMX só onde é usado".
+    assert list(pagina.todos("script")) == []
     conteudo = miolo(pagina)
     for no in (conteudo, *conteudo.todos()):
         assert no.tag not in ("script", "noscript"), no.tag
