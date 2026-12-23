@@ -154,7 +154,7 @@ Na seção `dinotour`, com `item` igual a `Sítio <nome>`: `criou`, `alterou` (n
 
 ### Visual das páginas públicas
 
-Cores, fontes, cantos e espaços são os do tema (`src/styles/tema.css`), e as classes, as de `frontend/src/site.css` (veja `add-visual-site`). O que é só do mapa fica em `frontend/src/mapa.css`.
+Cores, fontes, cantos e espaços são os do tema (`src/styles/tema.css`), e as classes, as de `frontend/src/site.css` (veja `padrao-visual` e `visual-site`). O que é só do mapa fica em `frontend/src/mapa.css`.
 
 **`/dinotour/`**, de cima para baixo:
 

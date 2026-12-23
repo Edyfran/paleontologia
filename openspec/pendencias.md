@@ -12,7 +12,8 @@ A origem destes requisitos é "ligação", e a regra do projeto pede confirmaç�
 
 - Domínio, HTTPS e publicação no servidor.
 - Agendar `apagar_arquivos_sobrando` e `apagar_registros_antigos`.
-- Tirar a faixa "O portal está em construção."
+- Trocar a logo do instituto federal no rodapé pela do IF Sertão PB. Decidido em 2026-12-23: o nome nos textos continua "IF Sertão PB". Falta receber o arquivo; até lá fica a do IFPB, Campus Sousa.
+- Tirar a faixa "Portal em construção: textos e imagens ainda podem mudar."
 - Apagar os dados fictícios, se foram carregados.
 - Páginas próprias para erro do servidor (500), arquivo grande demais (413) e pedidos demais (429). Hoje aparece a página crua do Django ou do Nginx.
 - Guardar no repositório, ou em outro lugar seguro, o original da pegada. Só os derivados estão aqui.
@@ -35,4 +36,5 @@ A origem destes requisitos é "ligação", e a regra do projeto pede confirmaç�
 - Quem recusa um envio escreve o motivo, e o autor vê.
 - Registrar no log as entradas e as tentativas recusadas.
 - Fotos na lista de modelos 3D.
-- Filtro de A a Z no artesanato.
+- Quais páginas do site em Astro refazer: sobre, subprojetos, equipe, parceiros, agenda, cursos e contato.
+- Traduzir o portal. `/en/` e `/es/` só dizem que a versão ainda não está pronta.

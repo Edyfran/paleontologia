@@ -2,7 +2,7 @@
 
 ## Context
 
-O visual veio do site em Astro. O cabeçalho, o rodapé, o menu e a página inicial são da mudança `add-visual-site`. Aqui está o que vale para todas as telas. O conteúdo de cada tela está no design da área dela, em "Layout das telas".
+O visual veio do site em Astro. O cabeçalho, o rodapé, o menu e a página inicial estão em `visual-site`. Aqui está o que vale para todas as telas. O conteúdo de cada tela está no design da área dela, em "Layout das telas".
 
 Os valores moram em três arquivos: `src/styles/tema.css` (tema), `frontend/src/portal.css` (daisyUI e painel) e `frontend/src/site.css` (páginas públicas).
 
@@ -58,12 +58,12 @@ Títulos em peso 800, com altura de linha 0,95 (1,05 no título 3) e linhas equi
 
 | Peça | Como é |
 | --- | --- |
-| Faixa de título | fundo arenito, caminho desde o início, título, frase de abertura e uma trilha de pegadas clara no canto direito |
+| Faixa de título | fundo arenito, caminho desde o início em 0,875 rem, título, frase de abertura e uma trilha de pegadas clara no canto direito |
 | Divisor | borda irregular entre duas faixas, com um veio de outra cor; três formas |
-| Cartão | fundo osso claro, borda de 2 px folhelho, seixo e sombra dura de 4 por 5 px, sem desfoque; ao passar o mouse, sobe, inclina 0,4 grau e a sombra vai a 8 por 10 px; o link do título cobre o cartão inteiro |
+| Cartão | fundo osso claro, borda de 2 px folhelho, seixo e sombra dura de 4 por 5 px, sem desfoque; ao passar o mouse, sobe, inclina 0,4 grau e a sombra vai a 8 por 10 px; título em 1,6 rem; o link do título cobre o cartão inteiro |
 | Imagem do cartão | 4 por 3, cortada para encher; 2 por 1 nos cartões largos |
 | Grade | quantos cartões couberem, com no mínimo 17 rem cada e 1,5 rem entre eles |
-| Selo | etiqueta pequena com borda fina e cantos desiguais; a versão escura tem texto ocre claro |
+| Selo | etiqueta de 0,8125 rem com borda fina e cantos desiguais; a versão escura tem texto ocre claro |
 | Botão | borda de 2 px folhelho, sombra dura de 3 px embaixo, altura mínima de 3 rem (2,75 no pequeno); ao apertar, desce 3 px e perde a sombra; o principal é ocre |
 | Ícone redondo | 2,6 rem, fundo arenito, borda de 2 px |
 | Número | quadro folhelho com o valor em ocre claro e tamanho de título 3 |
@@ -109,4 +109,4 @@ As ilustrações, a paisagem e as trilhas são geradas por `frontend/gerar-desen
 
 ## Conferência
 
-A aparência não tem teste automático: confira no navegador, no celular e no computador. Os testes cobrem a estrutura das páginas, não as cores nem as medidas.
+Os testes conferem a estrutura das páginas, os valores das cores, as fontes e o contraste. As medidas e o resultado na tela não têm teste: confira no navegador, no celular e no computador.
