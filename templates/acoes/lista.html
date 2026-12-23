@@ -1,37 +1,46 @@
-{% extends "publico.html" %}
+{% extends "interna.html" %}
 
 {% block titulo %}{{ area.nome }} - Ações{% endblock %}
 
+{% block migalhas %}
+  <li><a href="{% url 'acoes:areas' %}">Ações</a></li>
+  <li><span aria-current="page">{{ area.nome }}</span></li>
+{% endblock %}
+
+{% block classe_titulo %}{% if area.nome|length > 40 %}cab-titulo-longo{% endif %}{% endblock %}
+
+{% block titulo_pagina %}{{ area.nome }}{% endblock %}
+
 {% block publico %}
-  <p><a class="link inline-block py-1" href="{% url 'acoes:areas' %}">Ações do projeto</a></p>
-  <h1 class="font-display text-titulo-3 font-extrabold">{{ area.nome }}</h1>
   {% if numeros %}
-    <section aria-labelledby="em-numeros" class="flex flex-col gap-3">
-      <h2 id="em-numeros" class="text-lg font-bold">Em números</h2>
-      <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <section aria-labelledby="em-numeros" class="flex flex-col gap-5">
+      <h2 id="em-numeros" class="titulo-3">Em números</h2>
+      <ul class="grid grid-cols-2 gap-4 md:grid-cols-4">
         {% for numero in numeros %}
-          <li class="min-w-0 rounded-box bg-neutral p-4 text-center text-neutral-content wrap-anywhere">
-            <span class="block font-display text-titulo-3 font-extrabold">{{ numero.valor }}</span>
-            <span class="block text-sm">{{ numero.rotulo }}</span>
-          </li>
+          <li class="numero"><strong>{{ numero.valor }}</strong> {{ numero.rotulo }}</li>
         {% endfor %}
       </ul>
     </section>
   {% endif %}
-  <section aria-labelledby="feitas" class="flex flex-col gap-3">
-    <h2 id="feitas" class="text-lg font-bold">Ações realizadas</h2>
-    <ul class="grid gap-4 sm:grid-cols-2">
+  <section aria-labelledby="feitas" class="flex flex-col gap-5">
+    <h2 id="feitas" class="titulo-3">Ações realizadas</h2>
+    <ul class="grade">
       {% for acao in pagina %}
-        <li class="flex min-w-0 flex-col overflow-hidden rounded-box bg-base-200 wrap-anywhere">
-          {% with capa=acao.prontas.0 %}
-            {% if capa %}
-              <img class="aspect-4/3 w-full object-cover" src="{% url 'acoes:foto' capa.pk %}" alt="{{ capa.descricao }}" loading="lazy">
-            {% endif %}
-          {% endwith %}
-          <div class="flex flex-col gap-1 p-4">
-            <h3 class="text-lg font-bold"><a class="link" href="{% url 'acoes:pagina' area.slug acao.slug %}">{{ acao.titulo }}</a></h3>
-            <p class="text-sm"><time datetime="{{ acao.data|date:'Y-m-d' }}">{{ acao.data|date:"d/m/Y" }}</time> · {{ acao.local }}</p>
-            <p class="text-sm">{{ acao.relato|truncatechars:160 }}</p>
+        <li>
+          <div class="cartao">
+            <div class="cartao-midia">
+              {% with capa=acao.prontas.0 %}
+                {% if capa %}<img src="{% url 'acoes:foto' capa.pk %}" alt="{{ capa.descricao }}" loading="lazy">{% else %}{% include "_ilustracao_da_area.html" with slug=area.slug only %}{% endif %}
+              {% endwith %}
+            </div>
+            <div class="cartao-corpo">
+              <h3 class="cartao-titulo"><a class="cartao-link" href="{% url 'acoes:pagina' area.slug acao.slug %}">{{ acao.titulo }}</a></h3>
+              <p class="cartao-texto">{{ acao.relato|truncatechars:160 }}</p>
+              <p class="meta">
+                <span>{% include "_icone.html" with nome="calendario" classe="h-4 w-4" only %}<time datetime="{{ acao.data|date:'Y-m-d' }}">{{ acao.data|date:"d/m/Y" }}</time></span>
+                <span>{% include "_icone.html" with nome="local" classe="h-4 w-4" only %}{{ acao.local }}</span>
+              </p>
+            </div>
           </div>
         </li>
       {% empty %}

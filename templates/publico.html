@@ -1,20 +1,35 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block conteudo %}
-  <a href="#conteudo" class="sr-only focus:not-sr-only focus:p-2">Pular para o conteúdo</a>
-  <header class="bg-neutral text-neutral-content">
-    <nav aria-label="Menu do portal" class="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-      <a href="{% url 'paginas:inicio' %}" class="mr-auto font-display text-xl font-bold">Bacia do Rio do Peixe</a>
-      <ul class="flex flex-wrap gap-x-4 gap-y-1">
-        <li><a class="link link-hover inline-block py-1" href="{% url 'catalogo:artesanato' %}">Artesanato</a></li>
-        <li><a class="link link-hover inline-block py-1" href="{% url 'turismo:locais' %}">Turismo</a></li>
-        <li><a class="link link-hover inline-block py-1" href="{% url 'dinotour:lista' %}">Dinotour</a></li>
-        <li><a class="link link-hover inline-block py-1" href="{% url 'modelos3d:lista' %}">Modelos 3D</a></li>
-        <li><a class="link link-hover inline-block py-1" href="{% url 'acoes:areas' %}">Ações</a></li>
-      </ul>
-    </nav>
+  <a href="#conteudo" class="pular-conteudo">Pular para o conteúdo</a>
+  <p class="aviso-construcao">{% include "_icone.html" with nome="info" classe="h-4 w-4" only %}O portal está em construção.</p>
+  <header class="cabecalho">
+    <div class="container-site cabecalho-linha">
+      <div class="marca">
+        <span class="marca-selo"><img src="{% static 'paginas/pegada.webp' %}" alt="" width="64" height="64"></span>
+        <div class="min-w-0">
+          <a href="{% url 'paginas:inicio' %}" class="marca-nome">Bacia do Rio do Peixe</a>
+          <span class="marca-sub">Patrimônio geopaleontológico e arqueológico</span>
+        </div>
+      </div>
+      <nav aria-label="Menu do portal" class="menu-largo">
+        <ul>{% include "_menu.html" %}</ul>
+      </nav>
+      <details class="menu-celular">
+        <summary><span class="menu-riscos" aria-hidden="true"><span></span><span></span><span></span></span>Menu</summary>
+        <nav aria-label="Menu do portal no celular">
+          <ul>{% include "_menu.html" %}</ul>
+        </nav>
+      </details>
+    </div>
   </header>
-  <main id="conteudo" class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-8">
-    {% block publico %}{% endblock %}
+  <main id="conteudo" tabindex="-1" class="flex flex-1 flex-col">
+    {% block pagina %}
+      <div class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-8">
+        {% block publico %}{% endblock %}
+      </div>
+    {% endblock %}
   </main>
+  {% include "_rodape.html" %}
 {% endblock %}

@@ -1,19 +1,135 @@
 {% extends "publico.html" %}
 
-{% block publico %}
-  <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 py-8">
-    <p class="text-sm font-bold text-secondary">Patrimônio geopaleontológico e arqueológico</p>
-    <h1 class="font-display text-titulo-1 font-extrabold leading-none">Bacia do Rio do Peixe</h1>
-    <p class="text-xl">Pesquisa e preservação do patrimônio geopaleontológico e arqueológico da Bacia do Rio do Peixe, na Paraíba.</p>
-    <div role="status" class="alert alert-warning">
-      <span>O portal está em construção.</span>
-    </div>
-    <div class="flex flex-wrap gap-3">
-      <a class="btn btn-primary" href="{% url 'turismo:locais' %}">Turismo</a>
-      <a class="btn btn-outline" href="{% url 'catalogo:artesanato' %}">Artesanato</a>
-      <a class="btn btn-outline" href="{% url 'dinotour:lista' %}">Dinotour</a>
-      <a class="btn btn-outline" href="{% url 'modelos3d:lista' %}">Ver os modelos 3D</a>
-      <a class="btn btn-outline" href="{% url 'acoes:areas' %}">Ações</a>
-    </div>
+{% block pagina %}
+  <div class="visual-site">
+    <section class="abertura" aria-labelledby="abertura-titulo">
+      <div class="abertura-sol" aria-hidden="true"></div>
+      <div class="container-site abertura-texto">
+        <h1 id="abertura-titulo" class="titulo-1 abertura-titulo">Pegadas na pedra, história no sertão</h1>
+        <p class="abertura-sub">Pesquisa e preservação do patrimônio geopaleontológico e arqueológico da Bacia do Rio do Peixe, na Paraíba. Um projeto da UFPB, do IF Sertão PB e da UFCG, financiado pela SECTIES-PB.</p>
+        <div class="abertura-acoes">
+          <a class="btn btn-primary" href="{% url 'turismo:locais' %}">Planeje a sua visita</a>
+          <a class="btn btn-claro" href="{% url 'dinotour:lista' %}">Passeie pelo Dinotour</a>
+        </div>
+      </div>
+      <div class="abertura-cena" aria-hidden="true">
+        {% include "desenhos/abertura.html" %}
+      </div>
+    </section>
+    {% include "_divisor.html" with de="#dcb886" para="var(--color-osso)" veio="var(--color-arenito-escuro)" forma=3 only %}
+
+    <section class="faixa" aria-labelledby="titulo-acoes">
+      <div class="container-site">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 id="titulo-acoes" class="titulo-2">Ações do projeto</h2>
+            <p class="texto-intro mt-3">O que as equipes andam fazendo, área por área.</p>
+          </div>
+          <a class="btn btn-outline" href="{% url 'acoes:areas' %}">Ver as ações</a>
+        </div>
+        <div class="mt-10">{% include "_cartoes_das_areas.html" with nivel="h3" %}</div>
+      </div>
+    </section>
+    {% include "_divisor.html" with de="var(--color-osso)" para="var(--color-arenito)" veio="var(--color-ocre)" forma=1 only %}
+
+    <section class="faixa faixa-arenito" aria-labelledby="titulo-explore">
+      <div class="container-site">
+        <h2 id="titulo-explore" class="titulo-2">Explore o Vale de outros jeitos</h2>
+        <p class="texto-intro mt-3">Passeios em 360 graus, fósseis em 3D, o trabalho dos artesãos e os lugares para visitar.</p>
+        <ul class="grade grade-de-4 mt-10">
+          <li>
+            <div class="cartao">
+              <div class="cartao-corpo">
+                <span class="icone-redondo">{% include "_icone.html" with nome="tour" only %}</span>
+                <h3 class="cartao-titulo"><a class="cartao-link" href="{% url 'dinotour:lista' %}">Dinotour</a></h3>
+                <p class="cartao-texto">Olhe em volta nos sítios, pelo celular ou computador.</p>
+                <span class="atalho-seta">{% include "_icone.html" with nome="seta" classe="h-5 w-5" only %}</span>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="cartao">
+              <div class="cartao-corpo">
+                <span class="icone-redondo">{% include "_icone.html" with nome="cubo" only %}</span>
+                <h3 class="cartao-titulo"><a class="cartao-link" href="{% url 'modelos3d:lista' %}">Modelos 3D</a></h3>
+                <p class="cartao-texto">Modelos para girar, aproximar, baixar e imprimir.</p>
+                <span class="atalho-seta">{% include "_icone.html" with nome="seta" classe="h-5 w-5" only %}</span>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="cartao">
+              <div class="cartao-corpo">
+                <span class="icone-redondo">{% include "_icone.html" with nome="pote" only %}</span>
+                <h3 class="cartao-titulo"><a class="cartao-link" href="{% url 'catalogo:artesanato' %}">Artesanato</a></h3>
+                <p class="cartao-texto">Peças da região, com contato direto de quem faz.</p>
+                <span class="atalho-seta">{% include "_icone.html" with nome="seta" classe="h-5 w-5" only %}</span>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="cartao">
+              <div class="cartao-corpo">
+                <span class="icone-redondo">{% include "_icone.html" with nome="rota" only %}</span>
+                <h3 class="cartao-titulo"><a class="cartao-link" href="{% url 'turismo:roteiros' %}">Roteiros</a></h3>
+                <p class="cartao-texto">Caminhos prontos, com as distâncias e os guias.</p>
+                <span class="atalho-seta">{% include "_icone.html" with nome="seta" classe="h-5 w-5" only %}</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+    {% include "_divisor.html" with de="var(--color-arenito)" para="var(--color-folhelho)" veio="var(--color-oxido)" forma=2 only %}
+
+    <section class="faixa faixa-folhelho overflow-hidden" aria-labelledby="titulo-vale">
+      <div class="container-site grid items-center gap-10 md:grid-cols-2">
+        <div>
+          <h2 id="titulo-vale" class="titulo-2">Visite o Vale dos Dinossauros</h2>
+          <p class="texto-intro mt-4">Veja os lugares para conhecer em Sousa e na região, como chegar e quem pode acompanhar você.</p>
+          <a class="btn btn-primary mt-6" href="{% url 'turismo:locais' %}">Ver os locais para visitar</a>
+        </div>
+        {% include "desenhos/trilha_vale.html" %}
+      </div>
+    </section>
+    {% include "_divisor.html" with de="var(--color-folhelho)" para="var(--color-osso)" veio="var(--color-ocre)" forma=1 only %}
+
+    <section class="faixa" aria-labelledby="titulo-quem">
+      <div class="container-site">
+        <h2 id="titulo-quem" class="titulo-2">Quem faz o projeto</h2>
+        <p class="texto-intro mt-3">Três equipes, um projeto financiado pela SECTIES-PB.</p>
+        <ul class="grade mt-8">
+          <li>
+            <div class="cartao">
+              <p class="cartao-midia titulo-3 grid min-h-28 place-items-center p-4">UFPB</p>
+              <div class="cartao-corpo">
+                <h3 class="cartao-titulo">Subprojeto Ações de Educação Patrimonial e Ambiental</h3>
+                <p class="cartao-texto">Departamento de Biociências, CCA, Campus Areia</p>
+                {% include "_instagram.html" with conta="paleoevo.ufpb" classe="link inline-flex items-center gap-1.5 py-1 font-bold" only %}
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="cartao">
+              <p class="cartao-midia titulo-3 grid min-h-28 place-items-center p-4">IF Sertão PB</p>
+              <div class="cartao-corpo">
+                <h3 class="cartao-titulo">Vale dos Dinossauros de Sousa</h3>
+                <p class="cartao-texto">Instituto Federal do Sertão Paraibano</p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="cartao">
+              <p class="cartao-midia titulo-3 grid min-h-28 place-items-center p-4">UFCG</p>
+              <div class="cartao-corpo">
+                <h3 class="cartao-titulo">LAPEZC – Laboratório de Pesquisa em Ensino, Zoologia e Conservação</h3>
+                <p class="cartao-texto">UACB, Universidade Federal de Campina Grande</p>
+                {% include "_instagram.html" with conta="lapezc.ufcg" classe="link inline-flex items-center gap-1.5 py-1 font-bold" only %}
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
   </div>
 {% endblock %}

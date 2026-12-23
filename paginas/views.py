@@ -6,12 +6,14 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
+from acoes import areas
+
 log = logging.getLogger(__name__)
 
 
 @require_safe
 def inicio(request):
-    return render(request, "paginas/inicio.html")
+    return render(request, "paginas/inicio.html", {"areas": areas.secoes()})
 
 
 @never_cache

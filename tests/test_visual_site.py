@@ -1,0 +1,591 @@
+"""Mudança add-visual-site: cabeçalho, rodapé, página inicial e páginas internas.
+
+Os testes olham a estrutura do HTML, nunca os nomes das classes CSS.
+"""
+
+import re
+from html.parser import HTMLParser
+from urllib.parse import unquote, urljoin, urlsplit
+
+import pytest
+from conftest import (
+    RAIZ,
+    artesao_no_site,
+    categoria_com_cor,
+    criar_acao,
+    criar_local,
+    criar_roteiro,
+    criar_sitio,
+    imagem_no_ar,
+    modelo_pronto,
+    novo_guia,
+    personagem,
+)
+from django.test import Client
+
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("senhas_rapidas", "midia")]
+
+MARCA = "Bacia do Rio do Peixe"
+SECOES_DO_MENU = [
+    ("Artesanato", "/artesanato/"),
+    ("Turismo", "/turismo/"),
+    ("Dinotour", "/dinotour/"),
+    ("Modelos 3D", "/modelos-3d/"),
+    ("Ações", "/acoes/"),
+]
+INSTITUICOES = ("SECTIES-PB", "UFPB", "IF Sertão PB", "UFCG")
+AREAS = {"Reflorestamento": "/acoes/reflorestamento/", "Educação": "/acoes/educacao/"}
+MENU = "Menu do portal"
+MENU_NO_CELULAR = "Menu do portal no celular"
+CAMINHO = "Você está em"
+TITULO_DO_INICIO = "Pegadas na pedra, história no sertão"
+
+# Leitura do HTML.
+
+VAZIOS = frozenset(
+    "area base br col embed hr img input link meta source track wbr".split()
+)
+
+
+class No:
+    def __init__(self, tag, attrs=(), pai=None):
+        self.tag = tag
+        self.attrs = dict(attrs)
+        self.pai = pai
+        self.filhos = []
+
+    def todos(self, tag=None):
+        """Os elementos de dentro, na ordem da página."""
+        for filho in self.filhos:
+            if isinstance(filho, No):
+                if tag is None or filho.tag == tag:
+                    yield filho
+                yield from filho.todos(tag)
+
+    def texto(self):
+        return " ".join("".join(self._pedacos()).split())
+
+    def _pedacos(self):
+        for filho in self.filhos:
+            if isinstance(filho, str):
+                yield filho
+            elif filho.tag not in ("script", "style"):
+                yield " "
+                yield from filho._pedacos()
+                yield " "
+
+    def esta_dentro_de(self, tag):
+        no = self.pai
+        while no:
+            if no.tag == tag:
+                return True
+            no = no.pai
+        return False
+
+    def links(self):
+        """(texto, endereço) de cada link."""
+        return [
+            (a.texto(), a.attrs["href"]) for a in self.todos("a") if "href" in a.attrs
+        ]
+
+    def enderecos(self):
+        return {endereco for _, endereco in self.links()}
+
+
+class _Arvore(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.raiz = self.atual = No("#documento")
+
+    def handle_starttag(self, tag, attrs):
+        no = No(tag, attrs, self.atual)
+        self.atual.filhos.append(no)
+        if tag not in VAZIOS:
+            self.atual = no
+
+    def handle_startendtag(self, tag, attrs):
+        self.atual.filhos.append(No(tag, attrs, self.atual))
+
+    def handle_endtag(self, tag):
+        no = self.atual
+        while no.pai and no.tag != tag:
+            no = no.pai
+        if no.pai:
+            self.atual = no.pai
+
+    def handle_data(self, data):
+        self.atual.filhos.append(data)
+
+
+def arvore(resposta):
+    leitor = _Arvore()
+    leitor.feed(resposta.content.decode())
+    leitor.close()
+    return leitor.raiz
+
+
+def abrir(endereco, client=None, codigo=200):
+    resposta = (client or Client()).get(endereco)
+    assert resposta.status_code == codigo, (endereco, resposta.status_code)
+    return arvore(resposta)
+
+
+def um(elementos, o_que):
+    achados = list(elementos)
+    assert len(achados) == 1, f"esperava um {o_que}, achei {len(achados)}"
+    return achados[0]
+
+
+def fora_do_miolo(pagina, tag):
+    """O <header> ou o <footer> da página, e não o de um trecho do miolo."""
+    return um(
+        (n for n in pagina.todos(tag) if not n.esta_dentro_de("main")),
+        f"<{tag}> da página",
+    )
+
+
+def navegacao(dentro_de, nome):
+    return um(
+        (n for n in dentro_de.todos("nav") if n.attrs.get("aria-label") == nome),
+        f'<nav aria-label="{nome}">',
+    )
+
+
+def miolo(pagina):
+    return um(
+        (n for n in pagina.todos("main") if n.attrs.get("id") == "conteudo"),
+        '<main id="conteudo">',
+    )
+
+
+def conferir_menu(menu):
+    secoes = [(texto, href) for texto, href in menu.links() if href != "/"]
+    assert secoes == SECOES_DO_MENU
+
+
+def conferir_cabecalho(pagina):
+    cabecalho = fora_do_miolo(pagina, "header")
+    assert (MARCA, "/") in cabecalho.links(), "falta a marca com link para o início"
+    conferir_menu(navegacao(cabecalho, MENU))
+    conferir_menu(navegacao(cabecalho, MENU_NO_CELULAR))
+
+
+def conferir_rodape(pagina):
+    rodape = fora_do_miolo(pagina, "footer")
+    texto = rodape.texto()
+    assert MARCA in texto
+    for par in SECOES_DO_MENU:
+        assert par in rodape.links(), f"falta o link {par} no rodapé"
+    faltam = [
+        nome for nome in INSTITUICOES if not re.search(rf"\b{re.escape(nome)}\b", texto)
+    ]
+    assert not faltam, f"faltam no rodapé: {faltam}"
+
+
+# Dados. Nenhuma foto nem pessoa real.
+
+
+@pytest.fixture
+def publicado(midia):
+    """Um item publicado em cada seção. Devolve o endereço de cada página pública."""
+    _, vinculo = novo_guia("Guia de Exemplo")
+    local = criar_local("Vale de Exemplo")
+    outro = criar_local("Praça de Exemplo", "ponto")
+    roteiro = criar_roteiro(vinculo, [local, outro])
+    modelo = modelo_pronto(midia, "Pegada de exemplo")
+    plantio = criar_acao("reflorestamento", "Plantio no rio", publicada=True)
+    oficina = criar_acao(
+        "educacao", "Oficina de fósseis", publicada=True, relato="Oficina na escola."
+    )
+    categoria = categoria_com_cor()
+    imagem = imagem_no_ar(midia, artesao_no_site(categoria))
+    sitio = criar_sitio()
+    return {
+        "inicio": "/",
+        "artesanato": "/artesanato/",
+        "artesanato_categoria": f"/artesanato/{categoria.slug}/",
+        "artesanato_imagem": f"/artesanato/imagens/{imagem.pk}/",
+        "turismo": "/turismo/",
+        "turismo_local": f"/turismo/locais/{local.slug}/",
+        "turismo_roteiros": "/turismo/roteiros/",
+        "turismo_roteiro": f"/turismo/roteiros/{roteiro.slug}/",
+        "turismo_guias": "/turismo/guias/",
+        "dinotour": "/dinotour/",
+        "dinotour_sitio": f"/dinotour/{sitio.slug}/",
+        "modelos": "/modelos-3d/",
+        "modelo": f"/modelos-3d/{modelo.slug}/",
+        "acoes": "/acoes/",
+        "acoes_reflorestamento": AREAS["Reflorestamento"],
+        "acoes_educacao": AREAS["Educação"],
+        "acao_reflorestamento": f"{AREAS['Reflorestamento']}{plantio.slug}/",
+        "acao_educacao": f"{AREAS['Educação']}{oficina.slug}/",
+    }
+
+
+# Página -> endereço da seção dela no menu.
+DA_SECAO = {
+    "artesanato": "/artesanato/",
+    "artesanato_categoria": "/artesanato/",
+    "artesanato_imagem": "/artesanato/",
+    "turismo": "/turismo/",
+    "turismo_local": "/turismo/",
+    "turismo_roteiros": "/turismo/",
+    "turismo_roteiro": "/turismo/",
+    "turismo_guias": "/turismo/",
+    "dinotour": "/dinotour/",
+    "dinotour_sitio": "/dinotour/",
+    "modelos": "/modelos-3d/",
+    "modelo": "/modelos-3d/",
+    "acoes": "/acoes/",
+    "acoes_reflorestamento": "/acoes/",
+    "acoes_educacao": "/acoes/",
+    "acao_reflorestamento": "/acoes/",
+    "acao_educacao": "/acoes/",
+}
+PUBLICAS = ["inicio", *DA_SECAO]
+# Turismo, modelos 3D e ações: as que abrem com título e caminho.
+INTERNAS = [
+    nome
+    for nome, secao in DA_SECAO.items()
+    if secao in ("/turismo/", "/modelos-3d/", "/acoes/")
+]
+
+
+# Cabeçalho das páginas públicas.
+
+
+@pytest.mark.parametrize("nome", PUBLICAS)
+def test_cabecalho_menu_em_toda_pagina(publicado, nome):
+    """Cabeçalho das páginas públicas, "Menu em toda página"."""
+    conferir_cabecalho(abrir(publicado[nome]))
+
+
+@pytest.mark.parametrize("nome", DA_SECAO)
+def test_cabecalho_secao_aberta(publicado, nome):
+    """Cabeçalho das páginas públicas, "Seção aberta" (design: `aria-current`)."""
+    endereco, secao = publicado[nome], DA_SECAO[nome]
+    cabecalho = fora_do_miolo(abrir(endereco), "header")
+    esperado = "page" if endereco == secao else "true"
+
+    for menu in (MENU, MENU_NO_CELULAR):
+        marcados = [
+            (n.attrs.get("href"), n.attrs["aria-current"])
+            for n in navegacao(cabecalho, menu).todos()
+            if "aria-current" in n.attrs
+        ]
+        assert marcados == [(secao, esperado)], menu
+
+
+def test_cabecalho_secao_aberta_nenhuma_no_inicio():
+    """Cabeçalho das páginas públicas, "Seção aberta": no início não há atual."""
+    cabecalho = fora_do_miolo(abrir("/"), "header")
+    for menu in (MENU, MENU_NO_CELULAR):
+        nav = navegacao(cabecalho, menu)
+        assert [n for n in nav.todos() if "aria-current" in n.attrs] == []
+
+
+@pytest.mark.parametrize("nome", PUBLICAS)
+def test_cabecalho_celular_sem_javascript(publicado, nome):
+    """Cabeçalho das páginas públicas, "Celular sem JavaScript"."""
+    cabecalho = fora_do_miolo(abrir(publicado[nome]), "header")
+    detalhes = um(
+        (
+            d
+            for d in cabecalho.todos("details")
+            if any(n.attrs.get("aria-label") == MENU_NO_CELULAR for n in d.todos("nav"))
+        ),
+        "<details> com o menu do celular",
+    )
+    botao = um(
+        (n for n in detalhes.filhos if isinstance(n, No) and n.tag == "summary"),
+        "<summary>",
+    )
+    assert "Menu" in f"{botao.texto()} {botao.attrs.get('aria-label', '')}"
+    conferir_menu(navegacao(detalhes, MENU_NO_CELULAR))
+
+
+# Rodapé das páginas públicas.
+
+
+@pytest.mark.parametrize("nome", PUBLICAS)
+def test_rodape_em_toda_pagina(publicado, nome):
+    """Rodapé das páginas públicas, "Rodapé em toda página"."""
+    conferir_rodape(abrir(publicado[nome]))
+
+
+# Só links que funcionam.
+
+
+def seguir_links_do_inicio():
+    client = Client()
+    inicio = abrir("/", client)
+    paginas = {"/": inicio}
+    quebrados = []
+    for _, href in inicio.links():
+        partes = urlsplit(href)
+        if partes.scheme in ("mailto", "tel") or partes.netloc:
+            continue
+        destino = urlsplit(urljoin("/", href))
+        caminho = destino.path + (f"?{destino.query}" if destino.query else "")
+        if caminho not in paginas:
+            resposta = client.get(caminho)
+            if resposta.status_code != 200:
+                quebrados.append((href, resposta.status_code))
+                continue
+            html = resposta.get("Content-Type", "").startswith("text/html")
+            paginas[caminho] = arvore(resposta) if html else No("#arquivo")
+        if not href or href == "#":
+            quebrados.append((href, "link sem destino"))
+        elif destino.fragment:
+            ids = {n.attrs.get("id") for n in paginas[caminho].todos()}
+            if unquote(destino.fragment) not in ids:
+                quebrados.append((href, "não há o id"))
+    assert quebrados == []
+    # Os links do cabeçalho e do rodapé estão entre os seguidos.
+    for tag in ("header", "footer"):
+        enderecos = fora_do_miolo(inicio, tag).enderecos()
+        assert {href for _, href in SECOES_DO_MENU} <= enderecos, tag
+
+
+def test_so_links_que_funcionam_sem_dados():
+    """Só links que funcionam, "Links internos": portal sem nada publicado."""
+    seguir_links_do_inicio()
+
+
+def test_so_links_que_funcionam_com_dados(publicado):
+    """Só links que funcionam, "Links internos": com itens publicados."""
+    seguir_links_do_inicio()
+
+
+# Página inicial ilustrada.
+
+
+def test_pagina_inicial_secoes():
+    """Página inicial ilustrada, "Seções da página"."""
+    pagina = abrir("/")
+
+    assert um(pagina.todos("h1"), "<h1>").texto() == TITULO_DO_INICIO
+    enderecos = miolo(pagina).enderecos()
+    esperados = {
+        "/turismo/",
+        "/dinotour/",
+        "/artesanato/",
+        "/modelos-3d/",
+        *AREAS.values(),
+    }
+    assert esperados <= enderecos, f"faltam: {sorted(esperados - enderecos)}"
+
+
+def test_pagina_inicial_acoes_nao_se_misturam(publicado):
+    """Página inicial ilustrada, "Ações não se misturam"."""
+    pagina = abrir("/")
+    conteudo = miolo(pagina)
+
+    for area, endereco in AREAS.items():
+        assert area in conteudo.texto()
+        assert endereco in conteudo.enderecos()
+    texto = pagina.texto()
+    for da_acao in (
+        "Plantio no rio",
+        "Oficina de fósseis",
+        "Plantamos mudas",
+        "Oficina na escola",
+    ):
+        assert da_acao not in texto
+    assert publicado["acao_reflorestamento"] not in pagina.enderecos()
+    assert publicado["acao_educacao"] not in pagina.enderecos()
+
+
+# Título das páginas internas.
+
+
+@pytest.mark.parametrize("area", AREAS)
+def test_titulo_das_paginas_internas_caminho_da_acao(area):
+    """Título das páginas internas, "Caminho da página"."""
+    slug = "reflorestamento" if area == "Reflorestamento" else "educacao"
+    acao = criar_acao(slug, "Mutirão de exemplo", publicada=True)
+
+    pagina = abrir(f"{AREAS[area]}{acao.slug}/")
+    caminho = navegacao(pagina, CAMINHO)
+
+    assert caminho.links() == [
+        ("Início", "/"),
+        ("Ações", "/acoes/"),
+        (area, AREAS[area]),
+    ]
+    assert caminho.texto().endswith("Mutirão de exemplo")
+    assert um(pagina.todos("h1"), "<h1>").texto() == "Mutirão de exemplo"
+
+
+@pytest.mark.parametrize("nome", INTERNAS)
+def test_titulo_das_paginas_internas_em_toda_a_secao(publicado, nome):
+    """Título das páginas internas, "Caminho da página": turismo, 3D e ações."""
+    pagina = abrir(publicado[nome])
+
+    titulo = um(pagina.todos("h1"), "<h1>").texto()
+    assert titulo
+    links = navegacao(pagina, CAMINHO).links()
+    assert links and links[0] == ("Início", "/")
+    assert publicado[nome] not in [href for _, href in links], "o último é link"
+
+
+@pytest.mark.parametrize(
+    "endereco",
+    [
+        "/nao-existe/",
+        "/turismo/locais/nao-existe/",
+        "/modelos-3d/nao-existe/",
+        "/acoes/educacao/nao-existe/",
+    ],
+)
+def test_titulo_das_paginas_internas_pagina_nao_encontrada(endereco):
+    """Título das páginas internas, "Página não encontrada"."""
+    pagina = abrir(endereco, codigo=404)
+
+    conferir_cabecalho(pagina)
+    conferir_rodape(pagina)
+
+
+# Desenhos decorativos.
+
+
+def escondido(no):
+    while no:
+        if no.attrs.get("aria-hidden") == "true":
+            return True
+        no = no.pai
+    return False
+
+
+def test_desenhos_decorativos_leitor_de_tela(publicado):
+    """Desenhos decorativos, "Leitor de tela": a página inicial."""
+    pagina = abrir("/")
+
+    desenhos = list(pagina.todos("svg"))
+    assert desenhos, "a abertura ilustrada não está na página"
+    assert [d.attrs for d in desenhos if not escondido(d)] == []
+    anunciadas = [
+        img.attrs.get("src")
+        for img in pagina.todos("img")
+        # `alt` sem valor é o mesmo que vazio; sem `alt`, o leitor diz o arquivo.
+        if "alt" not in img.attrs or img.attrs["alt"]
+    ]
+    assert anunciadas == []
+
+
+@pytest.mark.parametrize("nome", DA_SECAO)
+def test_desenhos_decorativos_leitor_de_tela_nas_outras_paginas(publicado, nome):
+    """Desenhos decorativos, "Leitor de tela" (design: todo SVG é decorativo)."""
+    pagina = abrir(publicado[nome])
+    assert [d.attrs for d in pagina.todos("svg") if not escondido(d)] == []
+
+
+def declaracoes(css):
+    """(propriedade, valor, blocos em volta) de cada declaração do CSS."""
+    texto = re.sub(r"/\*.*?\*/", " ", css, flags=re.DOTALL)
+    blocos, trecho, aspas, parenteses = [], "", "", 0
+    for letra in texto + ";":
+        if aspas:
+            aspas = "" if letra == aspas else aspas
+        elif letra in "\"'":
+            aspas = letra
+        elif letra in "()":
+            parenteses += 1 if letra == "(" else -1
+        elif letra == "{" and not parenteses:
+            blocos.append(" ".join(trecho.split()).lower())
+            trecho = ""
+            continue
+        elif letra in ";}" and not parenteses:
+            propriedade, dois_pontos, valor = trecho.partition(":")
+            if dois_pontos and not propriedade.strip().startswith("@"):
+                yield propriedade.strip().lower(), valor.strip(), tuple(blocos)
+            trecho = ""
+            if letra == "}" and blocos:
+                blocos.pop()
+            continue
+        trecho += letra
+
+
+def so_com_movimento(blocos):
+    return any(
+        bloco.startswith("@media")
+        and re.search(r"prefers-reduced-motion\s*:\s*no-preference", bloco)
+        and not re.search(r"\bnot\b|,|\bor\b", bloco)
+        for bloco in blocos
+    )
+
+
+def folhas_de_estilo():
+    return {
+        arquivo.name: arquivo.read_text(encoding="utf-8")
+        for arquivo in (RAIZ / "frontend" / "src").glob("*.css")
+    }
+
+
+def animacoes(css):
+    return [
+        (propriedade, valor, blocos)
+        for propriedade, valor, blocos in declaracoes(css)
+        if re.fullmatch(r"(-webkit-)?animation(-[a-z-]+)?", propriedade)
+    ]
+
+
+def test_desenhos_decorativos_menos_movimento_nenhuma_animacao():
+    """Desenhos decorativos, "Menos movimento": nenhuma animação roda."""
+    folhas = folhas_de_estilo()
+    embutidas = [s.texto() for s in abrir("/").todos("style")]
+    folhas |= {f"<style> {n}": css for n, css in enumerate(embutidas)}
+    achadas = {nome: animacoes(css) for nome, css in folhas.items()}
+
+    assert any(achadas.values()), "o CSS não tem a animação das pegadas"
+    soltas = [
+        (nome, propriedade, valor)
+        for nome, lista in achadas.items()
+        for propriedade, valor, blocos in lista
+        if not so_com_movimento(blocos)
+    ]
+    assert soltas == []
+
+
+def test_desenhos_decorativos_menos_movimento_pegadas_todas():
+    """Desenhos decorativos, "Menos movimento": sem animação, nada fica apagado."""
+    pagina = abrir("/")
+    desenhos = list(pagina.todos("svg"))
+    assert desenhos, "a abertura ilustrada não está na página"
+
+    apagado = re.compile(r"(opacity\s*:\s*0(?![.\d])|visibility\s*:\s*hidden)")
+    for desenho in desenhos:
+        for no in (desenho, *desenho.todos()):
+            assert no.attrs.get("opacity") != "0", no.attrs
+            assert no.attrs.get("visibility") != "hidden", no.attrs
+            assert not apagado.search(no.attrs.get("style") or ""), no.attrs
+            # Animação dentro do SVG não obedece ao pedido de menos movimento.
+            assert not no.tag.startswith("animate"), no.tag
+
+    escondidas = [
+        (nome, propriedade, valor, blocos)
+        for nome, css in folhas_de_estilo().items()
+        for propriedade, valor, blocos in declaracoes(css)
+        if apagado.fullmatch(f"{propriedade}:{valor}")
+        and not so_com_movimento(blocos)
+        and not any(b.startswith("@keyframes") for b in blocos)
+    ]
+    assert escondidas == []
+
+
+# Painel sem mudança.
+
+
+@pytest.mark.parametrize(
+    "endereco", ["/painel/", "/painel/locais/", "/painel/modelos/"]
+)
+def test_painel_sem_mudanca_painel_aberto(client, endereco):
+    """Painel sem mudança, "Painel aberto"."""
+    client.force_login(personagem("portal"))
+    pagina = abrir(endereco, client)
+
+    navegacao(fora_do_miolo(pagina, "header"), "Menu do painel")
+    nomes = [n.attrs.get("aria-label") for n in pagina.todos("nav")]
+    assert MENU not in nomes and MENU_NO_CELULAR not in nomes
+    assert list(pagina.todos("footer")) == []
+    assert MARCA not in fora_do_miolo(pagina, "header").texto()
