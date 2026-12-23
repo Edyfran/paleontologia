@@ -2,7 +2,7 @@
 
 ## Context
 
-O registro vale para o painel inteiro. A tabela abaixo cobre pessoas e aprovações. As ações de cada área estão no design dela: `modelos-3d`, `turismo`, `acoes`, `dinotour` e `add-catalogo-artesaos`. Entradas no painel e tentativas recusadas são sugestão sem resposta e não são registradas.
+O registro vale para o painel inteiro. A tabela abaixo cobre pessoas e aprovações. As ações de cada área estão no design dela: `modelos-3d`, `turismo`, `acoes`, `dinotour` e `catalogo-artesaos`. Entradas no painel e tentativas recusadas são sugestão sem resposta e não são registradas.
 
 ## Decisions
 
