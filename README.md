@@ -64,7 +64,7 @@ docker compose up --build -d
 
 ## Criar o primeiro administrador
 
-O portal começa sem nenhuma conta e sem senha padrão. Este comando pergunta o nome de usuário e a senha:
+O portal começa sem nenhuma conta e sem senha padrão. Este comando pergunta o nome de usuário, o e-mail (pode ficar vazio) e a senha, duas vezes:
 
 ```sh
 docker compose exec web python manage.py createsuperuser
