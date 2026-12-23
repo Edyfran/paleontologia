@@ -27,11 +27,13 @@ O login, os papéis e o log já existem. O portal não envia e-mail. A tela de e
 - **Entrada certa** apaga os erros daquela conta naquele endereço. Os de outros endereços ficam.
 - **Durante o bloqueio** a senha nem é conferida, e a tentativa não conta, para o bloqueio terminar mesmo que alguém insista. Conta desativada com a senha certa conta como erro.
 - **Mensagem:** "Muitas tentativas. Espere 15 minutos e tente de novo, ou fale com quem fez o seu cadastro.", no formulário, com código 200. É igual para conta que existe e que não existe.
-- **Endereço:** o cabeçalho `X-Real-IP`, que o Nginx do portal sempre regrava, ou `REMOTE_ADDR` se ele faltar. Valor que não é um endereço válido cai no `REMOTE_ADDR`. O contêiner `web` não tem porta publicada, e por isso ninguém envia o cabeçalho direto.
+- **Endereço:** o cabeçalho `X-Real-IP`, que o Nginx do portal sempre regrava, ou `REMOTE_ADDR` se ele faltar. Valor que não é um endereço válido cai no `REMOTE_ADDR`. IPv6 conta por rede /64, porque uma só conexão tem endereços à vontade. O contêiner `web` não tem porta publicada, e por isso ninguém envia o cabeçalho direto.
 - **Formulário incompleto** (sem nome ou sem senha) não conta.
 
 ## Risks / Trade-offs
 
+- O administrador de seção pode dar o papel de artesão ou guia a uma conta sem nenhum papel e, depois, redefinir a senha dela. Ele não ganha poder com isso, e as duas ações ficam no log.
+- Não há limite por endereço somando contas diferentes.
 - Pessoas na mesma rede que errarem a senha da mesma conta somam os erros.
 - Se um proxy de HTTPS entrar na frente do Nginx, todos chegam com o endereço dele, e o limite de 5 passa a valer para a conta inteira. O Nginx precisa ser configurado para ler o endereço original nessa mudança.
 - Um atacante com 6 endereços ainda consegue trancar uma conta por 15 minutos. Redefinir a senha destranca.

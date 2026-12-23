@@ -169,6 +169,7 @@ class RedefinicaoDeSenha(Acessivel, forms.Form):
         super().__init__(*args, **kwargs)
         self.pessoa = pessoa
 
+    @sensitive_variables("senha")
     def clean_senha(self):
         # Não compara com a senha atual: a resposta revelaria a senha da pessoa.
         senha = self.cleaned_data["senha"]

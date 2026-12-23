@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
@@ -20,6 +21,25 @@ class Usuario(AbstractUser):
     class Meta(AbstractUser.Meta):
         verbose_name = "usuário"
         verbose_name_plural = "usuários"
+
+    def check_password(self, raw_password):
+        """Como o do Django, mas só atualiza o hash se a senha ainda for a lida.
+
+        Sem isso, uma entrada em andamento gravaria a senha antiga por cima da que
+        acabou de ser redefinida.
+        """
+        lida = self.password
+
+        def atualizar_hash(senha):
+            nova = make_password(senha)
+            if (
+                type(self)
+                .objects.filter(pk=self.pk, password=lida)
+                .update(password=nova)
+            ):
+                self.password = nova
+
+        return check_password(raw_password, lida, atualizar_hash)
 
     def get_session_auth_hash(self):
         return f"{self.versao_sessao}:{super().get_session_auth_hash()}"

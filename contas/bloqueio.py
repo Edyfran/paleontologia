@@ -37,9 +37,15 @@ def _endereco(request):
         if "%" in valor:
             continue
         try:
-            return str(ipaddress.ip_address(valor))
+            endereco = ipaddress.ip_address(valor)
         except ValueError:
             continue
+        if endereco.version == 4:
+            return str(endereco)
+        if endereco.ipv4_mapped:
+            return str(endereco.ipv4_mapped)
+        # Uma só conexão IPv6 tem uma rede /64 inteira: conta como um endereço.
+        return str(ipaddress.ip_network((endereco, 64), strict=False))
     return ""
 
 
