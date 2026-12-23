@@ -9,6 +9,7 @@ O Dinotour passa a fazer parte do portal, com sítios e mídias cadastrados pelo
 - Sítios com vários vídeos 360, fotos 360 e fotos normais.
 - Conferência da metadata 360 no envio.
 - Vídeos em 8K, já convertidos por quem envia.
+- Segunda etapa (issue #32), a partir do código do Dinotour original (https://github.com/IntegraMaker/dinotour), adaptando só o necessário: mapa como tela inicial, cartão do sítio no mapa, realidade virtual nas fotos 360, cadastro em uma tela e importação dos 26 sítios. O login, o painel em Flask, a página de modelos 3D e os vídeos do YouTube do original não vêm.
 
 ## Capabilities
 
@@ -26,9 +27,12 @@ Depende de `add-login-permissoes`. O login e o painel antigos em Flask deixam de
 
 ## Pendente
 
+- De onde vem o desenho do mapa. O original usa o OpenTopoMap, um serviço externo que recebe o endereço de rede de cada visitante e tem termos de uso a conferir.
+- Nomes de sítios sem acento no original, para uma pessoa conferir.
+- Fotos importadas a rever antes de o portal ir ao ar. A da Passagem das Pedras traz o nome de um autor no arquivo e pode precisar de autorização. Por decisão do usuário, o Dinotour não mostra crédito de foto por enquanto.
 - Banda do servidor. Com 8K a 80 Mbps (taxa suposta), 20 pessoas ao mesmo tempo pedem cerca de 1,6 Gbps.
 - O que fazer com o Dinotour antigo depois da troca.
-- São 26 sítios no banco atual e 32 no plano.
+- São 26 sítios no banco atual, que serão importados, e 32 no plano. Faltam 6.
 
 ## Escolhas de projeto, abertas a mudança
 
