@@ -13,7 +13,7 @@
 
   {% if completo %}
     {% for folha in indice %}
-      <section class="indice">
+      <section class="indice"{% if forloop.first %} id="indice"{% endif %}>
         <ul>
           {% for c in folha %}
             <li><a href="#categoria-{{ c.id }}"><img src="catalogo:arte/pegada-{{ c.cor }}.png" alt="Pegada de dinossauro"><span>{{ c.nome }}</span></a></li>
@@ -25,6 +25,7 @@
 
   {% for c in categorias %}
     <section class="abertura" id="categoria-{{ c.id }}">
+      {% if completo %}<a class="voltar" href="#indice">↑ Índice</a>{% endif %}
       <img class="pegada" src="catalogo:arte/pegada-{{ c.cor }}.png" alt="Pegada de dinossauro">
       <div class="titulo">
         <h2{% if c.nome|length > 30 %} class="longo"{% endif %}>{{ c.nome }}</h2>
@@ -35,6 +36,7 @@
     </section>
     {% for a in c.artesaos %}
       <article class="ficha {{ a.letra }}{% if a.apertada %} apertada{% endif %}">
+        {% if completo %}<a class="voltar" href="#indice">↑ Índice</a>{% endif %}
         <div class="quadro foto">
           {% if a.foto %}
             <img class="retrato" src="{{ a.foto.url }}" alt="{{ a.foto.alt }}">
@@ -97,7 +99,7 @@
       <hr>
       <ul>
         {% for p in folha %}
-          <li>{% if p.url %}<div class="marca"><img src="{{ p.url }}" alt="{{ p.nome }}"></div>{% endif %}<p>{{ p.nome }}</p></li>
+          <li>{% if p.url %}<img src="{{ p.url }}" alt="{{ p.nome }}" style="width: {{ p.largura }}px; height: {{ p.altura }}px">{% else %}<p style="width: {{ p.largura }}px">{{ p.nome }}</p>{% endif %}</li>
         {% endfor %}
       </ul>
     </section>

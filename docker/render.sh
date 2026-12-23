@@ -15,7 +15,8 @@ mkdir media/temporarios
 
 # Ao mesmo tempo que o portal, para ele abrir logo. A senha das contas de teste
 # sai no log do serviço.
-(python manage.py carregar_exemplos || echo "Os exemplos não foram carregados.") &
+(python manage.py carregar_realizadores || echo "Os realizadores não foram carregados."
+python manage.py carregar_exemplos || echo "Os exemplos não foram carregados.") &
 
 # Um processo só: a memória do plano grátis é de 512 MB.
 exec gunicorn config.wsgi:application \

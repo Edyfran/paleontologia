@@ -10,7 +10,7 @@ from pathlib import Path
 import weasyprint
 from django.core.files.storage import default_storage
 from django.template.loader import render_to_string
-from PIL import Image
+from PIL import Image, ImageChops
 from weasyprint.urls import URLFetcher, URLFetcherResponse
 
 from . import publico
@@ -24,6 +24,11 @@ QUALIDADE = 80
 CATEGORIAS_NO_INDICE = 5
 PESSOAS_NA_EQUIPE = 5
 REALIZADORES_NA_FOLHA = 6
+
+# A linha das logos, em pixels da folha.
+LOGO_MAIOR = (291, 225)
+LINHA_DE_LOGOS = 1300
+ENTRE_LOGOS = 28
 
 FONTES = Path(__file__).resolve().parent / "fontes"
 ARTES = Path(__file__).resolve().parent / "static" / "catalogo"
@@ -77,6 +82,34 @@ def _foto(nome, lado):
         saida = io.BytesIO()
         imagem.convert("RGB").save(saida, "JPEG", quality=QUALIDADE)
     return saida.getvalue(), "image/jpeg"
+
+
+def _logo(nome, lado):
+    """A logo multiplicada pela cor da folha: o branco em volta dela some."""
+    with default_storage.open(nome, "rb") as arquivo, Image.open(arquivo) as imagem:
+        imagem.thumbnail((lado, lado))
+        logo = imagem.convert("RGB")
+    return _jpeg(ImageChops.multiply(logo, Image.new("RGB", logo.size, FUNDOS["arte"])))
+
+
+def _medir_logos(folha):
+    """Cada logo no maior tamanho que cabe; se a linha não cabe, todas encolhem."""
+    largura_maxima, altura_maxima = LOGO_MAIOR
+    for item in folha:
+        # Sem imagem, o nome ocupa o lugar dela.
+        largura, altura = LOGO_MAIOR
+        if item["imagem"]:
+            with default_storage.open(item["imagem"], "rb") as arquivo:
+                with Image.open(arquivo) as imagem:
+                    largura, altura = imagem.size
+        escala = min(largura_maxima / largura, altura_maxima / altura)
+        item["largura"], item["altura"] = largura * escala, altura * escala
+    livre = LINHA_DE_LOGOS - ENTRE_LOGOS * (len(folha) - 1)
+    escala = min(1, livre / sum(item["largura"] for item in folha))
+    for item in folha:
+        item["largura"] = round(item["largura"] * escala)
+        item["altura"] = round(item["altura"] * escala)
+    return folha
 
 
 def _jpeg(imagem):
@@ -165,9 +198,9 @@ def _enderecar(conteudo):
     """Uma cópia dos dados com o endereço de cada imagem, e a lista deles."""
     permitidos = _fixos()
 
-    def endereco(nome, lado):
+    def endereco(nome, lado, abrir=_foto):
         url = f"catalogo:foto/{lado}/{nome}"
-        permitidos[url] = lambda: _foto(nome, lado)
+        permitidos[url] = lambda: abrir(nome, lado)
         return url
 
     def artesao(a):
@@ -179,9 +212,9 @@ def _enderecar(conteudo):
         ]
         return _ficha(a) | {"foto": foto, "produtos": produtos}
 
-    def creditos(lista, por_folha):
+    def creditos(lista, por_folha, abrir=_foto):
         com_endereco = [
-            c | {"url": endereco(c["imagem"], LADO_MENOR) if c["imagem"] else ""}
+            c | {"url": endereco(c["imagem"], LADO_MENOR, abrir) if c["imagem"] else ""}
             for c in lista
         ]
         return _folhas(com_endereco, por_folha)
@@ -194,7 +227,12 @@ def _enderecar(conteudo):
         "categorias": categorias,
         "indice": _folhas(categorias, CATEGORIAS_NO_INDICE),
         "equipe": creditos(conteudo["equipe"], PESSOAS_NA_EQUIPE),
-        "realizadores": creditos(conteudo["realizadores"], REALIZADORES_NA_FOLHA),
+        "realizadores": [
+            _medir_logos(folha)
+            for folha in creditos(
+                conteudo["realizadores"], REALIZADORES_NA_FOLHA, _logo
+            )
+        ],
     }
     return enderecado, permitidos
 
