@@ -2,14 +2,6 @@
 
 O que ficou em aberto nas capacidades de `openspec/specs/`. **Nada aqui é requisito**: não implemente sem a resposta de uma pessoa. As mudanças em andamento têm as pendências no próprio `proposal.md`.
 
-## Código e especificação não batem
-
-Achados em 2026-12-23, na comparação do código com a especificação. Falta decidir qual dos dois muda.
-
-| Onde | A especificação diz | O código faz |
-| --- | --- | --- |
-| `base-portal` | HTMX faz parte do portal | toda página carrega o arquivo, e nenhuma tela o usa |
-
 ## Feito sem confirmação por escrito
 
 A origem destes requisitos é "ligação", e a regra do projeto pede confirmação antes do código. O código já existe:

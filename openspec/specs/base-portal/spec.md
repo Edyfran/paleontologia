@@ -22,6 +22,17 @@ Origem: implícito
 - **WHEN** um visitante abre `/`
 - **THEN** nenhum estilo, script ou fonte vem de outro domínio
 
+### Requirement: HTMX só onde é usado
+
+Uma página que não usa HTMX DEVE (MUST) ser HTML comum, sem carregar o arquivo dele.
+
+Origem: decidido
+
+#### Scenario: Página sem HTMX
+
+- **WHEN** alguém abre uma página que não tem nenhum recurso do HTMX
+- **THEN** ela não carrega o arquivo do HTMX
+
 ### Requirement: Verificação de saúde
 
 O portal DEVE (MUST) informar em `/saude/` se está funcionando e se alcança o banco.
