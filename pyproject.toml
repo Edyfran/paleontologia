@@ -1,0 +1,11 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+# .claude, scripts e frontend não são código do portal.
+extend-exclude = [".claude", "scripts", "frontend", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+"*/migrations/*.py" = ["E501"]

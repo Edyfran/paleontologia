@@ -1,0 +1,13 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR" data-theme="portal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Bacia do Rio do Peixe{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+</head>
+<body class="flex min-h-dvh flex-col">
+  {% block conteudo %}{% endblock %}
+</body>
+</html>
