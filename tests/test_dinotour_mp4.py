@@ -326,10 +326,10 @@ def test_nao_le_o_mdat_para_a_memoria(tmp_path, moov_no_fim):
 ISO6709 = b"+00.0000+000.0000/"
 
 
-def _chaves_quicktime(nome):
+def _chaves_quicktime(nome, texto=ISO6709):
     """`meta` do QuickTime, com a tabela `keys` e o valor em `ilst`."""
     chave = (8 + len(nome)).to_bytes(4, "big") + b"mdta" + nome
-    valor = caixa("data", (1).to_bytes(4, "big"), bytes(4), ISO6709)
+    valor = caixa("data", (1).to_bytes(4, "big"), bytes(4), texto)
     return caixa(
         "meta",
         caixa("hdlr", bytes(8), b"mdta", bytes(13)),
@@ -374,8 +374,91 @@ def test_localizacao_marcada(tmp_path, extras):
     assert campo_de(lido, "largura") == 7680
 
 
+def _comentario(texto):
+    """`udta/meta/ilst` como o do iTunes e o do ffmpeg, com um comentário."""
+    dado = caixa("data", (1).to_bytes(4, "big"), bytes(4), texto.encode())
+    return caixa(
+        "udta",
+        caixa(
+            "meta",
+            bytes(4),
+            caixa("hdlr", bytes(8), b"mdir", b"appl", bytes(9)),
+            caixa("ilst", caixa(b"\xa9cmt", dado)),
+        ),
+    )
+
+
+_XMP_DE_DRONE = '<rdf drone-dji:GpsLatitude="+0.0"/>'
+
+
+@pytest.mark.parametrize(
+    "extras",
+    [
+        {"no_moov": (faixa_de_dados("tx3g", "sbtl"),)},
+        {"no_moov": (faixa_de_dados("tx3g", "text"),)},
+        {"no_moov": (faixa_de_dados("djmd", "meta"),)},
+        {"no_moov": (faixa_de_dados("rtmd", "meta"),)},
+        {"no_moov": (faixa_de_dados("mebx", "meta"),)},
+        {"antes": caixa("uuid", UUID_XMP, _XMP_DE_DRONE.encode())},
+        {"antes": caixa("uuid", UUID_XMP, _XMP_DE_DRONE.encode("utf-16"))},
+        {"no_moov": (_comentario("GPS -6.123456, -38.654321"),)},
+        {"no_moov": (_comentario("-06.1234-038.6543/"),)},
+        {"no_moov": (caixa("udta", caixa("RMKN", bytes(40))),)},
+        {"antes": caixa("inst", bytes(40))},
+        {"antes": caixa("uuid", bytes(range(16)), bytes(40))},
+        {"no_trak": (caixa("uuid", bytes(range(16)), bytes(40)),)},
+    ],
+    ids=[
+        "legenda",
+        "texto",
+        "djmd",
+        "rtmd",
+        "mebx",
+        "xmp-de-drone",
+        "xmp-utf-16",
+        "comentario",
+        "comentario-iso-6709",
+        "caixa-desconhecida-no-udta",
+        "caixa-desconhecida-no-topo",
+        "uuid-desconhecido",
+        "uuid-desconhecido-na-faixa",
+    ],
+)
+def test_na_duvida_o_video_pode_trazer_a_localizacao(tmp_path, extras):
+    """Coordenadas ocultas (design: `tem_local`, verdadeiro na dúvida)."""
+    lido = aceito(tmp_path, montar_mp4(**extras))
+    assert campo_de(lido, "tem_local") is True
+
+
+@pytest.mark.parametrize(
+    "extras",
+    [
+        {"no_moov": (_comentario("Lavf 61.7.100, 7680x3840, 29.97"),)},
+        {"antes": caixa("free", bytes(40)) + caixa("wide")},
+        {"no_moov": (faixa_de_dados("tmcd"),)},
+        {"na_descricao": (), "no_trak": (uuid_v1(xml_v1()),)},
+    ],
+    ids=["comentario-comum", "espaco-livre", "tempo", "metadata-v1"],
+)
+def test_o_que_e_comum_nao_marca_localizacao(tmp_path, extras):
+    """Coordenadas ocultas (design: o que não levanta dúvida)."""
+    lido = aceito(tmp_path, montar_mp4(**extras))
+    assert campo_de(lido, "tem_local") is False
+
+
+def test_fora_do_mdat_no_maximo_64_mb(tmp_path):
+    """Vídeo aceito (design: limites da leitura)."""
+    caminho = gravar(tmp_path, montar_mp4())
+    tamanho = 65 * 1024**2
+    with open(caminho, "ab") as arquivo:
+        arquivo.write(tamanho.to_bytes(4, "big") + b"free")
+        arquivo.truncate(arquivo.tell() + tamanho - 8)
+    with pytest.raises(ValidationError):
+        conferir(caminho)
+
+
 def test_video_sem_localizacao(tmp_path):
     """Coordenadas ocultas (design: outros metadados não marcam `tem_local`)."""
-    meta = _chaves_quicktime(b"com.apple.quicktime.make")
+    meta = _chaves_quicktime(b"com.apple.quicktime.make", b"Marca X")
     lido = aceito(tmp_path, montar_mp4(no_moov=(meta,)))
     assert campo_de(lido, "tem_local") is False

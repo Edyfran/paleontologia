@@ -677,6 +677,43 @@ def test_tirar_a_ligacao_nao_mostra_o_que_estava_escondido(escondia, troca):
     assert escondido(local) and escondido(sitio)
 
 
+@pytest.mark.parametrize("motivo", ["sitio", "outro_local", "so_ele"])
+def test_tirar_a_ligacao_e_desligar_a_opcao_juntos(motivo):
+    """Opção de ocultar (design: a única exceção é o local ser o único motivo)."""
+    sitio = criar_sitio("Pedras", ocultar_coordenadas=motivo == "sitio")
+    local = criar_local("A", sitio=sitio, ocultar_coordenadas=True)
+    criar_local("B", sitio=sitio, ocultar_coordenadas=motivo == "outro_local")
+    adm = entrar("adm_turismo")
+    with efetivando():
+        resposta = adm.post(
+            f"{LOCAIS}{local.pk}/", dados_do_local(nome="A", sitio=""), follow=True
+        )
+
+    assert escondido(local) is (motivo != "so_ele")
+    assert escondido(sitio)
+    # O aviso cita os cadastros que continuam escondidos por causa disso.
+    avisos = texto_visivel(resposta)
+    assert "continuam ocultas" in avisos
+    if motivo != "sitio":
+        assert "Pedras" in avisos
+
+
+@pytest.mark.parametrize("lado", ["sitio", "local"])
+def test_excluir_avisa_o_que_continua_escondido(midia, lado):
+    """Opção de ocultar (design: um aviso na tela que cita cada cadastro)."""
+    sitio = criar_sitio("Pedras", ocultar_coordenadas=lado == "sitio")
+    local = criar_local("Cantinho", sitio=sitio, ocultar_coordenadas=lado == "local")
+    if lado == "sitio":
+        client, endereco = entrar("adm_dinotour"), f"{PAINEL_DINOTOUR}{sitio.pk}/"
+    else:
+        client, endereco = entrar("adm_turismo"), f"{LOCAIS}{local.pk}/"
+    with efetivando():
+        resposta = client.post(f"{endereco}excluir/", follow=True)
+    avisos = texto_visivel(resposta)
+    assert "continuam ocultas" in avisos
+    assert ("Cantinho" if lado == "sitio" else "Pedras") in avisos
+
+
 def test_tirar_a_ligacao_com_tudo_a_mostra():
     """Opção de ocultar: sem nada escondido, a opção não é ligada."""
     sitio = criar_sitio()

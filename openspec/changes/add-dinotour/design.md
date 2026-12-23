@@ -51,8 +51,12 @@ Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos
   - V2: caixa `sv3d` na descrição da faixa, com `proj` contendo `equi`, sem corte (os quatro limites iguais a 0). Cubo (`cbmp`) e malha (`mshp`) são recusados.
   - V1: caixa `uuid` `ffcc8263-f855-4a93-8814-587a02521fdd` dentro de `trak`, com `Spherical` igual a `true` e `ProjectionType` igual a `equirectangular`. O XML é lido por texto, sem abrir entidades.
 - **3D recusado:** `st3d` diferente de 0, ou `StereoMode` do V1 diferente de `mono`.
-- **`tem_local`:** verdadeiro se o arquivo traz localização: `©xyz`, `loci`, `com.apple.quicktime.location`, `GPSLatitude`, ou faixa `camm` ou `gpmd`.
-- **Limites da leitura:** `moov` de até 64 MB, até 10 níveis e 10.000 caixas. Nada é lido inteiro para a memória além do `moov`.
+- **`tem_local`, verdadeiro na dúvida:** a versão continua aceita, e só sai do ar se as coordenadas do sítio estiverem escondidas. Fora do `mdat`, que não é lido, é verdadeiro se houver:
+  - faixa que não seja de imagem, som ou tempo (`vide`, `soun`, `tmcd`), porque câmeras gravam o GPS em legendas e em faixas próprias;
+  - marca de localização, em qualquer caixa de letras e também em UTF-16: `©xyz`, `loci`, `quicktime.location`, `gpslat`, `gpslon`, `latitude`, `longitude`;
+  - par de coordenadas escrito em texto, como `-06.7591-038.2314` ou `-6.7591, -38.2314`;
+  - caixa que o portal não conhece no começo do arquivo, em `udta` ou `uuid`.
+- **Limites da leitura:** `moov` de até 64 MB, até 10 níveis e 10.000 caixas. Nada é lido inteiro para a memória além do `moov`. O que não for `mdat` soma no máximo 64 MB.
 - O arquivo publicado é, byte a byte, o enviado.
 
 ### Envio do vídeo, em partes
@@ -81,7 +85,7 @@ Um vídeo 8K de 2 minutos tem mais de 1 GB. Em um pedido só, qualquer queda per
 ### Coordenadas ocultas
 
 - O sítio tem as coordenadas **escondidas** se a opção dele estiver ligada ou se algum local ligado a ele as ocultar. O local, se a opção dele estiver ligada ou se o sítio dele as tiver escondidas, inclusive por causa de outro local. Senão, uma página mostraria o que a outra esconde. A regra fica em uma função só, usada pelas duas páginas, e o painel avisa quando a causa é o outro cadastro.
-- **Desfazer a ligação nunca mostra o que estava escondido.** Ao excluir o sítio ou o local, ou ao tirar ou trocar a ligação, se as coordenadas estavam escondidas, a opção de ocultar é ligada em cada lado que fica, com registro e um aviso na tela. Quem quiser mostrá-las desliga a opção de propósito.
+- **Desfazer a ligação nunca mostra o que estava escondido.** Ao excluir o sítio ou o local, ou ao tirar ou trocar a ligação, se as coordenadas estavam escondidas, a opção de ocultar é ligada em cada lado que fica, com registro e um aviso na tela que cita cada cadastro. Quem quiser mostrá-las desliga a opção depois, de propósito. Só há uma exceção: quem tira a ligação e desliga a opção do local no mesmo formulário é atendido se o local era o único motivo de estarem escondidas. O sítio continua escondido.
 - **O vídeo é publicado como veio e pode trazer a localização gravada.** Enquanto o sítio tiver as coordenadas escondidas, a versão com `tem_local` não aparece na página nem é entregue (404), e o painel diz por quê. As fotos são regravadas sem metadados.
 - Páginas, fotos e vídeos saem com `Cache-Control: no-cache`, para a mudança valer no pedido seguinte.
 
@@ -126,6 +130,6 @@ Na seção `dinotour`, com `item` igual a `Sítio <nome>`: `criou`, `alterou` (n
 
 - **Banda.** A 80 Mbps por vídeo, taxa suposta, 20 pessoas em 8K pedem 1,6 Gbps. As versões menores reduzem isso, mas só se forem enviadas.
 - H.265 não toca em todo navegador, e o portal não converte. Recomendar H.264 na versão leve.
-- A localização no vídeo é procurada pelas marcas conhecidas. Uma câmera pode gravá-la de outro jeito.
+- A localização gravada dentro da imagem ou do som de um vídeo não é procurada.
 - Os vídeos ocupam o disco: a estimativa é de até 230 GB com 32 sítios. As cópias de segurança precisam contar com isso.
 - A metadata prova que o arquivo se declara 360, não que a imagem o seja.
