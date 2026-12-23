@@ -41,6 +41,13 @@ def sitios_a_mostra():
     return Sitio.objects.exclude(pk__in=sitios_ocultos())
 
 
+def rota(latitude, longitude):
+    """O endereço do Google Maps que traça o caminho até o ponto."""
+    return (
+        f"https://www.google.com/maps/dir/?api=1&destination={latitude:f},{longitude:f}"
+    )
+
+
 def para_a_pagina(consulta, pk):
     """O que o template `_como_chegar.html` usa, ou vazio.
 
@@ -49,10 +56,8 @@ def para_a_pagina(consulta, pk):
     achadas = consulta.filter(pk=pk).values_list("latitude", "longitude").first()
     if not achadas:
         return {}
-    latitude, longitude = (f"{v:f}" for v in achadas)
+    latitude, longitude = achadas
     return {
-        "coordenadas": f"{latitude}, {longitude}",
-        "rota": (
-            f"https://www.google.com/maps/dir/?api=1&destination={latitude},{longitude}"
-        ),
+        "coordenadas": f"{latitude:f}, {longitude:f}",
+        "rota": rota(latitude, longitude),
     }

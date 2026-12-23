@@ -122,6 +122,19 @@ MEDIA_ROOT = BASE_DIR / "media"
 # No servidor, o Django confere e o Nginx entrega os STL (docker/nginx.conf).
 NGINX_ENTREGA = os.environ.get("PORTAL_NGINX_ENTREGA") == "1"
 
+# Desenho do mapa do Dinotour: o único arquivo que vem de outro site. O crédito é
+# HTML escrito por quem configura o servidor.
+MAPA_URL = os.environ.get("PORTAL_MAPA_URL") or (
+    "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
+)
+MAPA_CREDITO = os.environ.get("PORTAL_MAPA_CREDITO") or (
+    "Dados do mapa: © colaboradores do "
+    '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, '
+    '<a href="http://viewfinderpanoramas.org">SRTM</a> | Desenho: © '
+    '<a href="https://opentopomap.org">OpenTopoMap</a> '
+    '(<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)'
+)
+
 # Deixa `carregar_exemplos` rodar. Só em portal de teste.
 EXEMPLOS = os.environ.get("PORTAL_EXEMPLOS") == "1"
 # Criada e esvaziada por docker/entrada.sh. Sem ela, vale a pasta do sistema.

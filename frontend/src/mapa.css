@@ -1,0 +1,94 @@
+/* O mapa do Dinotour: o CSS do Leaflet e o que é só do mapa. O cartão e o botão
+   de fechar vêm de static/css/style.css de
+   https://github.com/IntegraMaker/dinotour, commit 924e4b9. Cores, fontes e
+   cantos são os do tema (portal.css). */
+@import "leaflet/dist/leaflet.css";
+
+/* isolation: os z-index do Leaflet não passam por cima do cabeçalho fixo. */
+.mapa {
+  isolation: isolate;
+  width: 100%;
+  height: clamp(24rem, 70vh, 44rem);
+  border: 2px solid var(--color-folhelho);
+  border-radius: var(--radius-seixo);
+  box-shadow: 4px 5px 0 var(--color-folhelho);
+}
+.mapa.leaflet-container { font-family: var(--font-sans); }
+.marcador-legenda { flex: none; }
+/* O canto arredondado do mapa não pode cortar o crédito. */
+.mapa .leaflet-control-attribution { padding-right: 1rem; }
+
+.mapa .marcador { border: 0; background: none; }
+.mapa .marcador svg { display: block; filter: drop-shadow(0 2px 2px #0006); }
+
+.mapa .leaflet-popup-content-wrapper {
+  width: 320px;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 10px;
+  background: #5d6148;
+  color: #fff;
+  box-shadow: 0 10px 20px #00000080;
+}
+.mapa .leaflet-popup-tip { background: #5d6148; }
+.mapa .leaflet-popup-content { width: 100% !important; margin: 0; }
+
+.cartao-mapa { display: flex; flex-direction: column; overflow-y: auto; }
+.cartao-mapa-foto {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  background: #3c402e;
+  color: #f4e8cf;
+}
+.cartao-mapa-foto img { width: 100%; height: 100%; object-fit: cover; }
+.cartao-mapa-texto { display: flex; flex-direction: column; gap: 10px; padding: 20px; overflow-wrap: anywhere; }
+.cartao-mapa-nome { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.1; }
+.mapa .cartao-mapa-descricao { margin: 0; color: #f4e8cf; font-size: 0.875rem; line-height: 1.4; white-space: pre-line; }
+.cartao-mapa-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.cartao-mapa-linha > * { flex: 1; }
+
+.mapa a.botao-mapa {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-botao);
+  color: var(--color-folhelho);
+  font-weight: 750;
+  text-align: center;
+}
+.mapa .cartao-mapa-linha a.botao-mapa { flex: 1; }
+.mapa a.botao-ocre { background: var(--color-ocre); }
+.mapa a.botao-ocre:hover { background: var(--color-ocre-claro); }
+.mapa a.botao-claro { background: var(--color-osso-claro); }
+.mapa a.botao-claro:hover { background: #fff; }
+.mapa .leaflet-popup :focus-visible { outline-color: var(--color-ocre-claro); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* O botão de fechar, redondo, no canto da foto. */
+.mapa.leaflet-container a.leaflet-popup-close-button {
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #a44f33;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 2px 5px #00000080;
+}
+.mapa.leaflet-container a.leaflet-popup-close-button:hover { background: #b95d3e; }
+
+@media (max-width: 768px) {
+  .mapa .leaflet-popup-content-wrapper { width: 280px; }
+}

@@ -153,6 +153,11 @@ Origem: decidido (usar o código do Dinotour original e adaptar só o necessári
 - **WHEN** um visitante abre o Dinotour
 - **THEN** ele vê o mapa com os sítios, e o nome de cada um aparece ao apontar o marcador
 
+#### Scenario: Origem do desenho
+
+- **WHEN** o mapa aparece
+- **THEN** o desenho com relevo vem do OpenTopoMap, com o crédito dele e do OpenStreetMap à vista
+
 #### Scenario: Sítio oculto
 
 - **WHEN** um sítio tem as coordenadas ocultas
@@ -231,4 +236,9 @@ Origem: decidido (os vídeos entram depois, pelo painel)
 
 - **WHEN** alguém roda o comando outra vez
 - **THEN** nada é duplicado
-- **AND** o que foi mudado no painel não é desfeito
+- **AND** o que foi mudado no painel não é desfeito, e o sítio excluído não volta
+
+#### Scenario: Lugar com as coordenadas ocultas
+
+- **WHEN** o portal já tem um local ou um sítio com as coordenadas ocultas no mesmo lugar de um sítio a importar
+- **THEN** o sítio entra com as coordenadas ocultas

@@ -1,5 +1,5 @@
 /* Visual das páginas públicas, trazido do site em Astro. Os botões e textos só
-   mudam dentro de .visual-site: o painel, o Dinotour e o catálogo ficam de fora. */
+   mudam dentro de .visual-site: o painel e o catálogo ficam de fora. */
 @layer components {
   .container-site {
     width: 100%;

@@ -128,6 +128,39 @@ Só quem administra a seção de turismo cadastra locais. O local do tipo Sítio
 
 Quem administra a seção `dinotour` cadastra os sítios em `/painel/dinotour/`, com fotos normais, fotos 360 e vídeos 360 (até 40 mídias por sítio). Publica direto, sem aprovação. **Não há borrão de rostos aqui**: não publique rosto de criança.
 
+### Cadastro em uma tela
+
+`/painel/dinotour/` reúne o formulário de sítio novo, com uma foto e uma foto 360 (as duas opcionais), e a tabela dos sítios. Se uma foto for recusada, nada é gravado. Os títulos das fotos são gerados e podem ser mudados depois, assim como os vídeos e as outras mídias, na edição do sítio. O Nginx aceita 52 MB em `/painel/dinotour/`, para as duas fotos juntas.
+
+### Mapa
+
+`/dinotour/` abre no mapa dos sítios de coordenadas públicas (Leaflet 1.9.4, montado por `npm run build`), com a lista de sítios abaixo. Biblioteca, estilos e marcadores saem do portal. Só o desenho do mapa vem de fora, direto para o navegador de quem visita, que manda a origem do portal como referência.
+
+| Variável | Padrão (vazio) |
+| --- | --- |
+| `PORTAL_MAPA_URL` | `https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png` |
+| `PORTAL_MAPA_CREDITO` | colaboradores do OpenStreetMap, SRTM e OpenTopoMap (CC-BY-SA), com links |
+
+O crédito é HTML e fica sempre no canto do mapa: ao trocar o serviço, troque os dois. O [OpenTopoMap](https://opentopomap.org/about#verwendung) é um serviço voluntário, sem garantia: o uso é livre com o crédito, desde que não sobrecarregue o servidor deles. O portal não guarda cópia do mapa.
+
+### Importar o Dinotour original
+
+O comando lê uma cópia do repositório original (a tabela `site` de `app.db` e as fotos em `static/`), sem mudar nada nela. Pelo Docker, com o portal no ar, a partir da pasta do portal:
+
+```sh
+git clone https://github.com/IntegraMaker/dinotour ../dinotour-original
+git -C ../dinotour-original checkout 924e4b9
+docker compose run --rm -v "$PWD/../dinotour-original:/origem:ro" web python manage.py importar_dinotour /origem
+```
+
+Cria os sítios que faltam, com a foto e a foto 360 regravadas em JPEG e sem metadados. Rodar de novo não duplica nem desfaz o que foi mudado no painel: o sítio é reconhecido pelo identificador feito do nome. **Um sítio excluído no painel não volta**, enquanto a exclusão estiver no registro de atividades (um ano): o comando diz qual pulou. Se o portal já esconder um local ou outro sítio no mesmo lugar, o sítio entra com elas ocultas. Os vídeos, que lá eram endereços do YouTube, não vêm: a saída lista os sítios que os tinham, para enviar o arquivo pelo painel.
+
+Os dados e as fotos do original não entram neste repositório. **O que é importado fica público na hora.** Reveja antes as fotos da cópia (rosto de criança, placa de carro, imagem que não é do lugar) e tire as que não devem ir. Depois, confira os nomes sem acento no painel.
+
+### Origem do código
+
+O mapa, o cartão, o marcador por situação, o cadastro em uma tela e a tabela partem de <https://github.com/IntegraMaker/dinotour>, commit `924e4b9`. **Esse repositório não tem arquivo de licença**: confirme com quem o escreveu a permissão de uso antes de redistribuir o portal.
+
 ### Arquivos e disco
 
 Tudo fica em `media/` (no Docker, no volume `enviados`):

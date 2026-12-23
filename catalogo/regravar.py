@@ -1,7 +1,8 @@
 """Regrava uma imagem em JPEG. Roda em um processo separado, com limites.
 
 Lê a imagem na entrada padrão e escreve o JPEG na saída padrão. Com o argumento
-`360`, trata de uma foto panorâmica. Com `miniatura`, escreve o tamanho do JPEG em
+`360`, trata de uma foto panorâmica; com `360-sem-metadata`, dispensa a metadata, para
+quem já sabe que a foto é 360. Com `miniatura`, escreve o tamanho do JPEG em
 4 bytes, o JPEG e a miniatura dele. Se recusar, sai com um dos códigos abaixo.
 Não depende do Django, para começar depressa.
 """
@@ -122,6 +123,22 @@ def abrir_360(dados):
         return regravar(original, LADO_MAXIMO_360)
 
 
+def abrir_360_sem_metadata(dados):
+    """Em qualquer formato aceito. Só a proporção diz que a foto é 360."""
+    with Image.open(io.BytesIO(dados), formats=FORMATOS) as original:
+        largura, altura = original.size
+        jpeg = original.format in ("JPEG", "MPO")
+        if largura * altura > (PIXELS_360 if jpeg else PIXELS_OUTROS):
+            raise Recusada(GRANDE)
+        if jpeg and dados.count(b"\xff\xda") > VARREDURAS_MAXIMAS:
+            raise Recusada(INVALIDA)
+        if not jpeg and getattr(original, "is_animated", False):
+            raise Recusada(ANIMADA)
+        if abs(largura / altura - 2) > 0.02:
+            raise Recusada(PROPORCAO)
+        return regravar(original, LADO_MAXIMO_360)
+
+
 def _gpano(xmp, nome):
     """O valor escrito como atributo ou como elemento. Lido como texto."""
     achado = re.search(rf"""GPano:{nome}(?:\s*=\s*["']([^"']*)["']|>([^<]*)<)""", xmp)
@@ -143,11 +160,12 @@ def _em_srgb(imagem, perfil):
 
 
 def main():
-    panoramica = sys.argv[1:] == ["360"]
-    limitar(SEGUNDOS_DE_CPU_360 if panoramica else SEGUNDOS_DE_CPU)
+    modo = sys.argv[1] if len(sys.argv) > 1 else ""
+    tratar = {"360": abrir_360, "360-sem-metadata": abrir_360_sem_metadata}
+    limitar(SEGUNDOS_DE_CPU_360 if modo in tratar else SEGUNDOS_DE_CPU)
     try:
-        saida = (abrir_360 if panoramica else abrir)(sys.stdin.buffer.read())
-        if sys.argv[1:] == ["miniatura"]:
+        saida = tratar.get(modo, abrir)(sys.stdin.buffer.read())
+        if modo == "miniatura":
             saida = com_miniatura(saida)
     except Recusada as recusa:
         return recusa.args[0]

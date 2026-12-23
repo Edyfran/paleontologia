@@ -349,13 +349,13 @@ def test_compose_e_nginx_da_entrega():
 
 
 def test_nginx_para_o_envio():
-    """Envio que continua (design: 41 MB nas telas e 9 MB nas partes)."""
+    """Envio que continua (design: 52 MB nas telas e 9 MB nas partes)."""
     nginx = re.sub(r"#.*", "", (RAIZ / "docker" / "nginx.conf").read_text())
     blocos = dict(re.findall(r"location\s+([^{]+?)\s*\{([^{}]*)\}", nginx))
     painel, partes = blocos["/painel/dinotour/"], blocos["/painel/dinotour/envios/"]
     portfolio = blocos["/painel/portfolio/"]
 
-    assert re.search(r"client_max_body_size\s+41[mM]\s*;", painel)
+    assert re.search(r"client_max_body_size\s+52[mM]\s*;", painel)
     for regra in ("limit_req", "limit_req_status", "limit_conn", "limit_conn_status"):
         padrao = rf"\b{regra}\s+[^;]+;"
         assert re.findall(padrao, painel) == re.findall(padrao, portfolio), regra
