@@ -178,7 +178,7 @@ def test_guia_sem_foto(client, guia, roteiro):
     """Foto do guia, "Guia sem foto": aparece no site, sem a foto."""
     resposta = enviar(client, guia[1], apresentacao="Sem retrato.")
     assert resposta.status_code == 302
-    assert pendente(guia[1]).dados["foto"] == ""
+    assert "foto" not in pendente(guia[1]).dados
     decidir(guia[1])
 
     assert no_site(roteiro) == [{}, {}]
