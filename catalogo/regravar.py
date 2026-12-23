@@ -16,11 +16,11 @@ PIXELS_JPEG = 60_000_000
 # PNG e WebP são abertos inteiros na memória, no tamanho original.
 PIXELS_OUTROS = 25_000_000
 # Cada varredura refaz a imagem inteira. Uma foto progressiva tem cerca de 10.
-VARREDURAS_MAXIMAS = 100
+VARREDURAS_MAXIMAS = 30
 LADO_MAXIMO = 2000
 
 SEGUNDOS_DE_CPU = 10
-MEMORIA = 1536 * 1024 * 1024
+MEMORIA = 1024 * 1024 * 1024
 
 
 class Recusada(Exception):

@@ -2,15 +2,20 @@
 
 import subprocess
 import sys
+import threading
 
 from django.core.exceptions import ValidationError
 
 from . import regravar
 
 BYTES_MAXIMOS = 10 * 1024 * 1024
-# Três imagens cabem nos 30 segundos que o Gunicorn dá a cada pedido.
 SEGUNDOS = 8
 
+# Uma imagem por vez em cada processo do portal, para não somar memória.
+VEZ = threading.Lock()
+ESPERA = 20
+
+OCUPADO = "O servidor está ocupado com outras imagens. Tente de novo em um minuto."
 INVALIDA = "Não deu para ler este arquivo. Envie uma foto em JPEG, PNG ou WebP."
 AVISOS = {
     regravar.GRANDE: (
@@ -30,6 +35,8 @@ def processar(arquivo):
     if arquivo.size > BYTES_MAXIMOS:
         raise ValidationError("A imagem passa de 10 MB.")
     arquivo.seek(0)
+    if not VEZ.acquire(timeout=ESPERA):
+        raise ValidationError(OCUPADO)
     try:
         resultado = subprocess.run(
             [sys.executable, "-I", regravar.__file__],
@@ -42,6 +49,8 @@ def processar(arquivo):
         )
     except subprocess.TimeoutExpired:
         raise ValidationError(INVALIDA) from None
+    finally:
+        VEZ.release()
     if resultado.returncode or not resultado.stdout:
         raise ValidationError(AVISOS.get(resultado.returncode, INVALIDA))
     return resultado.stdout
