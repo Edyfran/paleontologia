@@ -25,8 +25,8 @@ Depende de `add-login-permissoes`, onde está quem pode cadastrar. Gerar a vers�
 
 ## Pendente
 
-- Tamanho máximo do arquivo enviado.
+Nada impede o começo. Foram escolhas de projeto em 2026-12-23, abertas a mudança: o limite de 100 MB por arquivo e os campos descrição, autor e licença.
 
 ## Sugestões sem resposta
 
-- Campos do cadastro: nome, descrição, fotos, autor e licença. Nem todo modelo aberto permite redistribuir.
+- Fotos do modelo, para a lista mostrar uma imagem de cada um.

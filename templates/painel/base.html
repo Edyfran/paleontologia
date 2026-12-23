@@ -18,6 +18,15 @@
           {% if atalhos.categorias %}
             <li><a class="link link-hover inline-block py-1" href="{% url 'catalogo:categorias' %}">Categorias</a></li>
           {% endif %}
+          {% if atalhos.modelos %}
+            <li><a class="link link-hover inline-block py-1" href="{% url 'modelos3d:painel' %}">Modelos 3D</a></li>
+          {% endif %}
+          {% if atalhos.locais %}
+            <li><a class="link link-hover inline-block py-1" href="{% url 'turismo:painel_locais' %}">Locais</a></li>
+          {% endif %}
+          {% if atalhos.roteiros %}
+            <li><a class="link link-hover inline-block py-1" href="{% url 'turismo:painel_roteiros' %}">Roteiros</a></li>
+          {% endif %}
           {% for vinculo in atalhos.perfis %}
             <li><a class="link link-hover inline-block py-1" href="{% url 'contas:perfil' vinculo.pk %}">Meu perfil de {{ vinculo.get_papel_display|lower }}</a></li>
             {% if vinculo.papel == "artesao" %}

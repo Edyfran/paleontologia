@@ -1,0 +1,43 @@
+{% extends "publico.html" %}
+{% load static %}
+
+{% block titulo %}{{ modelo.nome }} - Modelos 3D{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/visualizador.js' %}" defer></script>{% endblock %}
+
+{% block publico %}
+  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ modelo.nome }}</h1>
+
+  <noscript><p class="alert alert-warning">Para ver o modelo em 3D, ative o JavaScript. O download funciona sem ele.</p></noscript>
+  {# Só aparece quando o visualizador roda. #}
+  <div id="visualizador" class="flex flex-col gap-3" data-modelo="{{ leve }}" data-nome="Modelo 3D: {{ modelo.nome }}" hidden>
+    <div data-quadro class="relative aspect-square w-full overflow-hidden rounded-box border border-base-300 bg-base-200 sm:aspect-4/3">
+      <p role="status" data-estado class="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center">Carregando o modelo 3D…</p>
+    </div>
+    <div role="group" aria-label="Controles do modelo" class="flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-outline" data-acao="esquerda" disabled>Girar para a esquerda</button>
+      <button type="button" class="btn btn-sm btn-outline" data-acao="direita" disabled>Girar para a direita</button>
+      <button type="button" class="btn btn-sm btn-outline" data-acao="aproximar" disabled>Aproximar</button>
+      <button type="button" class="btn btn-sm btn-outline" data-acao="afastar" disabled>Afastar</button>
+      <button type="button" class="btn btn-sm btn-outline" data-acao="inicio" disabled>Voltar ao início</button>
+    </div>
+    <p class="text-sm">Arraste para girar e use a roda do mouse ou dois dedos para aproximar. No celular, arraste o dedo para os lados para girar; para cima ou para baixo, a página rola.</p>
+  </div>
+
+  {% if modelo.descricao %}<div class="wrap-anywhere">{{ modelo.descricao|linebreaks }}</div>{% endif %}
+  <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 wrap-anywhere">
+    <dt class="font-bold">Autor</dt>
+    <dd>{{ modelo.autor }}</dd>
+    <dt class="font-bold">Licença</dt>
+    <dd><a class="link" href="{{ modelo.endereco_da_licenca }}" rel="license">{{ modelo.get_licenca_display }}</a></dd>
+    {% if tamanho is not None %}
+      <dt class="font-bold">Tamanho</dt>
+      <dd>{{ tamanho|filesizeformat }}</dd>
+    {% endif %}
+    <dt class="font-bold">Triângulos</dt>
+    <dd>{{ modelo.triangulos|floatformat:"g" }}</dd>
+  </dl>
+  <div>
+    <a class="btn btn-primary" href="{% url 'modelos3d:original' modelo.slug %}">Baixar STL{% if tamanho is not None %} ({{ tamanho|filesizeformat }}){% endif %}</a>
+  </div>
+{% endblock %}

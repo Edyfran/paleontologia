@@ -25,10 +25,15 @@ Depende de `add-login-permissoes`, onde está a aprovação dos roteiros. O link
 
 ## Pendente
 
-- A regra RNF06 de `docs/planejamento-site.md` foi substituída por esta especificação e precisa ser atualizada no documento.
-- Quilometragem digitada ou calculada?
-- O guia também pode cadastrar locais, ou só os administradores?
+Nenhum.
+
+## Escolhas de projeto
+
+Ainda não confirmadas por quem pediu o portal. Podem mudar.
+
+- Só administradores cadastram locais. Liberar aos guias muda uma função só, e o cadastro deles passaria pela aprovação.
+- A quilometragem é digitada: é a distância por estrada desde o ponto anterior.
 
 ## Sugestões sem resposta
 
-- Calcular a quilometragem pelas coordenadas, em vez de digitar.
+Nenhuma.

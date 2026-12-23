@@ -3,7 +3,8 @@
     <span>{{ form.non_field_errors|join:" " }}</span>
   </div>
 {% endif %}
-{% for field in form %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}
   <div class="flex flex-col gap-1">
     {% if field.widget_type == "checkbox" %}
       <label class="flex items-center gap-3 font-bold" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>

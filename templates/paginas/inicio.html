@@ -1,12 +1,16 @@
-{% extends "base.html" %}
+{% extends "publico.html" %}
 
-{% block conteudo %}
-  <main class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-6 py-16">
+{% block publico %}
+  <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 py-8">
     <p class="text-sm font-bold text-secondary">Patrimônio geopaleontológico e arqueológico</p>
     <h1 class="font-display text-titulo-1 font-extrabold leading-none">Bacia do Rio do Peixe</h1>
     <p class="text-xl">Pesquisa e preservação do patrimônio geopaleontológico e arqueológico da Bacia do Rio do Peixe, na Paraíba.</p>
     <div role="status" class="alert alert-warning">
       <span>O portal está em construção.</span>
     </div>
-  </main>
+    <div class="flex flex-wrap gap-3">
+      <a class="btn btn-primary" href="{% url 'turismo:locais' %}">Turismo</a>
+      <a class="btn btn-outline" href="{% url 'modelos3d:lista' %}">Ver os modelos 3D</a>
+    </div>
+  </div>
 {% endblock %}

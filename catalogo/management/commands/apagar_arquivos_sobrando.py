@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from catalogo.models import Arquivo
+from modelos3d.models import Modelo
 
 UM_DIA = 24 * 60 * 60
 
@@ -18,21 +19,23 @@ def _modificado_em(caminho):
 
 
 class Command(BaseCommand):
-    help = "Apaga o que sobrou de envios de imagem interrompidos há mais de um dia."
+    help = "Apaga o que sobrou de envios interrompidos há mais de um dia."
 
     def handle(self, *args, **options):
         raiz = Path(settings.MEDIA_ROOT)
         limite = time.time() - UM_DIA
         antigos = [
             caminho
-            for pasta in (raiz / "portfolios", raiz / "temporarios")
-            # Por um link, a mesma imagem teria outro nome e pareceria sobra.
+            for pasta in (raiz / "portfolios", raiz / "modelos", raiz / "temporarios")
+            # Por um link, o mesmo arquivo teria outro nome e pareceria sobra.
             if not pasta.is_symlink()
             for caminho in pasta.glob("*")
             if not caminho.is_dir() and _modificado_em(caminho) < limite
         ]
         # O banco é lido depois da pasta: um envio recente já tem a sua linha.
         em_uso = set(Arquivo.objects.values_list("arquivo", flat=True))
+        for nomes in Modelo.objects.values_list("original", "leve"):
+            em_uso.update(nomes)
         apagados = 0
         for caminho in antigos:
             if caminho.relative_to(raiz).as_posix() not in em_uso:

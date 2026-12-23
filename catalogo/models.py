@@ -3,37 +3,22 @@
 import uuid
 
 from django.core.exceptions import ValidationError
-from django.core.validators import URLValidator
 from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
 from aprovacao.models import Envio
+from contas.contato import para_mostrar, validar_links
 from contas.models import Vinculo
 
 DESCRICAO_MAXIMA = 2000
-LINKS_MAXIMOS = 5
-LINK_MAXIMO = 300
 IMAGENS_MAXIMAS = 12
 LEGENDA_MAXIMA = 300
 IMAGENS_DEMAIS = (
     f"São no máximo {IMAGENS_MAXIMAS} imagens. "
     "Marque alguma para remover ou envie menos arquivos."
 )
-
-validar_endereco = URLValidator(schemes=["http", "https"])
-
-
-def validar_link(link):
-    if not isinstance(link, str) or len(link) > LINK_MAXIMO:
-        raise ValidationError(f"Cada link pode ter até {LINK_MAXIMO} caracteres.")
-    try:
-        validar_endereco(link)
-    except ValidationError:
-        raise ValidationError(
-            "Use endereços completos, que comecem com http:// ou https://."
-        ) from None
 
 
 def _e_id(valor):
@@ -108,10 +93,7 @@ class Portfolio(models.Model):
             raise ValidationError("A descrição é obrigatória.")
         if len(descricao) > DESCRICAO_MAXIMA:
             raise ValidationError("A descrição está longa demais.")
-        if not isinstance(links, list) or len(links) > LINKS_MAXIMOS:
-            raise ValidationError(f"São no máximo {LINKS_MAXIMOS} links.")
-        for link in links:
-            validar_link(link)
+        validar_links(links)
         self._conferir_imagens(imagens)
 
     def _conferir_imagens(self, imagens):
@@ -145,11 +127,7 @@ class Portfolio(models.Model):
     def mostrar_na_fila(self, campo, valor):
         """(template, valor) para os campos que não são texto corrido."""
         if campo == "links":
-            links = valor if isinstance(valor, list) else []
-            # Só vira ligação o que é da web.
-            return "catalogo/_fila_links.html", [
-                (str(u), str(u).startswith(("http://", "https://"))) for u in links
-            ]
+            return "catalogo/_fila_links.html", para_mostrar(valor)
         if campo == "imagens":
             return "catalogo/_fila_imagens.html", _itens(valor)
         return None

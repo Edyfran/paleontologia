@@ -4,12 +4,15 @@ O banco vem das variáveis POSTGRES_* do ambiente (máquina local ou GitHub
 Actions). Nenhuma senha ou chave fica escrita aqui.
 """
 
+import html
 import io
 import os
+import re
 import secrets
 import socket
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -434,3 +437,295 @@ def tem_erro(resposta):
     pagina = resposta.content.decode()
     marcas = ("aria-invalid", "errorlist", "alert-error", "text-error", "_erro")
     return any(marca in pagina for marca in marcas)
+
+
+# Apoio aos testes da biblioteca 3D (mudança add-modelos-3d). NumPy e os módulos
+# novos são importados dentro das funções.
+
+LIVRE_PARA_MODELOS = ("portal", "adm_biblioteca-3d", "com_modelos_3d")
+PAINEL_MODELOS = "/painel/modelos/"
+NOVO_MODELO = "/painel/modelos/novo/"
+BIBLIOTECA = "/modelos-3d/"
+
+
+def cubo(dx=10.0, dy=20.0, dz=30.0):
+    """Os 12 triângulos de uma caixa, como matriz (12, 3, 3)."""
+    import numpy as np
+
+    faces = "0132 4675 0451 2376 0264 1573"
+    cantos = np.array(
+        [(x * dx, y * dy, z * dz) for x in (0, 1) for y in (0, 1) for z in (0, 1)],
+        dtype="<f4",
+    )
+    indices = []
+    for face in faces.split():
+        a, b, c, d = map(int, face)
+        indices += [(a, b, c), (a, c, d)]
+    return cantos[np.array(indices)]
+
+
+def toro(n, m):
+    """Superfície fechada com 2·n·m triângulos, fora da origem."""
+    import numpy as np
+
+    u, v = np.meshgrid(
+        np.linspace(0, 2 * np.pi, n, endpoint=False),
+        np.linspace(0, 2 * np.pi, m, endpoint=False),
+        indexing="ij",
+    )
+    raio = 30 + 10 * np.cos(v)
+    pontos = np.stack(
+        [100 + raio * np.cos(u), 50 + raio * np.sin(u), 10 * np.sin(v)], axis=-1
+    ).astype("<f4")
+    i, j = np.meshgrid(np.arange(n), np.arange(m), indexing="ij")
+    a = pontos[i, j]
+    b = pontos[(i + 1) % n, j]
+    c = pontos[(i + 1) % n, (j + 1) % m]
+    d = pontos[i, (j + 1) % m]
+    return np.concatenate([np.stack([a, b, c], -2), np.stack([a, c, d], -2)]).reshape(
+        -1, 3, 3
+    )
+
+
+def stl_binario(triangulos=None, cabecalho=b"", contagem=None):
+    import numpy as np
+
+    triangulos = cubo() if triangulos is None else triangulos
+    linhas = np.zeros(
+        len(triangulos), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]
+    )
+    linhas["v"] = triangulos
+    total = len(triangulos) if contagem is None else contagem
+    return cabecalho.ljust(80, b"\0") + total.to_bytes(4, "little") + linhas.tobytes()
+
+
+def stl_texto(triangulos=None, nome="peca", fim="\n"):
+    linhas = [f"solid {nome}"]
+    for triangulo in cubo() if triangulos is None else triangulos:
+        linhas += ["  facet normal 0 0 0", "    outer loop"]
+        linhas += [f"      vertex {x:e} {y:e} {z:e}" for x, y, z in triangulo]
+        linhas += ["    endloop", "  endfacet"]
+    linhas.append(f"endsolid {nome}")
+    return (fim.join(linhas) + fim).encode()
+
+
+def ler_stl(dados):
+    """(cabeçalho, triângulos) de um STL binário, conferindo o tamanho."""
+    import numpy as np
+
+    assert len(dados) >= 84, "menor que o cabeçalho de um STL binário"
+    total = int.from_bytes(dados[80:84], "little")
+    assert len(dados) == 84 + 50 * total, "a contagem não bate com o tamanho"
+    tipo = [("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]
+    linhas = np.frombuffer(dados, dtype=tipo, offset=84)
+    return dados[:80], linhas["v"]
+
+
+def dados_do_modelo(**campos):
+    return {
+        "nome": "Pegada de terópode",
+        "descricao": "Réplica de uma pegada.",
+        "autor": "Laboratório de exemplo",
+        "licenca": "cc-by",
+    } | campos
+
+
+def enviar_modelo(client, modelo=None, arquivo=..., nome_do_arquivo="p.stl", **campos):
+    """POST do cadastro (sem `modelo`) ou da edição. `arquivo` são os bytes.
+
+    No cadastro, sem dizer nada vai um cubo; na edição, nenhum arquivo.
+    """
+    dados = dados_do_modelo(**campos)
+    if arquivo is ...:
+        arquivo = None if modelo else stl_binario()
+    if arquivo is not None:
+        # Um `BytesIO`, e não `arquivo_enviado`, para o arquivo vazio ir vazio.
+        dados["arquivo"] = io.BytesIO(arquivo)
+        dados["arquivo"].name = nome_do_arquivo
+    endereco = f"{PAINEL_MODELOS}{modelo.pk}/" if modelo else NOVO_MODELO
+    with efetivando():
+        return client.post(endereco, dados)
+
+
+def excluir_modelo(client, modelo):
+    with efetivando():
+        return client.post(f"{PAINEL_MODELOS}{modelo.pk}/excluir/")
+
+
+def modelos():
+    from modelos3d.models import Modelo
+
+    return Modelo.objects.order_by("pk")
+
+
+def cadastrar_modelo(client, **campos):
+    """Cadastra pela tela, com quem já entrou no `client`, e devolve o modelo."""
+    resposta = enviar_modelo(client, **campos)
+    assert resposta.status_code == 302, resposta.status_code
+    return modelos().last()
+
+
+def modelo_pronto(pasta, nome="Modelo pronto", **campos):
+    """Grava um modelo direto no banco, com os dois arquivos, sem converter."""
+    from modelos3d.models import Modelo
+
+    (Path(pasta) / "modelos").mkdir(parents=True, exist_ok=True)
+    arquivos = {}
+    for campo in ("original", "leve"):
+        arquivos[campo] = f"modelos/{secrets.token_hex(16)}.stl"
+        (Path(pasta) / arquivos[campo]).write_bytes(stl_binario())
+    valores = dados_do_modelo(nome=nome) | {
+        "slug": slugify(nome),
+        "triangulos": 12,
+    }
+    return Modelo.objects.create(**(valores | arquivos | campos))
+
+
+def arquivos_do_modelo(modelo):
+    """(original, leve) como caminhos no disco."""
+    modelo.refresh_from_db()
+    return Path(modelo.original.path), Path(modelo.leve.path)
+
+
+# Apoio aos testes do turismo (mudança add-turismo). Os modelos novos são
+# importados dentro das funções.
+
+LOCAIS = "/painel/locais/"
+NOVO_LOCAL = "/painel/locais/novo/"
+ROTEIROS = "/painel/roteiros/"
+NOVO_ROTEIRO = "/painel/roteiros/novo/"
+LATITUDE, LONGITUDE = "-6.759123", "-38.231456"
+COORDENADAS = f"{LATITUDE}, {LONGITUDE}"
+# Acha as coordenadas mesmo arredondadas ou escritas com vírgula.
+VAZAMENTO = re.compile(r"6[.,]7591|38[.,]2314")
+
+
+def criar_local(nome="Sítio das Pegadas", tipo="sitio", **campos):
+    """Grava o local direto no banco."""
+    from turismo.models import Local
+
+    valores = {
+        "nome": nome,
+        "slug": f"{slugify(nome)}-{secrets.token_hex(3)}",
+        "tipo": tipo,
+        "latitude": LATITUDE,
+        "longitude": LONGITUDE,
+    }
+    return Local.objects.create(**(valores | campos))
+
+
+def novo_guia(nome_publico=None, apresentacao="Conduz visitas.", quem="guia"):
+    """(usuário, vínculo de guia). Com `nome_publico`, o perfil está aprovado."""
+    usuario = personagem(quem)
+    vinculo = vinculo_de(usuario, "turismo", papel="guia")
+    if nome_publico:
+        perfil_de(vinculo, nome_publico=nome_publico, apresentacao=apresentacao)
+    return usuario, vinculo
+
+
+def pontos_de(*locais):
+    """Os pontos como o portal os grava."""
+    return [
+        {
+            "local": local.pk,
+            "km": "0.0" if n == 0 else "1.5",
+            "fazer": f"Fazer {n + 1}",
+        }
+        for n, local in enumerate(locais)
+    ]
+
+
+def criar_roteiro(criador, locais, nome="Roteiro das pegadas", **campos):
+    """Roteiro já publicado, gravado direto no banco, com o criador marcado."""
+    from turismo.models import GuiaDoRoteiro, Roteiro
+
+    valores = {
+        "criador": criador,
+        "slug": f"{slugify(nome)}-{secrets.token_hex(3)}",
+        "nome": nome,
+        "descricao": "Um passeio.",
+        "pontos": pontos_de(*locais),
+    }
+    roteiro = Roteiro.objects.create(**(valores | campos))
+    if criador:
+        GuiaDoRoteiro.objects.create(roteiro=roteiro, vinculo=criador)
+    return roteiro
+
+
+def linhas_do_formulario(linhas):
+    """Cada linha é (local ou "", km, o que fazer)."""
+    dados = {}
+    for n, (local, km, fazer) in enumerate(linhas, 1):
+        dados[f"ponto-{n}-local"] = str(getattr(local, "pk", local))
+        dados[f"ponto-{n}-km"] = km
+        dados[f"ponto-{n}-fazer"] = fazer
+    return dados
+
+
+def enviar_roteiro(
+    client, linhas, roteiro=None, nome="Roteiro das pegadas", descricao="", **extra
+):
+    """POST do formulário do roteiro (novo, sem `roteiro`)."""
+    dados = {"nome": nome, "descricao": descricao} | linhas_do_formulario(linhas)
+    endereco = f"{ROTEIROS}{roteiro.pk}/" if roteiro else NOVO_ROTEIRO
+    return client.post(endereco, dados | extra)
+
+
+class _Formularios(HTMLParser):
+    """Campos e botões de cada formulário, como o navegador os enviaria."""
+
+    def __init__(self):
+        super().__init__()
+        self.formularios = []
+        self._campo = self._select = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "form":
+            self.formularios.append({"campos": {}, "botoes": []})
+        if not self.formularios:
+            return
+        form = self.formularios[-1]
+        nome, tipo = a.get("name"), (a.get("type") or "").lower()
+        if tag == "button" and (tipo or "submit") == "submit":
+            form["botoes"].append((nome, a.get("value")))
+        elif tag == "input" and tipo in ("submit", "image"):
+            form["botoes"].append((nome, a.get("value")))
+        elif tag == "input" and nome:
+            if tipo not in ("checkbox", "radio") or "checked" in a:
+                form["campos"][nome] = a.get("value") or ""
+        elif tag == "textarea":
+            self._campo = nome
+            form["campos"][nome] = ""
+        elif tag == "select":
+            self._select = nome
+        elif tag == "option" and self._select:
+            if "selected" in a or self._select not in form["campos"]:
+                form["campos"][self._select] = a.get("value") or ""
+
+    def handle_endtag(self, tag):
+        if tag == "textarea":
+            self._campo = None
+        elif tag == "select":
+            self._select = None
+
+    def handle_data(self, data):
+        if self._campo:
+            self.formularios[-1]["campos"][self._campo] += data
+
+
+def formulario_com(resposta, campo):
+    """O formulário da página que tem o campo dado: {"campos", "botoes"}."""
+    assert resposta.status_code == 200, resposta.status_code
+    leitor = _Formularios()
+    leitor.feed(resposta.content.decode())
+    for form in leitor.formularios:
+        if campo in form["campos"]:
+            return form
+    raise AssertionError(f"nenhum formulário com o campo {campo}")
+
+
+def texto_visivel(resposta):
+    """O texto da página, sem marcação, com os espaços juntados."""
+    pagina = re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", resposta.content.decode())
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", pagina)).split())

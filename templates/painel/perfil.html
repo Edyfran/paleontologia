@@ -11,6 +11,7 @@
       {% if publicado.nome_publico %}
         <p class="font-bold wrap-anywhere">{{ publicado.nome_publico }}</p>
         <div class="wrap-anywhere">{{ publicado.apresentacao|linebreaks }}</div>
+        {% include "painel/_contato.html" with dados=publicado %}
       {% else %}
         <p>Nada aprovado ainda.</p>
       {% endif %}
@@ -23,11 +24,13 @@
         <h2 id="pendente" class="card-title">Esperando aprovação</h2>
         <p class="font-bold wrap-anywhere">{{ pendente.dados.nome_publico }}</p>
         <div class="wrap-anywhere">{{ pendente.dados.apresentacao|linebreaks }}</div>
+        {% include "painel/_contato.html" with dados=pendente.dados %}
       </div>
     </section>
   {% endif %}
 
   <h2 class="text-lg font-bold">Alterar</h2>
+  <p class="alert alert-warning">Depois de aprovado, tudo o que você preencher aparece no site para qualquer pessoa{% if form.publicar_endereco %}, menos o endereço, que só aparece se você marcar a opção{% endif %}.</p>
   <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
     {% csrf_token %}
     {% include "painel/_campos.html" %}

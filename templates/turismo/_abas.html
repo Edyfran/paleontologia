@@ -1,0 +1,7 @@
+<nav aria-label="Turismo">
+  <ul class="flex flex-wrap gap-2">
+    <li><a class="btn btn-sm {% if aba == 'locais' %}btn-neutral{% else %}btn-outline{% endif %}" {% if aba == 'locais' %}aria-current="page"{% endif %} href="{% url 'turismo:locais' %}">Locais</a></li>
+    <li><a class="btn btn-sm {% if aba == 'roteiros' %}btn-neutral{% else %}btn-outline{% endif %}" {% if aba == 'roteiros' %}aria-current="page"{% endif %} href="{% url 'turismo:roteiros' %}">Roteiros</a></li>
+    <li><a class="btn btn-sm {% if aba == 'guias' %}btn-neutral{% else %}btn-outline{% endif %}" {% if aba == 'guias' %}aria-current="page"{% endif %} href="{% url 'turismo:guias' %}">Guias</a></li>
+  </ul>
+</nav>

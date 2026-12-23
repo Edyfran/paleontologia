@@ -11,10 +11,11 @@
       {% if perfil.nome_publico %}
         <p class="font-bold wrap-anywhere">{{ perfil.nome_publico }}</p>
         <div class="wrap-anywhere">{{ perfil.apresentacao|linebreaks }}</div>
+        {% include "painel/_contato.html" with dados=perfil %}
       {% else %}
         <p>Nome e apresentação ainda não aprovados.</p>
       {% endif %}
-      <a class="link self-start" href="{% url 'contas:perfil' vinculo.pk %}">Editar nome e apresentação</a>
+      <a class="link self-start" href="{% url 'contas:perfil' vinculo.pk %}">Editar nome, apresentação e contato</a>
     </div>
   </section>
 

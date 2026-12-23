@@ -1,0 +1,20 @@
+{% extends "publico.html" %}
+
+{% block titulo %}Roteiros - Turismo{% endblock %}
+
+{% block publico %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Roteiros</h1>
+  {% include "turismo/_abas.html" with aba="roteiros" %}
+  <ul class="grid gap-3 sm:grid-cols-2">
+    {% for roteiro in pagina %}
+      <li class="min-w-0 rounded-box bg-base-200 p-4 wrap-anywhere">
+        <h2 class="text-lg font-bold"><a class="link" href="{% url 'turismo:roteiro' roteiro.slug %}">{{ roteiro.nome }}</a></h2>
+        <p class="text-sm">{{ roteiro.pontos|length }} pontos, {{ roteiro.total_km|floatformat:"-1" }} km no total</p>
+        {% if roteiro.descricao %}<p class="text-sm">{{ roteiro.descricao|truncatechars:160 }}</p>{% endif %}
+      </li>
+    {% empty %}
+      <li>Nenhum roteiro publicado ainda. Enquanto isso, veja os <a class="link" href="{% url 'turismo:locais' %}">locais para visitar</a>.</li>
+    {% endfor %}
+  </ul>
+  {% include "turismo/_paginas.html" with rotulo="Páginas dos roteiros" %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Locais{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Locais</h1>
+  <div><a class="btn btn-primary" href="{% url 'turismo:novo_local' %}">Novo local</a></div>
+  <ul class="flex flex-col gap-3">
+    {% for local in locais %}
+      <li class="flex flex-col gap-3 rounded-box bg-base-200 p-4">
+        <div class="min-w-0 wrap-anywhere">
+          <h2 class="font-bold">{{ local.nome }}</h2>
+          <p class="text-sm">{{ local.get_tipo_display }}{% if local.ocultar_coordenadas %} · coordenadas ocultas{% endif %}</p>
+        </div>
+        <div class="flex flex-wrap items-start gap-3">
+          <a class="btn btn-sm btn-outline" href="{% url 'turismo:editar_local' local.pk %}">Editar<span class="sr-only"> {{ local.nome }}</span></a>
+          <a class="btn btn-sm btn-ghost" href="{% url 'turismo:local' local.slug %}">Ver a página<span class="sr-only"> de {{ local.nome }}</span></a>
+          <details>
+            <summary class="btn btn-sm btn-ghost">Excluir<span class="sr-only"> {{ local.nome }}</span></summary>
+            <form method="post" action="{% url 'turismo:excluir_local' local.pk %}" class="flex flex-wrap items-center gap-2 py-2">
+              {% csrf_token %}
+              <p class="text-sm">O local sai do site. Se algum roteiro o usar, nada é excluído.</p>
+              <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+            </form>
+          </details>
+        </div>
+      </li>
+    {% empty %}
+      <li>Nenhum local ainda. Cadastre o primeiro para os guias montarem roteiros.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
