@@ -41,7 +41,7 @@ Toda tela nova do painel que cria, altera, exclui, publica, aprova ou recusa alg
 
 Ficam em `media/portfolios/` (no Docker, no volume `enviados`), com nome sorteado. O servidor regrava cada imagem em JPEG, com no máximo 2000 px e sem metadados (a localização do celular some); o original não é guardado. O Nginx não publica a pasta: quem entrega é `/painel/imagens/<id>/`, que confere a permissão. Arquivo que não está no conteúdo aprovado nem em um envio pendente é apagado.
 
-Se um processo morrer no meio de um envio, pode sobrar arquivo. Este comando apaga as sobras com mais de um dia. **Agende-o no servidor**, junto com o do registro:
+Se um processo morrer no meio de um envio, pode sobrar arquivo. Este comando apaga as sobras com mais de um dia. **Agende-o no servidor de hora em hora**, por causa das fotos das ações:
 
 ```sh
 docker compose exec -T web python manage.py apagar_arquivos_sobrando
@@ -50,6 +50,15 @@ docker compose exec -T web python manage.py apagar_arquivos_sobrando
 ## Modelos 3D
 
 O STL enviado (até 100 MB) e a versão leve (até 100 mil triângulos) ficam em `media/modelos/`, no mesmo volume das imagens. O servidor converte um modelo por vez, em um processo separado, que no pior caso usa cerca de 2 GB de memória: reserve essa folga no servidor. O comando acima apaga também as sobras desta pasta.
+
+## Fotos das ações e borrão de rostos
+
+A foto enviada é regravada como as outras imagens (até 2000 px, sem metadados) e os rostos são procurados no próprio servidor, com o modelo YuNet pelo OpenCV (`opencv-python-headless`). O modelo e a licença dele (MIT) ficam em `acoes/modelo/`. Nada é enviado a outro serviço. A detecção roda em um processo separado, uma por vez em cada processo do portal, sem as variáveis de ambiente dele e com limite de tempo, CPU e memória. Se ela falhar, a foto é recusada. **A detecção erra**: quem publica confere cada foto e cobre com o pincel o que faltou.
+
+- `media/acoes/`: fotos confirmadas, já borradas. O Nginx as entrega por `/_enviados/acoes/`, depois que o Django confere que a ação está publicada.
+- `media/acoes-rascunho/`: fotos **sem borrão**, esperando a confirmação por no máximo 24 horas. O Nginx não as alcança. **Deixe esta pasta, e também `media/temporarios/` (onde passam os envios), fora das cópias de segurança.** No Docker elas estão no volume `enviados`.
+
+Foto sem confirmação é apagada depois de 24 horas quando alguém abre `/painel/acoes/` ou envia fotos, e pelo comando `apagar_arquivos_sobrando`. O arquivo que sobrar de uma falha, sem linha no banco, sai com uma hora, nos mesmos momentos. Como o portal pode passar dias sem que ninguém faça isso, **o comando precisa rodar de hora em hora**.
 
 ## Turismo
 

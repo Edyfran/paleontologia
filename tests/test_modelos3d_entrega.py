@@ -65,9 +65,12 @@ def test_compose_e_nginx_da_entrega():
     assert str(servicos["web"]["environment"]["PORTAL_NGINX_ENTREGA"]) == "1"
     assert "enviados:/vol/enviados:ro" in servicos["nginx"]["volumes"]
     nginx = re.sub(r"#.*", "", (RAIZ / "docker" / "nginx.conf").read_text())
-    # Só os modelos: imagem pendente de aprovação não passa por aqui.
+    # Só os modelos e as fotos prontas das ações: imagem pendente de aprovação e
+    # foto por confirmar não passam por aqui.
     (bloco,) = re.findall(r"location /_enviados/modelos/ \{([^{}]*)\}", nginx)
-    assert nginx.count("/vol/enviados") == 1
+    pastas = re.findall(r"/vol/enviados[^;\s]*", nginx)
+    assert len(pastas) == len(set(pastas))
+    assert set(pastas) <= {"/vol/enviados/modelos/", "/vol/enviados/acoes/"}
     assert "internal;" in bloco
     assert "alias /vol/enviados/modelos/;" in bloco
     assert re.search(r"limit_conn \w+ 40;", bloco)

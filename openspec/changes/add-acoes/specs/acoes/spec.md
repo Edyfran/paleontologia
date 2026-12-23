@@ -50,6 +50,23 @@ Origem: decidido
 - **WHEN** o administrador da seção envia uma foto com um rosto de frente
 - **THEN** a tela de borrar abre com o rosto marcado para escolha
 
+### Requirement: Confirmação em cada foto
+
+Uma foto de ação só DEVE (MUST) ir ao ar depois que quem publica confirmar, nela, que nenhum rosto de criança aparece.
+
+Origem: decidido
+
+#### Scenario: Sem confirmação
+
+- **WHEN** a pessoa envia a tela de borrar sem marcar a confirmação
+- **THEN** a foto continua fora do site
+
+#### Scenario: Rosto de adulto sem borrão
+
+- **WHEN** a detecção acha um rosto, a pessoa o desmarca e confirma que não há rosto de criança
+- **THEN** a foto pode ir ao ar sem borrão nele
+- **AND** o registro guarda quem confirmou
+
 ### Requirement: Pincel para borrar à mão
 
 A tela de borrar DEVE (MUST) ter um pincel para cobrir rostos que a detecção não achou.

@@ -1,0 +1,26 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Ações{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Ações</h1>
+  <div><a class="btn btn-primary" href="{% url 'acoes:nova' %}">Nova ação</a></div>
+  <ul class="flex flex-col gap-3">
+    {% for acao in pagina %}
+      <li class="flex flex-col gap-2 rounded-box bg-base-200 p-4">
+        <div class="min-w-0 wrap-anywhere">
+          <h2 class="font-bold">{{ acao.titulo }}</h2>
+          <p class="text-sm">{{ acao.secao.nome }} · {{ acao.data|date:"d/m/Y" }} · {{ acao.total }} foto{{ acao.total|pluralize }}</p>
+        </div>
+        <p class="flex flex-wrap gap-2">
+          {% if acao.publicada %}<span class="badge badge-success">No site</span>{% else %}<span class="badge badge-outline">Fora do site</span>{% endif %}
+          {% if acao.por_conferir %}<span class="badge badge-warning">{{ acao.por_conferir }} por conferir</span>{% endif %}
+        </p>
+        <div><a class="btn btn-sm btn-outline" href="{% url 'acoes:editar' acao.pk %}">Abrir<span class="sr-only"> {{ acao.titulo }}</span></a></div>
+      </li>
+    {% empty %}
+      <li>Nenhuma ação ainda. Cadastre a primeira.</li>
+    {% endfor %}
+  </ul>
+  {% include "turismo/_paginas.html" with rotulo="Páginas das ações" %}
+{% endblock %}

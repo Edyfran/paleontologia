@@ -1,0 +1,85 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}{{ acao.titulo }}{% endblock %}
+
+{% block painel %}
+  <p><a class="link inline-block py-1" href="{% url 'acoes:painel' %}">Todas as ações</a></p>
+  <div class="flex flex-col gap-2 wrap-anywhere">
+    <h1 class="font-display text-titulo-3 font-extrabold">{{ acao.titulo }}</h1>
+    <p class="flex flex-wrap items-center gap-2">
+      <span class="text-sm font-bold">{{ acao.secao.nome }}</span>
+      {% if acao.publicada %}<span class="badge badge-success">No site</span>{% else %}<span class="badge badge-outline">Fora do site</span>{% endif %}
+    </p>
+  </div>
+  <div class="flex flex-wrap items-start gap-3">
+    {% if acao.publicada %}
+      <a class="btn btn-outline" href="{% url 'acoes:pagina' acao.secao.slug acao.slug %}">Ver a página</a>
+      <form method="post" action="{% url 'acoes:retirar' acao.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline">Retirar do site</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'acoes:publicar' acao.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Publicar</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <section aria-labelledby="fotos" class="flex flex-col gap-3">
+    <h2 id="fotos" class="text-lg font-bold">Fotos ({{ fotos|length }} de {{ maximo }})</h2>
+    {% if por_conferir %}
+      <div class="alert alert-warning">
+        <span>{{ por_conferir|length }} por conferir. Foto não conferida não aparece no site e é apagada depois de 24 horas.</span>
+        <a class="btn btn-sm" href="{% url 'acoes:borrar' por_conferir.0.pk %}">Conferir agora</a>
+      </div>
+    {% endif %}
+    <ul class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+      {% for foto in fotos %}
+        <li class="flex min-w-0 flex-col gap-2 rounded-box bg-base-200 p-3">
+          <img class="aspect-4/3 w-full rounded-box bg-base-300 object-contain" src="{% url 'acoes:imagem' foto.pk %}" alt="{{ foto.descricao|default:'Foto ainda sem descrição' }}" loading="lazy">
+          <p class="text-sm wrap-anywhere">{% if foto.pronta %}<span class="badge badge-success">Conferida</span> {{ foto.descricao }}{% else %}<span class="badge badge-warning">Por conferir</span>{% endif %}</p>
+          <div class="flex flex-wrap items-start gap-2">
+            <a class="btn btn-sm btn-outline" href="{% url 'acoes:borrar' foto.pk %}">{% if foto.pronta %}Borrar ou descrever{% else %}Conferir{% endif %}<span class="sr-only"> a foto {{ forloop.counter }}</span></a>
+            <details>
+              <summary class="btn btn-sm btn-ghost">Excluir<span class="sr-only"> a foto {{ forloop.counter }}</span></summary>
+              <form method="post" action="{% url 'acoes:excluir_foto' foto.pk %}" class="py-2">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+              </form>
+            </details>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if cabem > 0 %}
+      <form method="post" action="{% url 'acoes:enviar_fotos' acao.pk %}" enctype="multipart/form-data" class="flex max-w-lg flex-col gap-2">
+        {% csrf_token %}
+        <label class="font-bold" for="id_fotos">Enviar fotos</label>
+        <input class="file-input w-full" id="id_fotos" type="file" name="fotos" multiple required accept="image/jpeg,image/png,image/webp" aria-describedby="id_fotos_ajuda">
+        <p class="text-sm" id="id_fotos_ajuda">Até {{ por_envio }} por vez, em JPEG, PNG ou WebP, com no máximo 10 MB cada. Depois do envio você confere os rostos de cada uma.</p>
+        <div><button type="submit" class="btn btn-primary">Enviar</button></div>
+      </form>
+    {% else %}
+      <p>Esta ação já tem o máximo de fotos.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="texto" class="flex flex-col gap-3">
+    <h2 id="texto" class="text-lg font-bold">Texto</h2>
+    <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
+      {% csrf_token %}
+      {% include "painel/_campos.html" %}
+      <div><button type="submit" class="btn btn-primary">Salvar o texto</button></div>
+    </form>
+  </section>
+
+  <details>
+    <summary class="btn btn-ghost">Excluir a ação</summary>
+    <form method="post" action="{% url 'acoes:excluir' acao.pk %}" class="flex flex-wrap items-center gap-2 py-2">
+      {% csrf_token %}
+      <p class="text-sm">A ação e as fotos são apagadas e não há como desfazer.</p>
+      <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+    </form>
+  </details>
+{% endblock %}

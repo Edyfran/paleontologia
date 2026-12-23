@@ -729,3 +729,190 @@ def texto_visivel(resposta):
     """O texto da página, sem marcação, com os espaços juntados."""
     pagina = re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", resposta.content.decode())
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", pagina)).split())
+
+
+# Apoio aos testes das ações (mudança add-acoes, issue #8). Os modelos e módulos
+# novos são importados dentro das funções.
+
+PAINEL_ACOES = "/painel/acoes/"
+NOVA_ACAO = "/painel/acoes/nova/"
+INFOGRAFICO = "/painel/infografico/"
+# Rostos no xadrez de 600 x 600: a fração que o portal grava e o miolo em pixels.
+ROSTO_A, MIOLO_A = [0.1, 0.1, 0.2, 0.2], (60, 60, 180, 180)
+ROSTO_B, MIOLO_B = [0.6, 0.6, 0.2, 0.2], (360, 360, 480, 480)
+# Traços de um ponto só, longe dos dois rostos e um do outro.
+TRACO_C = {"pontos": [[0.75, 0.25]], "raio": 0.1}
+TRACO_D = {"pontos": [[0.25, 0.75]], "raio": 0.1}
+MIOLO_C, MIOLO_D = (420, 120, 480, 180), (120, 420, 180, 480)
+LONGE = (250, 250, 320, 320)
+
+
+def xadrez(largura=600, altura=600, lado=16):
+    """JPEG em xadrez: um borrão leve não apaga quadrados deste tamanho."""
+    import numpy as np
+    from PIL import Image
+
+    y, x = np.indices((altura, largura))
+    tons = np.where((x // lado + y // lado) % 2, 225, 30).astype("uint8")
+    return bytes_de_imagem(imagem=Image.fromarray(tons).convert("RGB"), quality=95)
+
+
+def tons_de(dados, caixa):
+    import numpy as np
+    from PIL import Image
+
+    imagem = Image.open(io.BytesIO(dados)).convert("L").crop(caixa)
+    return np.asarray(imagem, dtype=float)
+
+
+def borrada(dados, caixa):
+    """A variação dentro da caixa foi destruída (no xadrez, o desvio é ~97)."""
+    return tons_de(dados, caixa).std() < 35
+
+
+def intacta(dados, antes, caixa):
+    return abs(tons_de(dados, caixa) - tons_de(antes, caixa)).mean() < 8
+
+
+def rosto_desenhado():
+    """Desenho de 600 x 600 que a detecção acha. Nenhuma foto real."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    imagem = Image.new("RGB", (600, 600), (150, 170, 190))
+    d = ImageDraw.Draw(imagem)
+    pele, escuro = (224, 180, 150), (60, 40, 30)
+    d.ellipse((170, 100, 430, 450), fill=pele)
+    d.chord((160, 80, 440, 330), 180, 360, fill=escuro)
+    d.ellipse((180, 150, 420, 440), fill=pele)
+    for x in (245, 355):
+        d.arc((x - 32, 215, x + 32, 250), 200, 340, fill=escuro, width=8)
+        d.ellipse((x - 24, 245, x + 24, 272), fill="white")
+        d.ellipse((x - 11, 247, x + 11, 270), fill=(40, 30, 20))
+    d.polygon([(300, 265), (280, 330), (320, 330)], fill=(200, 150, 120))
+    d.ellipse((255, 355, 345, 385), fill=(170, 70, 70))
+    d.line((258, 370, 342, 370), fill=(110, 40, 40), width=4)
+    return bytes_de_imagem(
+        imagem=imagem.filter(ImageFilter.GaussianBlur(2.5)), quality=95
+    )
+
+
+@pytest.fixture
+def achados(monkeypatch):
+    """Troca a detecção: devolve os rostos que o teste puser nesta lista."""
+    from acoes import rostos
+
+    lista = []
+    monkeypatch.setattr(rostos, "procurar", lambda jpeg: [list(r) for r in lista])
+    return lista
+
+
+def criar_acao(slug="reflorestamento", titulo="Plantio de mudas", **campos):
+    """Grava a ação direto no banco."""
+    from acoes.models import Acao
+
+    # O design não diz se `secao` é ligação ou o próprio slug.
+    ligacao = Acao._meta.get_field("secao").is_relation
+    valores = {
+        "secao": secao(slug) if ligacao else slug,
+        "titulo": titulo,
+        "slug": f"{slugify(titulo)[:40]}-{secrets.token_hex(3)}",
+        "relato": "Plantamos mudas na margem.",
+        "local": "Margem do Rio do Peixe",
+        "data": "2026-03-10",
+    }
+    return Acao.objects.create(**(valores | campos))
+
+
+def secao_da_acao(acao):
+    return getattr(acao.secao, "slug", acao.secao)
+
+
+def foto_no_banco(
+    pasta, acao, pronta=False, rostos=(), conteudo=None, horas=0, **campos
+):
+    """Grava a foto e o arquivo direto, sem detecção. `horas` é a idade dela."""
+    from datetime import UTC, datetime, timedelta
+
+    from acoes.models import Foto
+
+    subpasta = "acoes" if pronta else "acoes-rascunho"
+    (Path(pasta) / subpasta).mkdir(parents=True, exist_ok=True)
+    nome = f"{subpasta}/{secrets.token_hex(16)}.jpg"
+    (Path(pasta) / nome).write_bytes(conteudo or xadrez())
+    valores = {"descricao": "Mudas na margem" if pronta else ""}
+    if pronta:
+        valores |= {
+            "confirmada_por": criar_pessoa("conferiu", portal=True),
+            "confirmada_em": datetime.now(UTC),
+        }
+    foto = Foto.objects.create(
+        acao=acao,
+        arquivo=nome,
+        pronta=pronta,
+        rostos=[list(r) for r in rostos],
+        **(valores | campos),
+    )
+    if horas:
+        quando = datetime.now(UTC) - timedelta(hours=horas)
+        Foto.objects.filter(pk=foto.pk).update(criado_em=quando)
+    return foto
+
+
+def fotos_de(acao):
+    from acoes.models import Foto
+
+    return list(Foto.objects.filter(acao=acao).order_by("criado_em"))
+
+
+def tela_de_borrar(foto):
+    return f"{PAINEL_ACOES}fotos/{foto.pk}/"
+
+
+def foto_publica(foto):
+    return f"/acoes/fotos/{foto.pk}.jpg"
+
+
+def enviar_fotos(client, acao, *conteudos, **opcoes):
+    """POST do envio. Cada conteúdo são os bytes de um arquivo."""
+    arquivos = [arquivo_enviado(c, f"f{n}.jpg") for n, c in enumerate(conteudos)]
+    with efetivando():
+        return client.post(
+            f"{PAINEL_ACOES}{acao.pk}/fotos/", {"fotos": arquivos}, **opcoes
+        )
+
+
+def confirmar(
+    client,
+    foto,
+    marcados=(),
+    tracos=(),
+    descricao="Mudas na margem",
+    sem_crianca=True,
+):
+    """POST da tela de borrar. `marcados` são os números dos rostos a borrar."""
+    import json
+
+    dados = {f"rosto-{n}": "on" for n in marcados}
+    dados["tracos"] = tracos if isinstance(tracos, str) else json.dumps(list(tracos))
+    dados["descricao"] = descricao
+    if sem_crianca:
+        dados["sem_crianca"] = "on"
+    with efetivando():
+        return client.post(tela_de_borrar(foto), dados)
+
+
+def no_painel_das_acoes(client, caminho, dados=None):
+    """POST em um endereço do painel, rodando o que ficou para depois do commit."""
+    with efetivando():
+        return client.post(PAINEL_ACOES + caminho, dados or {})
+
+
+def retrato_das_acoes(pasta):
+    """Ações, fotos, números, arquivos e log, para conferir que nada mudou."""
+    from acoes.models import Acao, Foto, Numero
+
+    return (
+        [list(m.objects.order_by("pk").values()) for m in (Acao, Foto, Numero)],
+        {c: c.read_bytes() for c in arquivos_no_disco(pasta)},
+        itens_do_log(),
+    )

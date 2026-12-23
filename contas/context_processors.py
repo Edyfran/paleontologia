@@ -1,5 +1,7 @@
 from django.utils.functional import SimpleLazyObject
 
+from acoes import areas
+
 from . import permissoes
 
 
@@ -18,6 +20,8 @@ def atalhos_de(usuario):
         "modelos": permissoes.pode_cadastrar_modelo(usuario),
         "cadastrar": bool(permissoes.cadastros_permitidos(usuario)),
         "perfis": perfis,
+        "acoes": bool(areas.em_que_publica(usuario)),
+        "infografico": permissoes.pode_editar_infografico(usuario),
     }
 
 

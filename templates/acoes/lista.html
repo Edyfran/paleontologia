@@ -1,0 +1,43 @@
+{% extends "publico.html" %}
+
+{% block titulo %}{{ area.nome }} - Ações{% endblock %}
+
+{% block publico %}
+  <p><a class="link inline-block py-1" href="{% url 'acoes:areas' %}">Ações do projeto</a></p>
+  <h1 class="font-display text-titulo-3 font-extrabold">{{ area.nome }}</h1>
+  {% if numeros %}
+    <section aria-labelledby="em-numeros" class="flex flex-col gap-3">
+      <h2 id="em-numeros" class="text-lg font-bold">Em números</h2>
+      <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {% for numero in numeros %}
+          <li class="min-w-0 rounded-box bg-neutral p-4 text-center text-neutral-content wrap-anywhere">
+            <span class="block font-display text-titulo-3 font-extrabold">{{ numero.valor }}</span>
+            <span class="block text-sm">{{ numero.rotulo }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  <section aria-labelledby="feitas" class="flex flex-col gap-3">
+    <h2 id="feitas" class="text-lg font-bold">Ações realizadas</h2>
+    <ul class="grid gap-4 sm:grid-cols-2">
+      {% for acao in pagina %}
+        <li class="flex min-w-0 flex-col overflow-hidden rounded-box bg-base-200 wrap-anywhere">
+          {% with capa=acao.prontas.0 %}
+            {% if capa %}
+              <img class="aspect-4/3 w-full object-cover" src="{% url 'acoes:foto' capa.pk %}" alt="{{ capa.descricao }}" loading="lazy">
+            {% endif %}
+          {% endwith %}
+          <div class="flex flex-col gap-1 p-4">
+            <h3 class="text-lg font-bold"><a class="link" href="{% url 'acoes:pagina' area.slug acao.slug %}">{{ acao.titulo }}</a></h3>
+            <p class="text-sm"><time datetime="{{ acao.data|date:'Y-m-d' }}">{{ acao.data|date:"d/m/Y" }}</time> · {{ acao.local }}</p>
+            <p class="text-sm">{{ acao.relato|truncatechars:160 }}</p>
+          </div>
+        </li>
+      {% empty %}
+        <li>Nenhuma ação publicada nesta área ainda.</li>
+      {% endfor %}
+    </ul>
+    {% include "turismo/_paginas.html" with rotulo="Páginas das ações" %}
+  </section>
+{% endblock %}

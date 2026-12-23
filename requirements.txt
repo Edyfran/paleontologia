@@ -2,6 +2,7 @@ Django==5.2.20
 fast-simplification==0.2.0
 gunicorn==27.0.1
 numpy==2.5.5
+opencv-python-headless==5.1.0.95
 Pillow==13.0.0
 psycopg[binary]==3.3.10
 
