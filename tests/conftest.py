@@ -4,6 +4,7 @@ O banco vem das variáveis POSTGRES_* do ambiente (máquina local ou GitHub
 Actions). Nenhuma senha ou chave fica escrita aqui.
 """
 
+import io
 import os
 import secrets
 import socket
@@ -13,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from django.utils.text import slugify
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -267,3 +269,168 @@ def com_a_linha_presa(alterar, acao):
         outra.close()
     assert not linha.is_alive(), "a ação não terminou"
     return erros[0] if erros else None
+
+
+# Apoio aos testes do catálogo (mudança add-catalogo-artesaos). Os envios passam
+# pela tela, e `efetivando` roda o que o portal deixou para depois da transação.
+
+
+@pytest.fixture
+def midia(settings, tmp_path):
+    """Arquivos enviados em uma pasta temporária, nunca na do projeto."""
+    pasta = tmp_path / "media"
+    settings.MEDIA_ROOT = pasta
+    return pasta
+
+
+def efetivando():
+    from django.test import TestCase
+
+    return TestCase.captureOnCommitCallbacks(execute=True)
+
+
+def bytes_de_imagem(
+    formato="JPEG", tamanho=(12, 8), cor="red", modo="RGB", imagem=None, **opcoes
+):
+    from PIL import Image
+
+    saida = io.BytesIO()
+    (imagem or Image.new(modo, tamanho, cor)).save(saida, formato, **opcoes)
+    return saida.getvalue()
+
+
+def arquivo_enviado(conteudo=None, nome="foto.jpg"):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    return SimpleUploadedFile(nome, conteudo or bytes_de_imagem())
+
+
+def categoria(nome="Crochê"):
+    from catalogo.models import Categoria
+
+    return Categoria.objects.create(nome=nome, slug=slugify(nome))
+
+
+def criar_portfolio(vinculo, cat, **valores):
+    from catalogo.models import Portfolio
+
+    return Portfolio.objects.create(vinculo=vinculo, categoria=cat, **valores)
+
+
+def artesao_com_portfolio(client=None, nome="artesao", cat=None):
+    usuario = personagem(nome)
+    if client:
+        client.force_login(usuario)
+    vinculo = vinculo_de(usuario, "artesaos", papel="artesao")
+    return usuario, criar_portfolio(vinculo, cat or categoria())
+
+
+def tela_do_portfolio(portfolio):
+    return (
+        f"/painel/portfolio/{portfolio.vinculo_id}/"
+        f"?categoria={portfolio.categoria.slug}"
+    )
+
+
+def enviar_portfolio(client, portfolio, descricao="Peças novas", links="", **campos):
+    """POST do formulário. `nova_1` vira o campo `nova-1-arquivo`."""
+    dados = {"descricao": descricao, "links": links}
+    for nome, valor in campos.items():
+        if nome.startswith("nova_") and len(nome) == 6:
+            nome = f"nova-{nome[-1]}-arquivo"
+        dados[nome.replace("_", "-")] = valor
+    with efetivando():
+        return client.post(tela_do_portfolio(portfolio), dados)
+
+
+def envio_pendente(portfolio):
+    from aprovacao.models import Envio
+
+    return Envio.pendentes.do_alvo(portfolio).get()
+
+
+def decidir(portfolio, acao="aprovar"):
+    from aprovacao import servicos
+
+    quem = criar_pessoa("decisor", portal=True)
+    with efetivando():
+        getattr(servicos, acao)(envio_pendente(portfolio), quem)
+    portfolio.refresh_from_db()
+
+
+def com_imagens(client, portfolio, quantas=1, aprovar=True):
+    """Envia imagens novas pela tela e devolve os ids, na ordem."""
+    for inicio in range(0, quantas, 3):
+        lugares = range(1, 1 + min(3, quantas - inicio))
+        novas = {f"nova_{n}": arquivo_enviado() for n in lugares}
+        resposta = enviar_portfolio(client, portfolio, **novas)
+        assert resposta.status_code == 302, resposta.status_code
+    ids = [item["id"] for item in envio_pendente(portfolio).dados["imagens"]]
+    assert len(ids) == quantas
+    if aprovar:
+        decidir(portfolio)
+    return ids
+
+
+def arquivos_no_banco():
+    from catalogo.models import Arquivo
+
+    return {str(a.pk): Path(a.arquivo.path) for a in Arquivo.objects.all()}
+
+
+def arquivos_no_disco(pasta):
+    return {caminho for caminho in Path(pasta).rglob("*") if caminho.is_file()}
+
+
+def conferir_arquivos(pasta, ids):
+    """No banco e no disco estão exatamente estes arquivos."""
+    no_banco = arquivos_no_banco()
+    assert set(no_banco) == set(ids)
+    assert arquivos_no_disco(pasta) == set(no_banco.values())
+
+
+def itens_do_log(antes=0):
+    from registro.models import Registro
+
+    return [
+        (r.acao, r.item, r.detalhe, r.secao.slug if r.secao else None)
+        for r in Registro.objects.select_related("secao").order_by("pk")[antes:]
+    ]
+
+
+def quebrar_o_log(no_commit=False):
+    """O banco passa a recusar o log: na gravação ou só no fim da transação.
+
+    Em teste sem transação própria, chame `consertar_o_log` no fim.
+    """
+    from django.db import connection
+
+    from registro.models import Registro
+
+    tabela = connection.ops.quote_name(Registro._meta.db_table)
+    tipo = "CONSTRAINT TRIGGER" if no_commit else "TRIGGER"
+    quando = "AFTER" if no_commit else "BEFORE"
+    adiar = "DEFERRABLE INITIALLY DEFERRED" if no_commit else ""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "CREATE FUNCTION falha_no_catalogo() RETURNS trigger LANGUAGE plpgsql "
+            "AS $$ BEGIN RAISE EXCEPTION 'falha de teste'; END $$"
+        )
+        cursor.execute(
+            f"CREATE {tipo} falha_no_catalogo {quando} INSERT ON {tabela} "
+            f"{adiar} FOR EACH ROW EXECUTE FUNCTION falha_no_catalogo()"
+        )
+
+
+def consertar_o_log():
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("DROP FUNCTION IF EXISTS falha_no_catalogo() CASCADE")
+
+
+def tem_erro(resposta):
+    """A página voltou com algum erro à vista (formulário ou mensagem)."""
+    pagina = resposta.content.decode()
+    marcas = ("aria-invalid", "errorlist", "alert-error", "text-error", "_erro")
+    return any(marca in pagina for marca in marcas)
