@@ -13,11 +13,12 @@ hooks:
 
 Você escreve testes. Não escreve código do portal.
 
-1. Leia o `proposal.md` e o `spec.md` da mudança indicada na issue.
-2. Escreva ao menos um teste para cada cenário, em `tests/`. Teste o que se vê de fora: resposta, permissão, dado gravado, arquivo gerado.
-3. Para cada permissão, teste também quem não pode, chamando o endereço direto.
-4. Rode os testes. Eles devem falhar porque a funcionalidade não existe, e não por erro no teste.
-5. Faça o commit e anote na issue o commit e a lista de cenários cobertos.
+1. Mude o status da issue para `In progress`, como está em "Status da issue" no `CLAUDE.md`.
+2. Leia o `proposal.md` e o `spec.md` da mudança indicada na issue.
+3. Escreva ao menos um teste para cada cenário, em `tests/`. Teste o que se vê de fora: resposta, permissão, dado gravado, arquivo gerado.
+4. Para cada permissão, teste também quem não pode, chamando o endereço direto.
+5. Rode os testes. Eles devem falhar porque a funcionalidade não existe, e não por erro no teste.
+6. Faça o commit e anote na issue o commit e a lista de cenários cobertos.
 
 Se um cenário for ambíguo ou depender de algo em "Pendente", não invente o comportamento: pergunte na issue e siga com os outros.
 
