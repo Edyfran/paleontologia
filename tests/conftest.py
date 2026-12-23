@@ -135,10 +135,10 @@ def personagem(nome, **extra):
     return criar_pessoa(nome, *vinculos, **campos, **extra)
 
 
-def vinculo_de(usuario, slug):
+def vinculo_de(usuario, slug, **filtros):
     from contas.models import Vinculo
 
-    return Vinculo.objects.get(usuario=usuario, secao__slug=slug)
+    return Vinculo.objects.get(usuario=usuario, secao__slug=slug, **filtros)
 
 
 def perfil_de(vinculo, **valores):
@@ -168,7 +168,7 @@ def enviar_perfil(usuario, slug="artesaos", dados=None):
     """Envio pendente do perfil, sobre um perfil que já tem dados aprovados."""
     from aprovacao import servicos
 
-    vinculo = vinculo_de(usuario, slug)
+    vinculo = vinculo_de(usuario, slug, papel__in=("artesao", "guia"))
     perfil = perfil_de(vinculo, **ANTES)
     return servicos.enviar(usuario, perfil, vinculo.secao, dict(dados or DEPOIS))
 
