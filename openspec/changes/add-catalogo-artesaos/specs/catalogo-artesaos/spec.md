@@ -189,6 +189,44 @@ Origem: ligação; seguir com isso foi escolha do coordenador do projeto, aberta
 - **WHEN** o papel de artesão é retirado ou a conta é desativada
 - **THEN** o artesão e as imagens dele somem do site no pedido seguinte
 
+### Requirement: Páginas no padrão do catálogo
+
+As páginas públicas do artesanato DEVEM (MUST) ter a aparência do modelo aprovado, tirado do catálogo de referência: capa e índice na entrada, abertura e fichas em cada categoria. O cabeçalho e o rodapé do portal continuam.
+
+Origem: decidido (o modelo como padrão da página, em 2026-12-23); escolha do projeto (como o padrão se adapta aos dados do cadastro e ao celular)
+
+#### Scenario: Capa e índice
+
+- **WHEN** um visitante abre a página do artesanato
+- **THEN** ele vê a capa com o título "Catálogo digital Artesanato de Sousa"
+- **AND** o índice traz cada categoria com artesãos, com a pegada na cor dela e o link para a página dela
+
+#### Scenario: Abertura da categoria
+
+- **WHEN** um visitante abre uma categoria com 13 artesãos
+- **THEN** a página abre com a pegada, o nome, as técnicas e "13 artesãos neste capítulo", em qualquer página da lista
+- **AND** um link volta para o índice
+
+#### Scenario: Ficha do artesão
+
+- **WHEN** um portfólio tem a foto do artesão, três fotos de produtos e todos os contatos
+- **THEN** a ficha traz as quatro fotos, o nome, a categoria, a descrição e cada contato com o seu ícone e o nome dele para quem usa leitor de tela
+
+#### Scenario: Sem a foto do artesão
+
+- **WHEN** um portfólio não tem a foto do artesão
+- **THEN** o quadro dela mostra a pegada da categoria, como no PDF
+
+#### Scenario: Foto deitada
+
+- **WHEN** a foto do artesão é mais larga do que alta
+- **THEN** ela aparece inteira na ficha, e a moldura acompanha o tamanho dela
+
+#### Scenario: Categoria nova
+
+- **WHEN** o administrador cria uma sexta categoria, sem técnicas, e ela ganha um artesão
+- **THEN** ela entra no índice e tem abertura e fichas como as outras, com a pegada na cor escolhida
+
 ### Requirement: PDF pronto para baixar
 
 O portal DEVE (MUST) oferecer um PDF por categoria e um completo, guardados e não gerados a cada clique.

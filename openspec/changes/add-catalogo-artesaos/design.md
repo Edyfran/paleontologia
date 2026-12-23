@@ -127,10 +127,23 @@ Só GET e HEAD, com `Cache-Control: no-cache`, para o que saiu do ar sumir no pe
 | `/artesanato/<slug>/catalogo.pdf` | o PDF da categoria |
 
 - Categoria sem ninguém no site abre com 200 e "Nenhum artesão publicado ainda.", sem link de PDF, e não entra na lista. O PDF dela, e o completo sem nenhum artesão, respondem 404. Slug que não existe, 404.
-- **Quadro do artesão:** a foto dele, nome, apresentação, descrição, links do portfólio, as fotos de produtos em miniatura e o contato (WhatsApp, telefone, e-mail, redes, cidade e `endereco_publico`). O que está vazio não deixa rótulo nem moldura. WhatsApp abre `https://wa.me/55...`; e-mail, `mailto:`. Links de fora com `rel="noopener noreferrer nofollow"`. A página da categoria mostra também a pegada na cor dela e as técnicas.
+- **Quadro do artesão:** a foto dele, nome, apresentação, descrição, links do portfólio, as fotos de produtos em miniatura e o contato (WhatsApp, telefone, e-mail, redes, cidade e `endereco_publico`). O que está vazio não deixa rótulo; sem a foto do artesão, o quadro dela mostra a pegada da categoria. WhatsApp abre `https://wa.me/55...`; e-mail, `mailto:`. Links de fora com `rel="noopener noreferrer nofollow"`. A página da categoria mostra também a pegada na cor dela e as técnicas.
 - **Imagem:** pública só se o `id` está em `imagens` ou é a `foto` do portfólio aprovado, e o portfólio está no site. Senão, 404, também para o dono e para quem administra, que usam o endereço do painel. `alt` é a descrição ou, sem ela, "Trabalho de <nome>"; na foto do artesão, "Foto de <nome>".
 - Os arquivos saem por `config.comum.entregar`. O Nginx ganha `location` internos para `portfolios/` e `catalogo/`, sem alcançar o resto de `media/`.
 - "Artesanato" entra no menu público.
+
+### Aparência das páginas
+
+- As duas páginas seguem o modelo aprovado em 2026-12-23, feito a partir do catálogo de referência. Cada folha tem as medidas dele, 1440 por 810, e acompanha a largura da tela. `--u`, em `frontend/src/catalogo.css`, é um ponto da folha.
+- **`/artesanato/`:** a capa e o índice (`#indice`), com o número de artesãos sob o nome de cada categoria e o botão do PDF.
+- **`/artesanato/<slug>/`:** a abertura, com o total de artesãos da categoria, e uma ficha por artesão, 12 por página.
+- **A altura é mínima, não fixa:** nome, descrição ou contato longos fazem a folha crescer. Nome de artesão ou de categoria muito longo sai em letra menor e quebra a linha.
+- **Foto do artesão:** a moldura tem a largura do modelo e a altura da foto, até 2 por 3. Foto deitada aparece inteira; só a mais alta que isso é cortada. As fotos de produtos são quadradas, e o clique abre a imagem inteira.
+- **Categoria nova** usa a pegada e a cor escolhidas no cadastro. A abertura das categorias de cor terracota tem o morro no alto, como a de Têxtil no modelo; as outras, embaixo.
+- **Até 900 px de largura,** as mesmas peças ficam empilhadas, com a faixa estreita à esquerda.
+- **Contatos:** `catalogo.publico.contato(rotulo, valor)` dá o texto, o ícone e o link, para a página e para o PDF.
+- Letra JetBrains Mono, a mesma do PDF. As texturas das páginas ficam em `catalogo/static/catalogo/pagina/`; as outras artes são as do PDF.
+- Equipe e realizadores continuam só no PDF: o aviso dado a quem os cadastra fala só dele.
 
 ### Painel de equipe e realizadores
 
