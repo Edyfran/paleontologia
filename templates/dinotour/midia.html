@@ -1,0 +1,90 @@
+{% extends "painel/base.html" %}
+{% load static %}
+
+{% block titulo_painel %}{{ midia.titulo }}{% endblock %}
+
+{% block scripts %}{% if midia.tipo == "video360" %}<script src="{% static 'js/envio.js' %}" defer></script>{% endif %}{% endblock %}
+
+{% block painel %}
+  <p><a class="link inline-block py-1" href="{% url 'dinotour:editar' sitio.pk %}">Voltar ao sítio {{ sitio.nome }}</a></p>
+  <div class="wrap-anywhere">
+    <h1 class="font-display text-titulo-3 font-extrabold">{{ midia.titulo }}</h1>
+    <p class="text-sm font-bold text-secondary">{{ midia.get_tipo_display }}</p>
+  </div>
+
+  {% if midia.tipo != "video360" %}
+    <img class="max-h-96 w-full max-w-lg rounded-box bg-base-200 object-contain" src="{% url 'dinotour:foto' midia.pk %}" alt="{{ midia.titulo }}">
+  {% else %}
+    <section aria-labelledby="versoes" class="flex max-w-lg flex-col gap-3">
+      <h2 id="versoes" class="text-lg font-bold">Versões</h2>
+      <ul class="flex flex-col gap-3">
+        {% for versao in versoes %}
+          <li class="flex flex-col items-start gap-2 rounded-box bg-base-200 p-3 wrap-anywhere">
+            <p><strong>{{ versao.get_classe_display }}</strong> · {{ versao.largura }} × {{ versao.altura }} · {{ versao.bytes|filesizeformat }} · {{ versao.codec }}</p>
+            {% if versao.tem_local and oculto %}
+              <p class="alert alert-warning">Esta versão não aparece no site: o arquivo traz, ou pode trazer, a localização gravada, e as coordenadas do sítio estão ocultas. Envie uma versão sem dados de localização nem legendas.</p>
+            {% elif versao.tem_local %}
+              <p class="text-sm">O arquivo traz, ou pode trazer, a localização gravada. Esta versão sai do site se as coordenadas forem ocultadas.</p>
+            {% endif %}
+            <details>
+              <summary class="btn btn-sm btn-ghost">Excluir<span class="sr-only"> a versão {{ versao.get_classe_display }}</span></summary>
+              <form method="post" action="{% url 'dinotour:excluir_versao' versao.pk %}" class="py-2">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+              </form>
+            </details>
+          </li>
+        {% empty %}
+          <li>Nenhum arquivo ainda. O vídeo só aparece no site depois do primeiro.</li>
+        {% endfor %}
+      </ul>
+      {% if faltam %}<p class="text-sm">Faltam as versões: {{ faltam|join:", " }}.</p>{% endif %}
+      {% if so_8k %}
+        <p class="alert alert-warning">Só com o 8K, parte dos aparelhos não toca o vídeo. Envie também a versão 4K ou a leve.</p>
+      {% endif %}
+    </section>
+
+    {% if faltam %}
+      <section aria-labelledby="enviar" class="flex max-w-lg flex-col gap-3">
+        <h2 id="enviar" class="text-lg font-bold">Enviar o arquivo</h2>
+        <p class="alert alert-warning">Não publique vídeo em que apareça rosto de criança. Aqui não há borrão de rostos.</p>
+        <p class="text-sm">MP4 em 360 graus, com a metadata, até 2 GB. A versão sai da largura: 8K com 7000 pixels ou mais, 4K de 3000 a 6999 e leve abaixo de 3000. Para a versão leve, prefira H.264, que toca em quase todo aparelho. Ao converter, confira que a metadata 360 foi mantida.</p>
+        <noscript><p class="alert alert-error">O envio de vídeo precisa de JavaScript.</p></noscript>
+        <div class="flex flex-col gap-3" data-envio data-comecar="{% url 'dinotour:comecar' midia.pk %}">
+          {% csrf_token %}
+          {% if envio %}
+            <p data-parado>Há um envio parado em {{ envio.porcentagem }}% ({{ envio.tamanho|filesizeformat }}), começado por {{ envio.quem.get_username }}. Para continuar, escolha o mesmo arquivo.</p>
+          {% endif %}
+          <label class="font-bold" for="arquivo-do-video">Arquivo do vídeo (usa JavaScript)</label>
+          <input class="file-input w-full" type="file" id="arquivo-do-video" accept="video/mp4,.mp4">
+          <progress class="progress progress-primary w-full" max="100" value="0" aria-label="Progresso do envio" hidden></progress>
+          <p class="text-sm tabular-nums" data-andamento></p>
+          <p role="status" class="font-bold wrap-anywhere" data-estado></p>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" class="btn btn-primary" data-enviar>Enviar</button>
+            <button type="button" class="btn btn-outline" data-cancelar {% if envio %}data-id="{{ envio.pk }}"{% else %}hidden{% endif %}>Cancelar o envio</button>
+          </div>
+          <p class="text-sm">Deixe esta página aberta até o fim. Se a conexão cair, o envio continua de onde parou.</p>
+        </div>
+      </section>
+    {% endif %}
+  {% endif %}
+
+  <section aria-labelledby="titulo" class="flex max-w-lg flex-col gap-3">
+    <h2 id="titulo" class="text-lg font-bold">Título</h2>
+    <form method="post" class="flex flex-col gap-4" novalidate>
+      {% csrf_token %}
+      {% include "painel/_campos.html" %}
+      <div><button type="submit" class="btn btn-primary">Salvar o título</button></div>
+    </form>
+  </section>
+
+  <details>
+    <summary class="btn btn-ghost">Excluir esta mídia</summary>
+    <form method="post" action="{% url 'dinotour:excluir_midia' midia.pk %}" class="flex flex-col items-start gap-2 py-2">
+      {% csrf_token %}
+      <p class="text-sm">{% if midia.tipo == "video360" %}O vídeo, todas as versões e o envio em andamento são apagados.{% else %}A foto é apagada.{% endif %} Não há como desfazer.</p>
+      <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+    </form>
+  </details>
+{% endblock %}

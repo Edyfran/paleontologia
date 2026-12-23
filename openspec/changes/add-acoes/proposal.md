@@ -24,12 +24,16 @@ Nenhuma.
 
 Depende de `add-login-permissoes`, onde está quem publica e quem altera números. O pincel exige um pouco de JavaScript. Não vale para fotos de artesãos e guias.
 
+## Escolhas de projeto
+
+Ainda não confirmadas por quem pediu o portal. Podem mudar.
+
+- Áreas com ações: reflorestamento e educação. Outra área entra em uma lista só.
+
 ## Pendente
 
-- O que acontece se a pessoa abrir a tela de borrar e não borrar nada: pode publicar?
-- Lista final das áreas que terão ações.
+Nenhum.
 
 ## Sugestões sem resposta
 
-- Botão de borrar em toda foto, mesmo quando nenhum rosto é detectado. Sem ele, um rosto que a detecção perder pode ir ao ar.
-- Confirmação obrigatória, ao publicar, de que nenhum rosto de criança aparece.
+Nenhuma. A confirmação em cada foto foi decidida em 2026-12-23. Por causa dela, a tela de borrar abre em toda foto, com ou sem rosto achado.

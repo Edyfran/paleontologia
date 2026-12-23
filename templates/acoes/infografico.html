@@ -1,0 +1,29 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Infográfico{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Infográfico do reflorestamento</h1>
+  <p>Até 8 números, na ordem em que aparecem no site. Linha vazia é ignorada. Sem nenhum número, o infográfico não aparece.</p>
+  <form method="post" class="flex max-w-2xl flex-col gap-4" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}<div role="alert" class="alert alert-error"><span>Há linha com problema. Nada foi gravado.</span></div>{% endif %}
+    {% for n, valor, rotulo in form.linhas %}
+      <fieldset class="grid gap-2 rounded-box bg-base-200 p-3 sm:grid-cols-[1fr_2fr]">
+        <legend class="sr-only">Número {{ n }}</legend>
+        <div class="flex flex-col gap-1">
+          <label class="font-bold" for="{{ valor.id_for_label }}">Valor {{ n }}</label>
+          {{ valor }}
+          {% if valor.errors %}<p class="text-sm font-bold text-error" id="{{ valor.auto_id }}_erro">{{ valor.errors|join:" " }}</p>{% endif %}
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-bold" for="{{ rotulo.id_for_label }}">Rótulo {{ n }}</label>
+          {{ rotulo }}
+          {% if rotulo.errors %}<p class="text-sm font-bold text-error" id="{{ rotulo.auto_id }}_erro">{{ rotulo.errors|join:" " }}</p>{% endif %}
+        </div>
+      </fieldset>
+    {% endfor %}
+    <p class="text-sm">Por exemplo: valor "12 mil" (até 20 caracteres), rótulo "mudas plantadas" (até 80).</p>
+    <div><button type="submit" class="btn btn-primary">Salvar</button></div>
+  </form>
+{% endblock %}

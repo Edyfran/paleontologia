@@ -1,15 +1,18 @@
 """Regrava uma imagem em JPEG. Roda em um processo separado, com limites.
 
-Lê a imagem na entrada padrão e escreve o JPEG na saída padrão. Se recusar, sai
-com um dos códigos abaixo. Não depende do Django, para começar depressa.
+Lê a imagem na entrada padrão e escreve o JPEG na saída padrão. Com o argumento
+`360`, trata de uma foto panorâmica. Se recusar, sai com um dos códigos abaixo.
+Não depende do Django, para começar depressa.
 """
 
 import io
+import re
 import sys
 
 from PIL import Image, ImageCms, ImageOps
 
 GRANDE, ANIMADA, INVALIDA = 10, 11, 12
+SEM_360, PROPORCAO, CORTADA = 13, 14, 15
 
 FORMATOS = ("JPEG", "PNG", "WEBP")
 PIXELS_JPEG = 60_000_000
@@ -18,6 +21,9 @@ PIXELS_OUTROS = 25_000_000
 # Cada varredura refaz a imagem inteira. Uma foto progressiva tem cerca de 10.
 VARREDURAS_MAXIMAS = 30
 LADO_MAXIMO = 2000
+PIXELS_360 = 80_000_000
+LADO_MAXIMO_360 = 6000
+SEGUNDOS_DE_CPU_360 = 30
 
 SEGUNDOS_DE_CPU = 10
 MEMORIA = 1024 * 1024 * 1024
@@ -27,12 +33,12 @@ class Recusada(Exception):
     pass
 
 
-def limitar():
+def limitar(segundos):
     try:
         import resource
     except ImportError:  # Windows: só na máquina de quem desenvolve.
         return
-    resource.setrlimit(resource.RLIMIT_CPU, (SEGUNDOS_DE_CPU, SEGUNDOS_DE_CPU))
+    resource.setrlimit(resource.RLIMIT_CPU, (segundos, segundos))
     resource.setrlimit(resource.RLIMIT_AS, (MEMORIA, MEMORIA))
 
 
@@ -51,7 +57,7 @@ def abrir(dados):
         return regravar(original)
 
 
-def regravar(imagem):
+def regravar(imagem, lado=LADO_MAXIMO):
     perfil = imagem.info.get("icc_profile")
     if imagem.mode.startswith("I"):
         # 16 bits: reduz a escala, senão quase tudo vira branco.
@@ -62,7 +68,7 @@ def regravar(imagem):
     elif imagem.mode not in ("RGB", "L", "CMYK"):
         imagem = imagem.convert("RGB")
     # Não amplia. No JPEG, já decodifica em tamanho menor (`draft`).
-    imagem.thumbnail((LADO_MAXIMO, LADO_MAXIMO))
+    imagem.thumbnail((lado, lado))
     imagem = ImageOps.exif_transpose(imagem)
     transparencia = None
     if imagem.mode in ("RGBA", "LA"):
@@ -74,6 +80,39 @@ def regravar(imagem):
     destino = io.BytesIO()
     saida.save(destino, "JPEG", quality=85)
     return destino.getvalue()
+
+
+def abrir_360(dados):
+    """Só JPEG equirretangular, da esfera inteira, com a metadata GPano."""
+    with Image.open(io.BytesIO(dados), formats=("JPEG",)) as original:
+        largura, altura = original.size
+        if largura * altura > PIXELS_360:
+            raise Recusada(GRANDE)
+        if dados.count(b"\xff\xda") > VARREDURAS_MAXIMAS:
+            raise Recusada(INVALIDA)
+        xmp = original.info.get("xmp", b"").decode("utf-8", "replace")
+        if _gpano(xmp, "ProjectionType") != "equirectangular":
+            raise Recusada(SEM_360)
+        # Folga de 1% sobre o 2 para 1.
+        if abs(largura / altura - 2) > 0.02:
+            raise Recusada(PROPORCAO)
+        cortes = (
+            ("CroppedAreaImageWidthPixels", _gpano(xmp, "FullPanoWidthPixels")),
+            ("CroppedAreaImageHeightPixels", _gpano(xmp, "FullPanoHeightPixels")),
+            ("CroppedAreaLeftPixels", "0"),
+            ("CroppedAreaTopPixels", "0"),
+        )
+        for nome, esperado in cortes:
+            valor = _gpano(xmp, nome)
+            if valor is not None and esperado is not None and valor != esperado:
+                raise Recusada(CORTADA)
+        return regravar(original, LADO_MAXIMO_360)
+
+
+def _gpano(xmp, nome):
+    """O valor escrito como atributo ou como elemento. Lido como texto."""
+    achado = re.search(rf"""GPano:{nome}(?:\s*=\s*["']([^"']*)["']|>([^<]*)<)""", xmp)
+    return (achado[1] or achado[2] or "").strip() if achado else None
 
 
 def _em_srgb(imagem, perfil):
@@ -91,9 +130,10 @@ def _em_srgb(imagem, perfil):
 
 
 def main():
-    limitar()
+    panoramica = sys.argv[1:] == ["360"]
+    limitar(SEGUNDOS_DE_CPU_360 if panoramica else SEGUNDOS_DE_CPU)
     try:
-        saida = abrir(sys.stdin.buffer.read())
+        saida = (abrir_360 if panoramica else abrir)(sys.stdin.buffer.read())
     except Recusada as recusa:
         return recusa.args[0]
     except Image.DecompressionBombError:

@@ -73,6 +73,36 @@ Origem: decidido
 - **THEN** o portal guarda o vídeo sem reduzir a resolução
 - **AND** o visitante consegue assistir em 8K em um aparelho compatível
 
+### Requirement: Versões menores do vídeo
+
+Cada vídeo DEVE (MUST) aceitar também uma versão 4K e uma leve, opcionais. O player DEVE (MUST) abrir em uma versão adequada ao aparelho, e o 8K, quando houver outra versão, só por escolha de quem assiste.
+
+Origem: decidido
+
+#### Scenario: Com versões menores
+
+- **WHEN** um vídeo tem as três versões e o visitante o abre
+- **THEN** ele não começa em 8K
+- **AND** o visitante pode escolher o 8K
+
+#### Scenario: Só 8K
+
+- **WHEN** um vídeo só tem a versão 8K
+- **THEN** ele é publicado e abre em 8K
+- **AND** um aparelho que não o toca mostra um aviso no lugar do vídeo
+
+### Requirement: Envio que continua
+
+O envio de vídeo DEVE (MUST) continuar de onde parou depois de uma queda de conexão.
+
+Origem: implícito (um vídeo 8K passa de 1 GB)
+
+#### Scenario: Queda no meio
+
+- **WHEN** a conexão cai no meio do envio e a pessoa escolhe o mesmo arquivo outra vez
+- **THEN** o envio continua do ponto em que parou
+- **AND** o arquivo publicado é idêntico ao enviado
+
 ### Requirement: Sem conversão no servidor
 
 O portal DEVE (MUST) publicar o vídeo como foi enviado, sem converter no servidor.
@@ -88,7 +118,7 @@ Origem: decidido
 
 Os vídeos 360 DEVE (MUST) tocar em um player do próprio portal, sem depender do YouTube.
 
-Origem: ligação
+Origem: decidido
 
 #### Scenario: Assistir
 
@@ -110,4 +140,4 @@ Origem: decidido
 
 - **WHEN** a opção de ocultar está ligada e um visitante abre a página
 - **THEN** a página não mostra as coordenadas, o ponto no mapa nem o botão de rota
-- **AND** as coordenadas não aparecem no código da página nem em outra resposta pública do portal
+- **AND** as coordenadas não aparecem no código da página nem em outra resposta pública do portal, inclusive dentro de um vídeo ou de uma foto
