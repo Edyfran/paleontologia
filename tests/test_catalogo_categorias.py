@@ -301,7 +301,9 @@ def test_nginx_aceita_32_mb_so_no_portfolio():
     }
 
     assert "client_max_body_size" not in fora
-    assert list(maiores) == ["/painel/portfolio/"]
+    # O envio de modelos 3D tem o seu limite (test_modelos3d_arquivos.py).
+    assert "/painel/portfolio/" in maiores
+    assert set(maiores) <= {"/painel/portfolio/", "/painel/modelos/"}
     bloco = maiores["/painel/portfolio/"]
     assert re.search(r"client_max_body_size\s+32[mM]\s*;", bloco)
     assert "proxy_pass" in bloco
