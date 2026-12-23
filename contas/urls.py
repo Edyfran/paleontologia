@@ -28,4 +28,9 @@ urlpatterns = [
         name="remover_vinculo",
     ),
     path("painel/perfil/<int:pk>/", views.perfil, name="perfil"),
+    path(
+        "painel/perfil/fotos/<uuid:pk>.jpg",
+        views.foto_de_perfil,
+        name="foto_de_perfil",
+    ),
 ]

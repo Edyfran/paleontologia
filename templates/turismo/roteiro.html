@@ -34,6 +34,7 @@
       {% for guia in guias %}
         <li>
           <div class="cartao"><div class="cartao-corpo">
+            {% include "turismo/_foto.html" %}
             <p class="cartao-titulo">{{ guia.nome_publico }}</p>
             {% include "turismo/_contato.html" %}
           </div></div>

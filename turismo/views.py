@@ -7,10 +7,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_safe
 
 from aprovacao import servicos as aprovacao
-from config.comum import avisar_escondidos, pagina, sem_copia_velha
+from config.comum import avisar_escondidos, entregar, pagina, sem_copia_velha
 from contas import permissoes
 from contas.acesso import no_painel
-from contas.models import Perfil
+from contas.models import FotoDePerfil, Perfil
 from dinotour import coordenadas
 
 from . import forms, servicos
@@ -77,7 +77,7 @@ def _guias_no_site():
             vinculo__usuario__is_active=True,
             nome_publico__gt="",
         )
-        .only("nome_publico", "apresentacao", "telefone", "redes", "vinculo_id")
+        .only("nome_publico", "apresentacao", "telefone", "redes", "foto", "vinculo_id")
         .order_by(Lower("nome_publico"), "pk")
     )
 
@@ -126,6 +126,16 @@ def guias(request):
         Prefetch("vinculo__roteiros_feitos", queryset=feitos)
     )
     return render(request, "turismo/guias.html", {"pagina": _pagina(request, perfis)})
+
+
+@require_safe
+@sem_copia_velha
+def foto_do_guia(request, pk):
+    """Só a foto aprovada de um guia que está no site."""
+    foto = get_object_or_404(
+        FotoDePerfil, pk=pk, perfil__in=_guias_no_site().filter(foto=str(pk))
+    )
+    return entregar(foto.arquivo, "image/jpeg")
 
 
 # Painel: locais.

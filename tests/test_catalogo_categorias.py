@@ -315,14 +315,16 @@ def test_nginx_aceita_42_mb_no_portfolio_e_11_no_catalogo():
     }
 
     assert "client_max_body_size" not in fora
-    # Modelos 3D, fotos das ações e Dinotour têm os seus limites
-    # (test_modelos3d_arquivos.py, test_acoes_painel.py e test_dinotour_publico.py).
+    # Modelos 3D, fotos das ações, Dinotour e foto do guia têm os seus limites
+    # (test_modelos3d_arquivos.py, test_acoes_painel.py, test_dinotour_publico.py e
+    # test_turismo_foto_do_guia.py).
     assert "/painel/portfolio/" in maiores
     assert set(maiores) <= {
         "/painel/portfolio/",
         "/painel/catalogo/",
         "/painel/modelos/",
         "/painel/acoes/",
+        "/painel/perfil/",
         "/painel/dinotour/",
         "/painel/dinotour/envios/",
     }

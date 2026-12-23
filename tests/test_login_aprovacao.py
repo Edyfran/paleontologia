@@ -209,7 +209,8 @@ def test_campos_de_envio_do_perfil():
 
     contato = {"telefone", "endereco", "publicar_endereco", "redes"}
     contato |= {"email_publico", "whatsapp", "cidade"}
-    assert set(Perfil.CAMPOS_ENVIO) == {"nome_publico", "apresentacao"} | contato
+    proprios = {"nome_publico", "apresentacao", "foto"}
+    assert set(Perfil.CAMPOS_ENVIO) == proprios | contato
 
 
 @pytest.mark.parametrize("campo", ["vinculo", "vinculo_id", "id", "inexistente"])

@@ -40,8 +40,7 @@ class Command(BaseCommand):
         avisar = self.stderr.write
         return {
             "Artesãos de exemplo criados": artesaos.carregar(arquivos, avisar),
-            "Pessoas da equipe do catálogo criadas": equipe.carregar(arquivos),
-            "Guias criados": turismo.carregar_guias(avisar),
+            "Guias criados": turismo.carregar_guias(arquivos, avisar),
             "Sítios do Dinotour criados": dinotour.carregar(arquivos),
             "Locais criados": turismo.carregar_locais(),
             "Roteiros criados": turismo.carregar_roteiros(),

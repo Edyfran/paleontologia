@@ -17,8 +17,7 @@ Tudo publicado, com "Exemplo" no nome e slug fixo começando por `exemplo--`, co
 | Área | O quê |
 | --- | --- |
 | Artesãos | dez, dois por categoria |
-| Equipe do catálogo | cinco pessoas, com a figura sem rosto nas cinco cores, só se não houver ninguém na equipe. Os realizadores são instituições de verdade e vêm de `carregar_realizadores` |
-| Guias | `exemplo-guia-01` e `-02`, sem senha utilizável, com perfil publicado (telefone e rede) |
+| Guias | `exemplo-guia-01` e `-02`, sem senha utilizável, com perfil publicado (foto desenhada, telefone e rede) |
 | Dinotour | 4 sítios: um com foto 360 e duas fotos, um com duas fotos, um sem mídia e um com foto e coordenadas ocultas. Nenhum vídeo |
 | Locais | 6, dois de cada tipo. Um dos sítios aponta para o sítio com foto 360 do Dinotour |
 | Roteiros | 2, um de cada guia, com 3 e 4 pontos; os dois guias fazem o primeiro |

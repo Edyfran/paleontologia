@@ -63,15 +63,15 @@ Ficam no arquivo `.env`, fora do git. `.env.exemplo` traz os nomes, sem valor.
 ### Nginx
 
 - `/static/` sai direto. `/media/` **não é publicada**: um arquivo pode estar esperando aprovação ou borrão.
-- **Entrega:** o Django confere o pedido e responde com `X-Accel-Redirect` para `/_enviados/<pasta>/`, endereço interno. Pastas alcançáveis: `modelos`, `acoes`, `dinotour`, `portfolios` e `catalogo`. As outras não têm caminho nenhum.
+- **Entrega:** o Django confere o pedido e responde com `X-Accel-Redirect` para `/_enviados/<pasta>/`, endereço interno. Pastas alcançáveis: `modelos`, `acoes`, `dinotour`, `portfolios`, `guias` e `catalogo`. As outras não têm caminho nenhum.
 - **Limites por endereço de rede:** 60 pedidos por minuto nas telas de envio, com folga de 20; 5 envios ao mesmo tempo; 40 downloads ao mesmo tempo de modelos e PDF, e 40 do Dinotour. Acima disso, responde 429.
-- **Tamanho do corpo:** portfólio 42 MB; equipe e realizadores 11 MB; ações 32 MB; modelos 110 MB; Dinotour 41 MB; cada parte de vídeo 9 MB. No resto, 1 MB, o padrão do Nginx.
+- **Tamanho do corpo:** portfólio 42 MB; equipe e realizadores 11 MB; perfil 11 MB; ações 32 MB; modelos 110 MB; Dinotour 41 MB; cada parte de vídeo 9 MB. No resto, 1 MB, o padrão do Nginx.
 - As imagens que o painel mostra não contam nesses limites.
 - `X-Real-IP` é sempre regravado com o endereço de quem conectou. O bloqueio de senhas depende dele.
 
 ### Imagens enviadas
 
-Uma regra só, usada pelo catálogo, pelas ações e pelo Dinotour (`catalogo/imagens.py`):
+Uma regra só, usada pelo catálogo, pelo perfil do guia, pelas ações e pelo Dinotour (`catalogo/imagens.py`):
 
 - JPEG, PNG ou WebP, até 10 MB; até 60 megapixels em JPEG e 25 nos outros; sem animação.
 - É regravada em JPEG, qualidade 85, com até 2000 px no lado maior e sem metadados. A localização do celular some. O original não é guardado.
@@ -83,7 +83,7 @@ Uma regra só, usada pelo catálogo, pelas ações e pelo Dinotour (`catalogo/im
 
 | Pasta | O que tem | Na cópia de segurança |
 | --- | --- | --- |
-| `portfolios/`, `modelos/`, `acoes/`, `dinotour/`, `catalogo-creditos/` | arquivos publicados ou à espera de aprovação | sim |
+| `portfolios/`, `guias/`, `modelos/`, `acoes/`, `dinotour/`, `catalogo-creditos/` | arquivos publicados ou à espera de aprovação | sim |
 | `catalogo/` | PDFs prontos | dispensável, são refeitos |
 | `acoes-rascunho/` | fotos **sem borrão** | **nunca** |
 | `temporarios/` | envios em andamento, que podem ser fotos sem borrão | **nunca** |
