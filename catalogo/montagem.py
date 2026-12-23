@@ -5,6 +5,7 @@ imagens daquele catálogo. Qualquer outro endereço é recusado.
 """
 
 import io
+import logging
 from pathlib import Path
 
 import weasyprint
@@ -14,6 +15,8 @@ from PIL import Image, ImageChops
 from weasyprint.urls import URLFetcher, URLFetcherResponse
 
 from . import publico
+
+log = logging.getLogger(__name__)
 
 # Maior lado, em pixels, do que entra no PDF: o dobro do quadro em que aparece.
 LADO_DA_FOTO = 1200
@@ -98,10 +101,14 @@ def _medir_logos(folha):
     for item in folha:
         # Sem imagem, o nome ocupa o lugar dela.
         largura, altura = LOGO_MAIOR
-        if item["imagem"]:
-            with default_storage.open(item["imagem"], "rb") as arquivo:
-                with Image.open(arquivo) as imagem:
-                    largura, altura = imagem.size
+        if item["url"]:
+            try:
+                with default_storage.open(item["imagem"], "rb") as arquivo:
+                    with Image.open(arquivo) as imagem:
+                        largura, altura = imagem.size
+            except OSError:
+                log.exception("A logo de %s não abriu.", item["nome"])
+                item["url"] = ""
         escala = min(largura_maxima / largura, altura_maxima / altura)
         item["largura"], item["altura"] = largura * escala, altura * escala
     livre = LINHA_DE_LOGOS - ENTRE_LOGOS * (len(folha) - 1)
