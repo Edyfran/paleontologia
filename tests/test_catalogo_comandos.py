@@ -85,6 +85,9 @@ def test_carregar_realizadores(midia):
     creditos = list(Credito.objects.all())
     assert [c.grupo for c in creditos] == ["realizador"] * 6
     assert len({c.nome for c in creditos}) == 6
+    nomes = [c.nome for c in creditos]
+    assert "Instituto Federal do Sertão Paraibano - Campus Sousa" in nomes
+    assert "Instituto Federal da Paraíba - Campus Sousa" not in nomes
     for credito in creditos:
         assert credito.imagem.name.startswith("catalogo-creditos/")
     assert len(arquivos_no_disco(midia)) == 6

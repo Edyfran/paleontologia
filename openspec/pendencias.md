@@ -6,7 +6,7 @@ O que ficou em aberto nas capacidades de `openspec/specs/`. **Nada aqui é requi
 
 - Domínio, HTTPS e publicação no servidor.
 - Agendar `apagar_arquivos_sobrando` e `apagar_registros_antigos`.
-- Trocar a logo do instituto federal no rodapé pela do IF Sertão PB. Decidido em 2026-12-23: o nome nos textos continua "IF Sertão PB". Falta receber o arquivo; até lá fica a do IFPB, Campus Sousa.
+- Onde o `carregar_realizadores` já rodou com a logo antiga do instituto federal, trocar a imagem e o nome pelo painel, em "Equipe e realizadores": o comando não altera quem já está cadastrado.
 - Tirar a faixa "Portal em construção: textos e imagens ainda podem mudar."
 - Apagar os dados fictícios, se foram carregados.
 - Páginas próprias para erro do servidor (500), arquivo grande demais (413) e pedidos demais (429). Hoje aparece a página crua do Django ou do Nginx.
