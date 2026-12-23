@@ -76,11 +76,15 @@ def remover_papel(vinculo, quem):
     Perfil.objects.select_for_update().filter(vinculo_id=vinculo.pk).first()
     # Depois do perfil, os portfólios, sempre na ordem de `pk`.
     list(vinculo.portfolios.select_for_update().order_by("pk"))
+    # Depois, os roteiros que criou, também na ordem de `pk`.
+    list(vinculo.roteiros.select_for_update().order_by("pk"))
     if travado is None:
         # Outro pedido já tirou: não há o que fazer nem o que registrar.
         return
     if vinculo.tem_perfil:
         aprovacao.recusar_pendentes(vinculo.usuario, vinculo.secao, quem)
+    # O roteiro nunca publicado some. O publicado fica no ar, sem criador.
+    vinculo.roteiros.filter(nome="").delete()
     _registrar_papel(quem, "excluiu", vinculo)
     vinculo.delete()
 

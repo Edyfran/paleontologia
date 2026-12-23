@@ -1,0 +1,60 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}{% if roteiro %}Editar roteiro{% else %}Novo roteiro{% endif %}{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">{% if roteiro %}Editar roteiro{% else %}Novo roteiro{% endif %}</h1>
+  {% if pendente %}
+    <p class="alert alert-warning">Esperando aprovação. Abaixo está o que você enviou. Se enviar de novo, o envio anterior é substituído.</p>
+  {% else %}
+    <p>Nada muda no site antes da aprovação.</p>
+  {% endif %}
+  {% if sem_locais %}
+    <p class="alert alert-warning">Ainda não há locais cadastrados. Peça a quem administra o turismo que cadastre os locais.</p>
+  {% endif %}
+
+  <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
+    {% csrf_token %}
+    {# O Enter aciona o primeiro botão de envio: este, e não um dos que mudam as linhas. #}
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Enviar para aprovação</button>
+    {% if form.errors %}
+      <div role="alert" class="alert alert-error">
+        <span>{{ form.non_field_errors|join:" " }} Nada foi enviado. Confira os avisos.</span>
+      </div>
+    {% endif %}
+    {% include "catalogo/_campo.html" with campo=form.nome %}
+    {% include "catalogo/_campo.html" with campo=form.descricao %}
+
+    <h2 class="text-lg font-bold">Pontos, na ordem da visita</h2>
+    <p class="text-sm">De 2 a 20 pontos. A quilometragem do primeiro não é pedida. Ao mudar a ordem, confira as distâncias.</p>
+    <ol class="flex flex-col gap-4">
+      {% for ponto in form.pontos %}
+        <li id="ponto-{{ forloop.counter }}">
+          <fieldset class="flex min-w-0 flex-col gap-3 rounded-box bg-base-200 p-4">
+            <legend class="font-bold">Ponto {{ forloop.counter }}</legend>
+            {% if aviso and foco == forloop.counter %}<p role="status" class="alert alert-warning">{{ aviso }}</p>{% endif %}
+            {% include "catalogo/_campo.html" with campo=ponto.local %}
+            {% if forloop.first %}{{ ponto.km }}{% else %}{% include "catalogo/_campo.html" with campo=ponto.km %}{% endif %}
+            {% include "catalogo/_campo.html" with campo=ponto.fazer %}
+            <div class="flex flex-wrap gap-2">
+              {% if not forloop.first %}
+                <button type="submit" class="btn btn-sm btn-outline" name="acao" value="subir-{{ ponto.numero }}" formaction="#ponto-{{ forloop.counter|add:-1 }}">Subir<span class="sr-only"> o ponto {{ forloop.counter }}</span></button>
+              {% endif %}
+              {% if not forloop.last %}
+                <button type="submit" class="btn btn-sm btn-outline" name="acao" value="descer-{{ ponto.numero }}" formaction="#ponto-{{ forloop.counter|add:1 }}">Descer<span class="sr-only"> o ponto {{ forloop.counter }}</span></button>
+              {% endif %}
+              <button type="submit" class="btn btn-sm btn-ghost" name="acao" value="remover-{{ ponto.numero }}" formaction="#ponto-{% if forloop.first %}1{% else %}{{ forloop.counter|add:-1 }}{% endif %}">Remover<span class="sr-only"> o ponto {{ forloop.counter }}</span></button>
+            </div>
+          </fieldset>
+        </li>
+      {% endfor %}
+    </ol>
+    <div>
+      <button type="submit" class="btn btn-outline" name="acao" value="adicionar" formaction="#ponto-{{ form.linhas|length|add:1 }}">Adicionar ponto</button>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn btn-primary">Enviar para aprovação</button>
+      <a class="btn btn-ghost" href="{% url 'turismo:painel_roteiros' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

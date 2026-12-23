@@ -4,12 +4,15 @@ O banco vem das variáveis POSTGRES_* do ambiente (máquina local ou GitHub
 Actions). Nenhuma senha ou chave fica escrita aqui.
 """
 
+import html
 import io
 import os
+import re
 import secrets
 import socket
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -582,3 +585,147 @@ def arquivos_do_modelo(modelo):
     """(original, leve) como caminhos no disco."""
     modelo.refresh_from_db()
     return Path(modelo.original.path), Path(modelo.leve.path)
+
+
+# Apoio aos testes do turismo (mudança add-turismo). Os modelos novos são
+# importados dentro das funções.
+
+LOCAIS = "/painel/locais/"
+NOVO_LOCAL = "/painel/locais/novo/"
+ROTEIROS = "/painel/roteiros/"
+NOVO_ROTEIRO = "/painel/roteiros/novo/"
+LATITUDE, LONGITUDE = "-6.759123", "-38.231456"
+COORDENADAS = f"{LATITUDE}, {LONGITUDE}"
+# Acha as coordenadas mesmo arredondadas ou escritas com vírgula.
+VAZAMENTO = re.compile(r"6[.,]7591|38[.,]2314")
+
+
+def criar_local(nome="Sítio das Pegadas", tipo="sitio", **campos):
+    """Grava o local direto no banco."""
+    from turismo.models import Local
+
+    valores = {
+        "nome": nome,
+        "slug": f"{slugify(nome)}-{secrets.token_hex(3)}",
+        "tipo": tipo,
+        "latitude": LATITUDE,
+        "longitude": LONGITUDE,
+    }
+    return Local.objects.create(**(valores | campos))
+
+
+def novo_guia(nome_publico=None, apresentacao="Conduz visitas.", quem="guia"):
+    """(usuário, vínculo de guia). Com `nome_publico`, o perfil está aprovado."""
+    usuario = personagem(quem)
+    vinculo = vinculo_de(usuario, "turismo", papel="guia")
+    if nome_publico:
+        perfil_de(vinculo, nome_publico=nome_publico, apresentacao=apresentacao)
+    return usuario, vinculo
+
+
+def pontos_de(*locais):
+    """Os pontos como o portal os grava."""
+    return [
+        {
+            "local": local.pk,
+            "km": "0.0" if n == 0 else "1.5",
+            "fazer": f"Fazer {n + 1}",
+        }
+        for n, local in enumerate(locais)
+    ]
+
+
+def criar_roteiro(criador, locais, nome="Roteiro das pegadas", **campos):
+    """Roteiro já publicado, gravado direto no banco, com o criador marcado."""
+    from turismo.models import GuiaDoRoteiro, Roteiro
+
+    valores = {
+        "criador": criador,
+        "slug": f"{slugify(nome)}-{secrets.token_hex(3)}",
+        "nome": nome,
+        "descricao": "Um passeio.",
+        "pontos": pontos_de(*locais),
+    }
+    roteiro = Roteiro.objects.create(**(valores | campos))
+    if criador:
+        GuiaDoRoteiro.objects.create(roteiro=roteiro, vinculo=criador)
+    return roteiro
+
+
+def linhas_do_formulario(linhas):
+    """Cada linha é (local ou "", km, o que fazer)."""
+    dados = {}
+    for n, (local, km, fazer) in enumerate(linhas, 1):
+        dados[f"ponto-{n}-local"] = str(getattr(local, "pk", local))
+        dados[f"ponto-{n}-km"] = km
+        dados[f"ponto-{n}-fazer"] = fazer
+    return dados
+
+
+def enviar_roteiro(
+    client, linhas, roteiro=None, nome="Roteiro das pegadas", descricao="", **extra
+):
+    """POST do formulário do roteiro (novo, sem `roteiro`)."""
+    dados = {"nome": nome, "descricao": descricao} | linhas_do_formulario(linhas)
+    endereco = f"{ROTEIROS}{roteiro.pk}/" if roteiro else NOVO_ROTEIRO
+    return client.post(endereco, dados | extra)
+
+
+class _Formularios(HTMLParser):
+    """Campos e botões de cada formulário, como o navegador os enviaria."""
+
+    def __init__(self):
+        super().__init__()
+        self.formularios = []
+        self._campo = self._select = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "form":
+            self.formularios.append({"campos": {}, "botoes": []})
+        if not self.formularios:
+            return
+        form = self.formularios[-1]
+        nome, tipo = a.get("name"), (a.get("type") or "").lower()
+        if tag == "button" and (tipo or "submit") == "submit":
+            form["botoes"].append((nome, a.get("value")))
+        elif tag == "input" and tipo in ("submit", "image"):
+            form["botoes"].append((nome, a.get("value")))
+        elif tag == "input" and nome:
+            if tipo not in ("checkbox", "radio") or "checked" in a:
+                form["campos"][nome] = a.get("value") or ""
+        elif tag == "textarea":
+            self._campo = nome
+            form["campos"][nome] = ""
+        elif tag == "select":
+            self._select = nome
+        elif tag == "option" and self._select:
+            if "selected" in a or self._select not in form["campos"]:
+                form["campos"][self._select] = a.get("value") or ""
+
+    def handle_endtag(self, tag):
+        if tag == "textarea":
+            self._campo = None
+        elif tag == "select":
+            self._select = None
+
+    def handle_data(self, data):
+        if self._campo:
+            self.formularios[-1]["campos"][self._campo] += data
+
+
+def formulario_com(resposta, campo):
+    """O formulário da página que tem o campo dado: {"campos", "botoes"}."""
+    assert resposta.status_code == 200, resposta.status_code
+    leitor = _Formularios()
+    leitor.feed(resposta.content.decode())
+    for form in leitor.formularios:
+        if campo in form["campos"]:
+            return form
+    raise AssertionError(f"nenhum formulário com o campo {campo}")
+
+
+def texto_visivel(resposta):
+    """O texto da página, sem marcação, com os espaços juntados."""
+    pagina = re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", resposta.content.decode())
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", pagina)).split())

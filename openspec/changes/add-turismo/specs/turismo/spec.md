@@ -17,6 +17,22 @@ Origem: ligação
 - **WHEN** uma pessoa autorizada cadastra um restaurante com nome e coordenadas
 - **THEN** ele aparece entre os locais públicos
 
+### Requirement: Quem cadastra locais
+
+Somente o administrador do portal e o da seção de turismo DEVEM (MUST) poder cadastrar, editar e excluir locais.
+
+Origem: sugestão adotada em 2026-12-23, aberta a mudança
+
+#### Scenario: Guia tenta cadastrar
+
+- **WHEN** um guia tenta cadastrar um local
+- **THEN** o portal recusa e nada é gravado
+
+#### Scenario: Local em uso
+
+- **WHEN** um administrador tenta excluir um local que faz parte de um roteiro
+- **THEN** o portal recusa e explica o motivo
+
 ### Requirement: Coordenadas públicas com rota
 
 Todo local publicado DEVE (MUST) mostrar as coordenadas e um botão que abre a rota no Google Maps, salvo quando a opção de ocultar estiver ligada.
@@ -54,6 +70,33 @@ Origem: ligação
 
 - **WHEN** um guia cria um roteiro com três locais e ele é aprovado
 - **THEN** a página mostra os três na ordem definida, com a quilometragem e o que fazer em cada um
+
+### Requirement: Quilometragem digitada
+
+Quem cria o roteiro DEVE (MUST) digitar a quilometragem de cada ponto, contada por estrada desde o ponto anterior.
+
+Origem: sugestão adotada em 2026-12-23, aberta a mudança
+
+#### Scenario: Total do roteiro
+
+- **WHEN** um roteiro aprovado tem 12,5 km até o segundo ponto e 7,5 km até o terceiro
+- **THEN** a página mostra as duas distâncias e o total de 20 km
+
+### Requirement: Lista de guias
+
+O portal DEVE (MUST) mostrar os guias com perfil aprovado e os roteiros que cada um faz.
+
+Origem: ligação
+
+#### Scenario: Guia com perfil aprovado
+
+- **WHEN** o visitante abre a lista de guias
+- **THEN** ele vê o nome público, a apresentação e os roteiros de cada guia com perfil aprovado
+
+#### Scenario: Guia sem perfil aprovado
+
+- **WHEN** um guia ainda não tem o perfil aprovado
+- **THEN** ele não aparece no site
 
 ### Requirement: Roteiro livre para qualquer guia
 

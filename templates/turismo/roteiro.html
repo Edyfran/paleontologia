@@ -1,0 +1,33 @@
+{% extends "publico.html" %}
+
+{% block titulo %}{{ roteiro.nome }} - Roteiros{% endblock %}
+
+{% block publico %}
+  {% include "turismo/_abas.html" %}
+  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ roteiro.nome }}</h1>
+  {% if roteiro.descricao %}<div class="wrap-anywhere">{{ roteiro.descricao|linebreaks }}</div>{% endif %}
+  <section aria-labelledby="pontos" class="flex flex-col gap-3">
+    <h2 id="pontos" class="text-lg font-bold">Pontos, na ordem da visita</h2>
+    <ol class="flex list-decimal flex-col gap-4 pl-6">
+      {% for local, km, fazer in pontos %}
+        <li class="pl-1 wrap-anywhere">
+          <h3 class="font-bold">{% if local %}<a class="link" href="{% url 'turismo:local' local.slug %}">{{ local.nome }}</a>{% else %}Local removido{% endif %}</h3>
+          <p class="text-sm">{% if forloop.first %}Ponto de partida{% else %}{{ km|floatformat:"-1" }} km desde o ponto anterior{% endif %}</p>
+          <div>{{ fazer|linebreaks }}</div>
+        </li>
+      {% endfor %}
+    </ol>
+    <p class="font-bold">Total por estrada: {{ roteiro.total_km|floatformat:"-1" }} km</p>
+  </section>
+  <section aria-labelledby="guias" class="flex flex-col gap-3">
+    <h2 id="guias" class="text-lg font-bold">Guias que fazem este roteiro</h2>
+    <ul class="flex flex-col gap-1">
+      {% for guia in guias %}
+        <li class="wrap-anywhere">{{ guia.nome_publico }}</li>
+      {% empty %}
+        <li>Nenhum guia listado para este roteiro no momento.</li>
+      {% endfor %}
+    </ul>
+    <p><a class="link" href="{% url 'turismo:guias' %}">Conhecer os guias</a></p>
+  </section>
+{% endblock %}

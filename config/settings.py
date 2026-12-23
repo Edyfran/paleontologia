@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "registro",
     "catalogo",
     "modelos3d",
+    "turismo",
 ]
 
 MIDDLEWARE = [

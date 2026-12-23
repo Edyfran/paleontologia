@@ -119,7 +119,7 @@ O requisito que mais pesa é a facilidade de uso: quem vai atualizar é bolsista
 | RNF03 | Acessível: textos alternativos nas fotos, contraste, navegação por teclado (WCAG 2.1 AA / eMAG) | Site de órgão público e voltado a escolas |
 | RNF04 | Segue o padrão visual exigido pela SECTIES | Exigência informada pelo IF Sertão |
 | RNF05 | Fotos só com autorização de imagem; formulários com aviso de LGPD | Dois grupos não sabem se têm os termos; ações envolvem menores |
-| RNF06 | Nenhuma coordenada de sítio de pesquisa: só município, e fotos de campo sem dados de GPS (EXIF). Exceção: geossítios do roteiro abertos à visitação | Os três pedem proteção dos sítios; fotos de celular gravam a posição |
+| RNF06 | Substituída em 2026-12-22 no portal novo: as coordenadas dos locais e sítios são públicas, com opção de ocultar por local. Ver `openspec/changes/add-turismo/` | Decisão de quem conduz o portal |
 | RNF07 | Imagens otimizadas (WebP, até cerca de 300 KB) | Site com muitas fotos, acesso por internet móvel |
 | RNF08 | Estrutura pronta para outros idiomas desde a 1ª versão | Inglês e espanhol foram pedidos |
 | RNF09 | Custo zero para os grupos | UFCG exige gratuidade |

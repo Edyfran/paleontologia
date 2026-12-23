@@ -1,0 +1,27 @@
+{% extends "publico.html" %}
+
+{% block titulo %}Turismo - Bacia do Rio do Peixe{% endblock %}
+
+{% block publico %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Turismo: locais para visitar</h1>
+  {% include "turismo/_abas.html" with aba="locais" %}
+  <nav aria-label="Filtrar por tipo">
+    <ul class="flex flex-wrap gap-x-4 gap-y-1">
+      <li><a class="link inline-block py-1 {% if not tipo %}font-bold{% endif %}" {% if not tipo %}aria-current="true"{% endif %} href="{% url 'turismo:locais' %}">Todos</a></li>
+      {% for valor, rotulo in tipos %}
+        <li><a class="link inline-block py-1 {% if tipo == valor %}font-bold{% endif %}" {% if tipo == valor %}aria-current="true"{% endif %} href="?tipo={{ valor }}">{{ rotulo }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <ul class="grid gap-3 sm:grid-cols-2">
+    {% for local in pagina %}
+      <li class="min-w-0 rounded-box bg-base-200 p-4 wrap-anywhere">
+        <h2 class="text-lg font-bold"><a class="link" href="{% url 'turismo:local' local.slug %}">{{ local.nome }}</a></h2>
+        <p class="text-sm">{{ local.get_tipo_display }}</p>
+      </li>
+    {% empty %}
+      <li>{% if tipo %}Nenhum local deste tipo ainda. Veja <a class="link" href="{% url 'turismo:locais' %}">todos os locais</a>.{% else %}Nenhum local publicado ainda.{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% include "turismo/_paginas.html" with rotulo="Páginas dos locais" %}
+{% endblock %}

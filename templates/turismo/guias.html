@@ -1,0 +1,31 @@
+{% extends "publico.html" %}
+
+{% block titulo %}Guias - Turismo{% endblock %}
+
+{% block publico %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Guias</h1>
+  {% include "turismo/_abas.html" with aba="guias" %}
+  <ul class="flex flex-col gap-3">
+    {% for guia in pagina %}
+      <li class="flex min-w-0 flex-col gap-2 rounded-box bg-base-200 p-4 wrap-anywhere">
+        <h2 class="text-lg font-bold">{{ guia.nome_publico }}</h2>
+        {% if guia.apresentacao %}<div>{{ guia.apresentacao|linebreaks }}</div>{% endif %}
+        {% with feitos=guia.vinculo.roteiros_feitos.all %}
+          {% if feitos %}
+            <h3 class="font-bold">Roteiros que faz</h3>
+            <ul class="list-disc pl-6">
+              {% for feito in feitos %}
+                <li><a class="link" href="{% url 'turismo:roteiro' feito.roteiro.slug %}">{{ feito.roteiro.nome }}</a></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-sm">Ainda não marcou nenhum roteiro.</p>
+          {% endif %}
+        {% endwith %}
+      </li>
+    {% empty %}
+      <li>Nenhum guia publicado ainda.</li>
+    {% endfor %}
+  </ul>
+  {% include "turismo/_paginas.html" with rotulo="Páginas dos guias" %}
+{% endblock %}
