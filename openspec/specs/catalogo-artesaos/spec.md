@@ -307,6 +307,37 @@ Origem: escolha do coordenador do projeto, a partir do modelo do catálogo
 - **WHEN** não há ninguém na equipe
 - **THEN** o PDF sai sem a página da equipe
 
+#### Scenario: Final do catálogo
+
+- **WHEN** há equipe e realizadores cadastrados
+- **THEN** o PDF termina com "Quem desenvolveu este livro", com a foto e o nome de cada pessoa, e depois "Realizadores", com as logos direto no fundo da folha, em linha, como no catálogo de referência
+
+### Requirement: Índice com links no PDF
+
+O índice do PDF completo DEVE (MUST) levar à folha de apresentação de cada categoria, e as folhas de apresentação e as fichas DEVEM (MUST) voltar ao índice.
+
+Origem: decidido (índice com links para a folha de apresentação de cada categoria, em 2026-12-23); escolha do projeto (a volta ao índice, como na página)
+
+#### Scenario: Do índice à categoria
+
+- **WHEN** alguém clica em uma categoria no índice do PDF completo
+- **THEN** o PDF abre na folha de apresentação dela
+
+#### Scenario: Volta ao índice
+
+- **WHEN** alguém clica em "Índice" em uma folha de apresentação ou em uma ficha do PDF completo
+- **THEN** o PDF volta para a folha do índice
+
+#### Scenario: PDF de uma categoria
+
+- **WHEN** alguém abre o PDF de uma categoria, que não tem índice
+- **THEN** nenhuma folha oferece a volta ao índice
+
+#### Scenario: Contatos
+
+- **WHEN** uma ficha tem WhatsApp, telefone, e-mail e rede
+- **THEN** cada um é um link que abre o aplicativo ou o endereço
+
 ### Requirement: Artesãos de exemplo
 
 O portal DEVE (MUST) ter um comando que carrega dois artesãos inventados em cada uma das cinco categorias do catálogo, e outro que apaga todos, e NÃO DEVE (MUST NOT) carregá-los em produção por engano.
