@@ -18,6 +18,7 @@ Achados em 2026-12-23, na comparação do código com a especificação. Falta d
 A origem destes requisitos é "ligação", e a regra do projeto pede confirmação antes do código. O código já existe:
 
 - `turismo`: cadastro de locais, roteiros, lista de guias e roteiro livre para qualquer guia.
+- `catalogo-artesaos`: um portfólio por categoria, edição por categoria no painel, página pública da categoria e PDF pronto para baixar.
 
 ## Falta antes de ir ao ar
 
@@ -34,3 +35,4 @@ A origem destes requisitos é "ligação", e a regra do projeto pede confirmaç�
 - Quem recusa um envio escreve o motivo, e o autor vê.
 - Registrar no log as entradas e as tentativas recusadas.
 - Fotos na lista de modelos 3D.
+- Filtro de A a Z no artesanato.

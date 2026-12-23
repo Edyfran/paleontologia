@@ -38,7 +38,7 @@ O guia é um `contas.Vinculo` com papel `guia` na seção `turismo`, e o `contas
 - **Marcar que faz não passa por aprovação** porque nenhum texto novo aparece: só o nome público do guia, que já foi aprovado. Quem cria o roteiro começa marcado e pode desmarcar.
 - **Guia no site:** aparece só com o papel de guia, nome público aprovado e conta ativa. Sem isso, a marcação fica guardada, e `/painel/roteiros/` avisa o guia de que falta o perfil, com a ligação para preenchê-lo.
 
-- **Contato do guia:** telefone e redes do perfil aprovado (campos em `login-permissoes`, regras em `add-catalogo-artesaos`) aparecem na lista de guias e na página do roteiro. O telefone é uma ligação `tel:+55...`, e cada rede, uma ligação em outra aba com `rel="noopener noreferrer nofollow"`. O endereço nunca aparece nas páginas do turismo.
+- **Contato do guia:** telefone e redes do perfil aprovado (campos em `login-permissoes`, regras em `catalogo-artesaos`) aparecem na lista de guias e na página do roteiro. O telefone é uma ligação `tel:+55...`, e cada rede, uma ligação em outra aba com `rel="noopener noreferrer nofollow"`. O endereço nunca aparece nas páginas do turismo.
 
 ### Coordenadas
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-`carregar_exemplos` e `apagar_exemplos` valem para todas as áreas. O requisito dos dez artesãos está em `add-catalogo-artesaos`.
+`carregar_exemplos` e `apagar_exemplos` valem para todas as áreas. O requisito dos dez artesãos está em `catalogo-artesaos`.
 
 ## Decisions
 

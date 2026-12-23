@@ -38,7 +38,7 @@ Todas as áreas usam estas regras. O que é de cada área está na capacidade de
 | `whatsapp` | 20 | artesão |
 | `cidade` | 80 | artesão |
 
-  Como cada contato é conferido e aparece no site está em `add-catalogo-artesaos` e, para o guia, em `turismo`.
+  Como cada contato é conferido e aparece no site está em `catalogo-artesaos` e, para o guia, em `turismo`.
 - **App `aprovacao`, modelo `Envio`** (`autor`, `secao`, `alvo` genérico, `dados` em JSON, `situacao`, `criado_em`, `decidido_por`, `decidido_em`). `situacao` é `pendente`, `aprovado` ou `recusado`. O conteúdo proposto fica no envio e só vai para o alvo na aprovação, por isso a versão aprovada continua no ar. Um envio novo do mesmo autor para o mesmo alvo substitui o pendente. Um envio decidido não muda mais.
 - **`aprovacao/servicos.py`**: `enviar(autor, alvo, secao, dados)`, `aprovar(envio, quem)` e `recusar(envio, quem)`. As duas últimas lançam `PermissionDenied` para quem não pode aprovar e travam o registro durante a decisão. Cada modelo que aceita envio declara `CAMPOS_ENVIO`, e outro campo é recusado.
 - **Senha provisória não acumula poder:** enquanto a pessoa não trocar a senha, uma conta que já existe não recebe papel de administrador nem permissão avulsa. Sem isso, quem cadastrou e ainda sabe a senha ganharia esse poder. A lista de pessoas mostra quem ainda não trocou.
