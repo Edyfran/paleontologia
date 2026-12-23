@@ -69,9 +69,9 @@ docker compose exec -T web python manage.py carregar_realizadores
 
 A equipe não vem no código: cadastre-a no painel, em "Equipe e realizadores".
 
-### Artesãos de exemplo
+## Dados fictícios para testar
 
-**Só em um portal de teste.** O comando cria as cinco categorias do catálogo que faltarem e dez artesãos inventados, dois em cada, já publicados, com fotos desenhadas pelo próprio comando. As contas não têm senha.
+**Só em um portal de teste.** O comando preenche todas as áreas com dados inventados, já publicados: dez artesãos, dois guias, quatro sítios do Dinotour (sem vídeo), seis locais, dois roteiros, ações, números do infográfico e três modelos 3D. As imagens e os modelos são desenhados pelo próprio comando. Ele também cria uma conta para cada papel e deixa um perfil e um roteiro esperando aprovação.
 
 1. No `.env`, ponha `PORTAL_EXEMPLOS=1`.
 2. Recrie o contêiner do portal, para ele ler a variável, e carregue:
@@ -81,11 +81,29 @@ docker compose up -d web
 docker compose exec -T web python manage.py carregar_exemplos
 ```
 
-Para apagar (as categorias ficam, e os cadastros de verdade não são tocados):
+3. Anote a senha que aparece no fim. Ela é sorteada a cada execução, vale para todas as contas de teste e **é mostrada uma vez só**. Perdeu? Rode o comando de novo: sai outra, e a anterior deixa de valer.
+4. Entre em <http://localhost:8080/entrar/> com uma das contas:
+
+| Conta | Papel |
+| --- | --- |
+| `teste-administrador` | administrador do portal |
+| `teste-admin-artesaos`, `teste-admin-turismo`, `teste-admin-dinotour`, `teste-admin-reflorestamento`, `teste-admin-educacao`, `teste-admin-biblioteca-3d` | administrador da seção |
+| `teste-artesao` | artesão |
+| `teste-guia` | guia |
+| `teste-modelos-3d` | cuida da biblioteca 3D |
+| `teste-infografico` | edita os números do infográfico |
+
+Rodar de novo cria só o que falta. O que foi editado fica como está.
+
+### Apagar
+
+**Antes de publicar o portal, apague os exemplos.** Desligar `PORTAL_EXEMPLOS` não apaga nada: os dados e a conta de administrador de teste continuariam no ar.
 
 ```sh
 docker compose exec -T web python manage.py apagar_exemplos
 ```
+
+As categorias ficam, e os cadastros de verdade não são tocados. O que um exemplo ganhou pelo painel sai junto com ele. Um local ou sítio de exemplo usado por um cadastro de verdade fica, e a saída diz qual e por quê. Uma conta de teste citada no registro de atividades não é apagada: fica sem papel, sem senha e desativada.
 
 Depois, deixe `PORTAL_EXEMPLOS` vazio no `.env` e rode `docker compose up -d web` de novo.
 

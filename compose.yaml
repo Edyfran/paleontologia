@@ -39,7 +39,7 @@ services:
       POSTGRES_HOST: banco
       POSTGRES_PORT: "5432"
       PORTAL_NGINX_ENTREGA: "1"
-      # Só em portal de teste: libera o `carregar_exemplos`.
+      # Só em portal de teste: libera o `carregar_exemplos` (dados e contas de teste).
       PORTAL_EXEMPLOS: ${PORTAL_EXEMPLOS:-}
     volumes:
       - estaticos:/app/staticfiles
