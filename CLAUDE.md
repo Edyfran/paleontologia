@@ -29,6 +29,24 @@ Django com templates no servidor, PostgreSQL, Tailwind com daisyUI, HTMX e o mí
 
 No máximo dois ou três agentes ao mesmo tempo.
 
+## Status da issue
+
+O status move o cartão no quadro de issues do repositório. Quem faz a etapa muda o status no começo dela, antes de qualquer outra coisa:
+
+| Status | Quando | Quem muda |
+|---|---|---|
+| `In progress` | Ao pegar a issue, para testes ou código | `testes` ou `codigo` |
+| `In review` | Ao abrir o PR | `codigo` |
+| `Done` | Depois do merge na `portal-django` | Quem conduz a issue |
+
+```sh
+gh api -X PATCH repos/Edyfran/paleontologia/issues/<número> -f status='In progress' --jq .status.name
+```
+
+O comando precisa responder com o status novo. Se falhar, não pare o trabalho: diga no resultado qual issue ficou com o status errado e qual seria o certo.
+
+`Done` fecha a issue. "Closes #N" no PR não a fecha, porque só vale para PR que vai para a branch padrão.
+
 ## Testes
 
 - Todos os testes ficam em `tests/`, na raiz, com pytest. Nenhum teste dentro dos apps.
