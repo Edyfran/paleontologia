@@ -113,7 +113,7 @@ Um portfólio está no site quando tem `descricao`, o vínculo é de artesão, a
 - **`contas.Perfil.cidade`** (até 80, opcional, só no perfil de artesão): pública e com aprovação, como "Sousa - PB" no catálogo. É separada do endereço, que tem a opção de publicar.
 - **`Categoria.cor`**: `terracota`, `ocre`, `verde`, `azul` ou `roxo`, escolhida ao criar e ao renomear. O formulário de categoria nova sugere a menos usada. Sem cor, ou com cor fora da lista, o formulário volta com erro. As cores em si ficam no CSS e no arquivo de estilo do PDF.
 - **`Arquivo.miniatura`**: JPEG de até 640 px no lado maior, sem aumentar imagem menor, em `portfolios/`, feito no mesmo processo separado que regrava a imagem, e apagado junto com ela. Vazio nas imagens de antes: aí vale a imagem inteira.
-- **`Credito`** (`grupo` `equipe` ou `realizador`, `nome` até 120, `imagem` opcional, `ordem`): quem aparece nas duas últimas páginas do PDF. A imagem passa pelo mesmo `processar`, até 10 MB, e o arquivo antigo sai do disco ao trocar ou excluir. É guardada em `media/catalogo-creditos/`. No máximo 30 por grupo.
+- **`Credito`** (`grupo` `equipe` ou `realizador`, `nome` até 120, `imagem` opcional, `ordem`): quem aparece nas duas últimas páginas do PDF e no fim da página do artesanato. A imagem passa pelo mesmo `processar`, até 10 MB, e o arquivo antigo sai do disco ao trocar ou excluir. É guardada em `media/catalogo-creditos/`. No máximo 30 por grupo.
 - **`PdfGuardado`** (`categoria`, única, vazia no completo; `impressao`; `arquivo`; `criado_em`). O arquivo tem nome sorteado em `media/catalogo/`.
 
 ### Endereços públicos
@@ -127,13 +127,14 @@ Só GET e HEAD, com `Cache-Control: no-cache`, para o que saiu do ar sumir no pe
 | `/artesanato/imagens/<uuid>/` | a imagem grande com a descrição, o nome do artesão e a volta para a categoria |
 | `/artesanato/imagens/<uuid>.jpg` | o arquivo |
 | `/artesanato/imagens/<uuid>/miniatura.jpg` | a miniatura |
+| `/artesanato/creditos/<id>.jpg` | a imagem de alguém da equipe ou de um realizador; sem imagem ou sem cadastro, 404 |
 | `/artesanato/catalogo.pdf` | o PDF completo |
 | `/artesanato/<slug>/catalogo.pdf` | o PDF da categoria |
 
 - Categoria sem ninguém no site abre com 200 e "Nenhum artesão publicado ainda.", sem link de PDF, e não entra na lista. O PDF dela, e o completo sem nenhum artesão, respondem 404. Slug que não existe, 404.
 - **Quadro do artesão:** a foto dele, nome, apresentação, descrição, links do portfólio, as fotos de produtos em miniatura e o contato (WhatsApp, telefone, e-mail, redes, cidade e `endereco_publico`). O que está vazio não deixa rótulo; sem a foto do artesão, o quadro dela mostra a pegada da categoria. WhatsApp abre `https://wa.me/55...`; e-mail, `mailto:`. Links de fora com `rel="noopener noreferrer nofollow"`. A página da categoria mostra também a pegada na cor dela e as técnicas.
 - **Imagem:** pública só se o `id` está em `imagens` ou é a `foto` do portfólio aprovado, e o portfólio está no site. Senão, 404, também para o dono e para quem administra, que usam o endereço do painel. `alt` é a descrição ou, sem ela, "Trabalho de <nome>"; na foto do artesão, "Foto de <nome>".
-- Os arquivos saem por `config.comum.entregar`. O Nginx tem `location` internos para `portfolios/` e `catalogo/`, sem alcançar o resto de `media/`.
+- Os arquivos saem por `config.comum.entregar`. O Nginx tem `location` internos para `portfolios/`, `catalogo/` e `catalogo-creditos/`, sem alcançar o resto de `media/`.
 - "Artesanato" está no menu público.
 
 ### Aparência das páginas
@@ -142,11 +143,10 @@ As páginas seguem o modelo aprovado em 2026-12-23, feito a partir do catálogo 
 
 **Regras gerais**
 
-- `/artesanato/` tem duas folhas: a capa e o índice (`#indice`). `/artesanato/<slug>/` tem a abertura e uma ficha por artesão, 12 por página, com a navegação entre páginas no fim. A abertura aparece em todas as páginas da lista, com o total de artesãos.
+- `/artesanato/` tem a capa, o índice (`#indice`) e, se houver alguém cadastrado, a equipe e os realizadores. `/artesanato/<slug>/` tem a abertura e uma ficha por artesão, 12 por página, com a navegação entre páginas no fim. A abertura aparece em todas as páginas da lista, com o total de artesãos.
 - As folhas ocupam o espaço entre o cabeçalho e o rodapé do portal, sem margem, até 110rem de largura.
 - A folha tem 1440 por 810 pontos e acompanha a largura: `--u` é um ponto, 1/1440 da largura do miolo. Os números abaixo são pontos, medidos do canto superior esquerdo da folha.
 - A altura é mínima: nome, descrição ou contato longos fazem a folha crescer.
-- Equipe e realizadores continuam só no PDF: o aviso dado a quem os cadastra fala só dele.
 
 **Cores e letra**
 
@@ -193,6 +193,17 @@ As páginas seguem o modelo aprovado em 2026-12-23, feito a partir do catálogo 
 - **Produtos:** até três molduras de 263 de largura, com 20 entre elas e foto quadrada, cortada no centro, de cantos de 14. Só aparecem as que há. O clique em qualquer foto abre a imagem inteira.
 - **Contato:** depois de outro fio, até três colunas, com um traço vertical depois da primeira: WhatsApp e redes; telefone e e-mail; cidade e endereço. Coluna vazia some. Cada item tem o ícone, de 42, e o valor em letra de 17; o nome do contato ("WhatsApp:") fica só para leitor de tela. O Instagram aparece como `@conta`, com o ícone dele; as outras redes, como o endereço sem `https://` e `www.`. `catalogo.publico.contato(rotulo, valor)` dá o texto, o ícone e o link (o telefone com `tel:`), para a página e para o PDF.
 
+**Equipe,** depois do índice, na ordem do cadastro
+
+- "Quem desenvolveu este livro" centralizado, a 201 do alto, letra de 27,6 sem negrito, texto suave, e o fio de 823 em 270.
+- A partir de 297, cinco quadros por linha, de 246 por no mínimo 319, com 26 entre eles, cantos de 18 e a moldura dos produtos. Em cada um, a foto em um círculo de 156, com borda de 4 nas cinco cores das pegadas, em ciclo, e o nome em negrito de 20. Sem foto, o círculo fica vazio.
+- Embaixo, o logo do Vale dos Dinossauros, com 347 de largura, o morro areia à esquerda (468 por 150) e o ocre, espelhado, à direita (468 por 147). Seixos no canto direito de cima.
+
+**Realizadores**
+
+- "Realizadores" em maiúsculas, a 154 do alto, letra de 51 em negrito; "Quem acreditou e tornou este catálogo possível", em 25,6; e o fio em 291.
+- Logos a partir de 380, centralizadas, com 28 entre elas: 210 de altura e até 291 de largura, sem mudar a proporção. As que não cabem na linha passam para a de baixo. O branco da imagem se mistura ao fundo (`mix-blend-mode: multiply`). O nome é o texto alternativo e aparece escrito só no lugar da logo de quem não tem imagem.
+
 **Imagem aberta:** a faixa à esquerda, "Voltar para <categoria>", o nome do artesão e a foto inteira em uma moldura, com até 85% da altura da tela no computador e a descrição embaixo.
 
 **Letra mínima:** 0,8125rem a 1rem conforme o texto, para nada ficar miúdo em tela estreita.
@@ -203,11 +214,12 @@ As páginas seguem o modelo aprovado em 2026-12-23, feito a partir do catálogo 
 - capa com o logo e o título em cima e a arte embaixo, centrada nos dois dinossauros e cortada dos lados;
 - índice com pegadas de 4,7rem e os três morros embaixo da lista;
 - abertura com a pegada em cima do nome e os morros embaixo;
+- equipe em dois quadros por linha, e realizadores em duas colunas de logos com 7 rem de altura;
 - ficha na ordem nome, categoria, foto, texto, produtos (sempre em três colunas) e contato em uma coluna só, com uma linha entre as fichas.
 
 ### Painel de equipe e realizadores
 
-`/painel/catalogo/` lista os dois grupos, com botões para incluir (`/painel/catalogo/novo/`), alterar (`/painel/catalogo/<id>/`) e excluir (`/painel/catalogo/<id>/excluir/`, POST depois de confirmar na tela). O Nginx aceita até 11 MB em `/painel/catalogo/`, com os limites de pedidos dos outros envios, menos na imagem, que a lista mostra várias vezes. Campos: `grupo`, `nome`, `ordem` (número de 0 a 999), `imagem` e, se já houver uma, `remover_imagem`. A imagem aparece no painel por `/painel/catalogo/<id>/imagem.jpg`. Tudo só para quem administra `artesaos`, com link "Equipe e realizadores" no menu. O formulário avisa que o nome e a imagem saem no PDF público e que é preciso ter autorização de cada pessoa e instituição.
+`/painel/catalogo/` lista os dois grupos, com botões para incluir (`/painel/catalogo/novo/`), alterar (`/painel/catalogo/<id>/`) e excluir (`/painel/catalogo/<id>/excluir/`, POST depois de confirmar na tela). O Nginx aceita até 11 MB em `/painel/catalogo/`, com os limites de pedidos dos outros envios, menos na imagem, que a lista mostra várias vezes. Campos: `grupo`, `nome`, `ordem` (número de 0 a 999), `imagem` e, se já houver uma, `remover_imagem`. A imagem aparece no painel por `/painel/catalogo/<id>/imagem.jpg`. Tudo só para quem administra `artesaos`, com link "Equipe e realizadores" no menu. O formulário avisa que o nome e a imagem aparecem no site e no PDF público e que é preciso ter autorização de cada pessoa e instituição.
 
 Log, na seção `artesaos`: `criou`, `alterou` (com os nomes dos campos em `detalhe`) e `excluiu`, com `item` "Equipe do catálogo: <nome>" ou "Realizador do catálogo: <nome>". Categoria com cor trocada: `alterou`, `Categoria <nome>`, `detalhe` "cor: <nova>"; se mais de um muda, separados por "; ", nesta ordem: "antes: <antigo>; cor: <nova>; técnicas". Ao criar, sem `detalhe`.
 

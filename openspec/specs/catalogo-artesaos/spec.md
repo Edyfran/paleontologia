@@ -312,6 +312,32 @@ Origem: escolha do coordenador do projeto, a partir do modelo do catálogo
 - **WHEN** há equipe e realizadores cadastrados
 - **THEN** o PDF termina com "Quem desenvolveu este livro", com a foto e o nome de cada pessoa, e depois "Realizadores", com as logos direto no fundo da folha, em linha, como no catálogo de referência
 
+### Requirement: Equipe e realizadores na página
+
+A página do artesanato DEVE (MUST) terminar como o catálogo de referência, com "Quem desenvolveu este livro" e "Realizadores", a partir dos mesmos cadastros do PDF.
+
+Origem: escolha do coordenador do projeto, em 2026-12-23, aberta a mudança pelo usuário
+
+#### Scenario: As duas partes
+
+- **WHEN** há equipe e realizadores cadastrados e um visitante abre a página do artesanato
+- **THEN** depois do índice vêm a equipe, com a foto e o nome de cada pessoa, e os realizadores, com a logo de cada um
+
+#### Scenario: Grupo vazio na página
+
+- **WHEN** um dos grupos não tem ninguém
+- **THEN** a parte dele não aparece
+
+#### Scenario: Pessoa excluída
+
+- **WHEN** o administrador exclui uma pessoa ou troca a imagem dela
+- **THEN** o nome e a imagem antiga saem do site no pedido seguinte
+
+#### Scenario: Aviso no cadastro
+
+- **WHEN** o administrador abre o formulário de equipe e realizadores
+- **THEN** ele lê que o nome e a imagem aparecem no site e no PDF, e que é preciso ter autorização
+
 ### Requirement: Índice com links no PDF
 
 O índice do PDF completo DEVE (MUST) levar à folha de apresentação de cada categoria, e as folhas de apresentação e as fichas DEVEM (MUST) voltar ao índice.
