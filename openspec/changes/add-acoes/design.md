@@ -27,7 +27,7 @@ Login, papéis, log, envio de imagens (`catalogo.imagens.processar`) e entrega d
 4. Depois do envio, **a tela de borrar abre**, na primeira foto ainda não confirmada. Abre também quando nenhum rosto foi achado, porque a detecção pode falhar.
 5. **Confirmação em cada foto:** a pessoa escolhe o que borrar, escreve a descrição e marca "Confirmo que nenhum rosto de criança aparece nesta foto". Sem a marcação, nada é gravado, com ou sem rosto achado. Um rosto achado pode ir ao ar sem borrão, desde que ela confirme. A foto guarda quem confirmou e quando.
 6. O servidor aplica o borrão, grava a foto final em `media/acoes/` com nome novo e apaga a versão sem borrão quando a transação termina. Se a gravação falhar, o arquivo novo é apagado.
-7. **Foto não confirmada nunca aparece no site.** Depois de 24 horas, ela é apagada, linha e arquivo. Isso acontece ao abrir `/painel/acoes/`, ao enviar fotos e no comando `apagar_arquivos_sobrando`, que cuida também dos arquivos sem linha nas duas pastas.
+7. **Foto não confirmada nunca aparece no site.** Depois de 24 horas, ela é apagada, linha e arquivo. Isso acontece ao abrir `/painel/acoes/`, ao enviar fotos e no comando `apagar_arquivos_sobrando`, que cuida também dos arquivos sem linha nas duas pastas. Um arquivo sem linha em `media/acoes-rascunho/`, que só sobra depois de uma falha, é apagado com uma hora nesses mesmos três momentos. Se o envio falhar, os arquivos dele são apagados mesmo sem resposta do banco.
 
 A mesma tela serve para mudar a descrição ou borrar mais uma foto já pronta, com nova confirmação. O borrão é sempre somado ao que já está gravado: nenhum pode ser desfeito. Para isso, a pessoa envia a foto outra vez.
 
@@ -44,6 +44,7 @@ A mesma tela serve para mudar a descrição ou borrar mais uma foto já pronta, 
 - `acoes.borrao.aplicar(jpeg, rostos, tracos)` devolve o JPEG borrado, sem metadados. Cada região é reduzida a no máximo 4 blocos no lado maior, ampliada e suavizada. Um borrão leve poderia ser revertido por programa.
 - **Rosto:** uma elipse centrada nele, com 1,5 vez a largura e a altura, que cobre o retângulo inteiro.
 - **Traço do pincel:** `{"pontos": [[x, y], ...], "raio": r}`, com `x` e `y` em frações da largura e da altura, e `r` em fração do lado maior, de 0,005 a 0,25. Até 100 traços, 500 pontos em cada e 5.000 no total. Um ponto só vale como um círculo.
+- **Traços que se tocam, ou quase, são uma região só**, borrada uma vez, com os blocos medidos pela região inteira. Borrados um a um, muitos toques pequenos deixariam um rosto grande reconhecível. Nos traços, o bloco tem pelo menos 8% do lado maior da foto, para cobrir também quem borra o mesmo rosto aos poucos, em várias confirmações.
 - A imagem nunca volta do navegador: ele manda só as escolhas.
 
 ### Telas

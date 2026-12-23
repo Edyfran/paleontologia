@@ -49,9 +49,11 @@ from conftest import (
     rosto_desenhado,
     tela_de_borrar,
     tem_erro,
+    tons_de,
     xadrez,
 )
 from django.core.management import call_command
+from django.db import OperationalError
 from django.test import Client
 from PIL import Image
 
@@ -136,6 +138,73 @@ def test_traco_cobre_o_caminho_entre_os_pontos():
 
     assert borrada(depois, (285, 285, 315, 315))
     assert intacta(depois, antes, (270, 100, 330, 160))
+
+
+def rosto_grande():
+    """O rosto desenhado em primeiro plano, numa foto de 2000 x 2000."""
+    foto = Image.new("RGB", (2000, 2000), (150, 170, 190))
+    rosto = Image.open(io.BytesIO(rosto_desenhado())).resize((1200, 1200))
+    foto.paste(rosto, (400, 400))
+    return bytes_de_imagem(imagem=foto, quality=95)
+
+
+# O rosto em `rosto_grande`, do cabelo ao queixo.
+ROSTO_GRANDE = (720, 560, 1280, 1300)
+
+
+def toques(raio, passo=1.3):
+    """Toques soltos do pincel que cobrem `ROSTO_GRANDE` inteiro."""
+    x0, y0, x1, y1 = (v / 2000 for v in ROSTO_GRANDE)
+    colunas = int((x1 - x0) / (raio * passo)) + 2
+    linhas = int((y1 - y0) / (raio * passo)) + 2
+    return [
+        {"pontos": [[x0 + c * raio * passo, y0 + n * raio * passo]], "raio": raio}
+        for n in range(linhas)
+        for c in range(colunas)
+    ]
+
+
+def assert_irreconhecivel(depois, antes):
+    import numpy as np
+
+    from acoes import rostos
+
+    assert rostos.procurar(depois) == []
+    a, b = (tons_de(d, ROSTO_GRANDE).ravel() for d in (antes, depois))
+    assert np.corrcoef(a, b)[0, 1] < 0.75
+
+
+@pytest.mark.parametrize("raio", [0.04, 0.06])
+def test_muitos_toques_pequenos_borram_o_rosto_inteiro(raio):
+    """Pincel (design: traços que se tocam são uma região só)."""
+    antes = rosto_grande()
+
+    depois = aplicar(antes, tracos=toques(raio))
+
+    assert_irreconhecivel(depois, antes)
+    assert intacta(depois, antes, (0, 0, 300, 2000))
+
+
+def test_toques_em_varias_confirmacoes_tambem_borram():
+    """Pincel (design: tamanho mínimo do bloco nos traços)."""
+    antes = depois = rosto_grande()
+
+    for toque in toques(0.04):
+        depois = aplicar(depois, tracos=[toque])
+
+    assert_irreconhecivel(depois, antes)
+
+
+def test_tracos_distantes_sao_regioes_separadas():
+    """Pincel: o que está entre dois traços distantes não muda."""
+    antes = xadrez()
+    tracos = [{"pontos": [[x, 0.5]], "raio": 0.05} for x in (0.1, 0.9)]
+
+    depois = aplicar(antes, tracos=tracos)
+
+    assert borrada(depois, (45, 285, 75, 315))
+    assert borrada(depois, (525, 285, 555, 315))
+    assert intacta(depois, antes, (120, 100, 480, 500))
 
 
 def test_borrao_sai_sem_metadados():
@@ -627,6 +696,45 @@ def test_foto_nao_confirmada_dura_24_horas(adm, acao, midia, achados, momento):
     assert not (midia / velha.arquivo.name).exists()
     assert (midia / recente.arquivo.name).exists()
     assert (midia / pronta.arquivo.name).exists()
+
+
+@pytest.mark.parametrize("momento", [listar, enviar_outra, limpar])
+def test_rascunho_sem_linha_dura_uma_hora(adm, acao, midia, achados, momento):
+    """Original apagada (design: sobra de uma falha, nos três momentos)."""
+    em_uso = foto_no_banco(midia, acao, horas=2)
+    pasta = midia / "acoes-rascunho"
+    velho, novo = (pasta / f"{uuid.uuid4().hex}.jpg" for _ in range(2))
+    for caminho in (velho, novo):
+        caminho.write_bytes(b"x")
+    antes = time.time() - 2 * 3600
+    for caminho in (velho, midia / em_uso.arquivo.name):
+        os.utime(caminho, (antes, antes))
+
+    momento(adm, midia)
+
+    assert not velho.exists()
+    assert novo.exists()
+    assert (midia / em_uso.arquivo.name).exists()
+
+
+def test_envio_que_falha_sem_resposta_do_banco(acao, midia, achados, monkeypatch):
+    """Original apagada (design: o arquivo sai mesmo sem resposta do banco)."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from acoes import servicos
+    from acoes.models import Foto
+
+    def cair(*args, **kwargs):
+        monkeypatch.setattr(Foto.objects, "filter", cair)
+        raise OperationalError("conexão perdida")
+
+    monkeypatch.setattr(Foto, "save", cair)
+    arquivo = SimpleUploadedFile("a.jpg", xadrez(), "image/jpeg")
+
+    with pytest.raises(OperationalError):
+        servicos.enviar_fotos(acao.pk, personagem("adm_educacao"), [arquivo])
+
+    assert arquivos_no_disco(midia) == set()
 
 
 def test_comando_apaga_arquivos_sem_linha_nas_duas_pastas(acao, midia):
