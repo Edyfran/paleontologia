@@ -71,14 +71,24 @@ Origem: ligação
 
 ### Requirement: Conteúdo do portfólio
 
-O portfólio DEVE (MUST) aceitar descrição, links e imagens, e cada imagem DEVE (MUST) aceitar descrição e a marcação de principal.
+O portfólio DEVE (MUST) aceitar descrição, links, a foto do artesão e até três fotos de produtos, cada uma com descrição.
 
-Origem: ligação
+Origem: decidido (três fotos de produtos por categoria do artesão, em 2026-12-23); escolha do projeto, a partir do catálogo (a foto grande é a do artesão, enviada em cada portfólio, e a marcação de principal deixa de existir)
 
 #### Scenario: Imagem com descrição
 
-- **WHEN** o artesão envia uma imagem com descrição e a marca como principal
-- **THEN** o portfólio guarda a imagem, a descrição e a marcação
+- **WHEN** o artesão envia uma foto de produto com descrição
+- **THEN** o portfólio guarda a imagem e a descrição
+
+#### Scenario: Quarta foto
+
+- **WHEN** um portfólio com três fotos de produtos recebe mais uma, sem remover nenhuma
+- **THEN** o portal recusa e explica o limite
+
+#### Scenario: Foto do artesão
+
+- **WHEN** o artesão envia a sua foto e as três de produtos
+- **THEN** as quatro vão juntas para aprovação, e a dele não conta nas três
 
 ### Requirement: Portfólio passa por aprovação
 
@@ -197,19 +207,35 @@ Origem: ligação; seguir com isso foi escolha do coordenador do projeto, aberta
 
 ### Requirement: Ficha do artesão no PDF
 
-A ficha DEVE (MUST) seguir o modelo do catálogo: nome, categoria, descrição, a imagem principal em destaque, até três das outras imagens e o contato público.
+A ficha DEVE (MUST) seguir o catálogo de referência: a foto do artesão em destaque, nome, categoria, descrição, as fotos de produtos e o contato público.
 
-Origem: escolha do coordenador do projeto, a partir do modelo do catálogo. Na ligação, tinha ficado só a imagem principal.
+Origem: decidido (o catálogo como referência visual e três fotos de produtos)
 
-#### Scenario: Muitas imagens
+#### Scenario: Ficha completa
 
-- **WHEN** um portfólio tem uma imagem principal e cinco comuns
-- **THEN** a ficha traz a principal e as três primeiras comuns
+- **WHEN** um portfólio tem a foto do artesão e três fotos de produtos
+- **THEN** a ficha traz as quatro
+
+#### Scenario: Fotos faltando
+
+- **WHEN** um portfólio não tem a foto do artesão nem as de produtos
+- **THEN** a ficha sai completa no resto, sem moldura vazia nem texto de exemplo
 
 #### Scenario: Endereço não publicado
 
 - **WHEN** um artesão tem endereço aprovado e a opção de publicar desligada
 - **THEN** o PDF não traz o endereço
+
+### Requirement: Abertura da categoria no PDF
+
+Cada categoria DEVE (MUST) ter no PDF uma página de abertura com a cor, o nome, as técnicas e o número de artesãos.
+
+Origem: decidido (o catálogo como referência visual)
+
+#### Scenario: Técnicas
+
+- **WHEN** o administrador preenche as técnicas de "Têxtil" com "Crochê, Macramê"
+- **THEN** a abertura de "Têxtil" mostra as duas e quantos artesãos há na categoria
 
 ### Requirement: PDF sempre em dia
 
@@ -242,3 +268,24 @@ Origem: escolha do coordenador do projeto, a partir do modelo do catálogo
 
 - **WHEN** não há ninguém na equipe
 - **THEN** o PDF sai sem a página da equipe
+
+### Requirement: Artesãos de exemplo
+
+O portal DEVE (MUST) ter um comando que carrega dois artesãos inventados em cada uma das cinco categorias do catálogo, e outro que apaga todos, e NÃO DEVE (MUST NOT) carregá-los em produção por engano.
+
+Origem: decidido (dois por categoria, todos falsos); escolha do coordenador do projeto (os comandos e a proteção)
+
+#### Scenario: Carregar e apagar
+
+- **WHEN** alguém roda o comando de carregar em um portal de teste e depois o de apagar
+- **THEN** os dez aparecem no site com fotos geradas, e depois não sobra nada deles, no banco nem no disco
+
+#### Scenario: Em produção
+
+- **WHEN** alguém roda o comando de carregar sem a permissão na configuração
+- **THEN** o comando recusa e não grava nada
+
+#### Scenario: Cadastro de verdade
+
+- **WHEN** há artesãos de verdade no portal e alguém apaga os exemplos
+- **THEN** os de verdade e as categorias continuam como estavam

@@ -19,7 +19,8 @@ Esta mudança sai em duas issues: o cadastro e o painel (#5) e a página públic
 - **`Categoria`** (`nome`, até 60, único sem diferenciar maiúsculas; `slug`, único, gerado na criação e que não muda ao renomear). Nome sem nenhuma letra ou número é recusado.
 - **`Portfolio`** (`vinculo` de artesão, `categoria`, `descricao`, `links`, `imagens`), único por vínculo e categoria. Só guarda o que foi aprovado, como o `Perfil`. Um portfólio está aprovado quando tem `descricao`, que é obrigatória no envio. Some junto com o vínculo.
 - **`links`**: lista JSON de até 5 endereços `http` ou `https`, de até 300 caracteres cada.
-- **`imagens`**: lista JSON de até 12 itens `{"id", "descricao", "principal"}`, na ordem de exibição. Se há imagens, exatamente uma é a principal.
+- **`imagens`**: lista JSON de até 3 itens `{"id", "descricao"}`, as fotos de produtos, na ordem de exibição.
+- **`foto`**: o `id` (texto) do `Arquivo` com a foto do artesão, ou vazio. É do portfólio, e não do perfil: quem está em duas categorias pode aparecer fazendo cada trabalho.
 - **`Arquivo`** (`id` UUID, `portfolio`, `arquivo`, `criado_em`): o arquivo de uma imagem. O nome no disco é sorteado, e o nome original não é guardado.
 
 ### Contato público (`contas.Perfil`)
@@ -38,11 +39,11 @@ Telefone e redes são públicos, e o endereço só com a opção de publicar lig
 
 ### Aprovação
 
-- O portfólio inteiro (descrição, links e imagens) é um envio só, pelo `aprovacao.servicos.enviar`, com `CAMPOS_ENVIO = ("descricao", "links", "imagens")`. Um envio novo substitui o pendente.
-- `aprovacao` ganha pontos de extensão opcionais no alvo, sem conhecer o `catalogo`: conferência do conjunto (limites, uma principal, e todo `id` existe e é daquele portfólio), limpeza depois de enviar, aprovar ou recusar, e o nome do item no log.
+- O portfólio inteiro (descrição, links, foto do artesão e imagens) é um envio só, pelo `aprovacao.servicos.enviar`, com `CAMPOS_ENVIO = ("descricao", "links", "foto", "imagens")`. Um envio novo substitui o pendente.
+- `aprovacao` ganha pontos de extensão opcionais no alvo, sem conhecer o `catalogo`: conferência do conjunto (limites, e todo `id` existe, é daquele portfólio e aparece uma vez só, contando a foto), limpeza depois de enviar, aprovar ou recusar, e o nome do item no log.
 - **Arquivos sem uso:** depois de enviar, aprovar ou recusar, o `Arquivo` que não está nem no conteúdo aprovado nem no envio pendente é apagado, do banco e do disco. O arquivo sai do disco só depois que a transação termina. Vale também quando o papel é tirado. Se o envio falhar, os arquivos recém-gravados são apagados.
 - **Tirar o papel** trava também os portfólios, na ordem de `pk`, depois do perfil.
-- **Fila de aprovação:** mostra a categoria, os links e as miniaturas com descrição e a marca de principal, no ar e propostas. Quem aprova precisa ver as imagens.
+- **Fila de aprovação:** mostra a categoria, os links, a foto do artesão e as miniaturas com descrição, no ar e propostas. Quem aprova precisa ver as imagens.
 
 ### Imagens enviadas
 
@@ -50,11 +51,11 @@ Telefone e redes são públicos, e o endereço só com a opção de publicar lig
 - O servidor sempre regrava: corrige a rotação, reduz para no máximo 2000 px no lado maior, sem aumentar imagem pequena, e salva em JPEG sem metadados. **A localização gravada pelo celular some**, porque a foto pode ter sido feita na casa do artesão. Transparência vira fundo branco. O original não é guardado.
 - **Processo separado:** a imagem é aberta em outro processo, com limite de 8 segundos e de memória. Se ele passar do limite, só aquele envio falha, com erro no formulário. Cada processo do portal abre uma imagem por vez. Quem espera mais de 20 segundos pela vez recebe um aviso para tentar de novo.
 - **O portal atende os outros enquanto isso:** o Gunicorn roda com 4 linhas de execução por processo.
-- **Só abre a imagem se o resto do formulário estiver certo** e o total não passar de 12.
+- **Só abre a imagem se o resto do formulário estiver certo** e o total de produtos não passar de 3.
 - **Temporários:** o que o Django grava durante o envio fica em `media/temporarios/`, esvaziada quando o contêiner sobe.
 - **Sobras:** o comando `python manage.py apagar_arquivos_sobrando` apaga os temporários e as imagens sem linha no banco com mais de um dia, que só existem se um processo morrer no meio. Precisa ser agendado, como o do log.
 - Pillow entra em `requirements.txt` com versão fixa.
-- O Nginx aceita corpo de até 32 MB em `/painel/portfolio/`; no resto, continua o padrão. Nesse endereço, cada visitante faz no máximo 60 pedidos por minuto, com folga de 20, e 5 ao mesmo tempo.
+- O Nginx aceita corpo de até 42 MB em `/painel/portfolio/` (quatro imagens); no resto, continua o padrão. Nesse endereço, cada visitante faz no máximo 60 pedidos por minuto, com folga de 20, e 5 ao mesmo tempo.
 - **`/painel/imagens/<uuid>/`** entrega o arquivo, só por GET, a quem é dono do portfólio e a quem administra a seção de artesãos. Outros recebem 403, e `id` inexistente, 404. Responde `image/jpeg` com `X-Content-Type-Options: nosniff` e sem cache compartilhado.
 
 ### Telas
@@ -73,9 +74,9 @@ Telefone e redes são públicos, e o endereço só com a opção de publicar lig
 - **Painel do artesão:** no alto, os dados pessoais (nome público e apresentação aprovados, com o link para editar), iguais em qualquer categoria. Abaixo, a escolha da categoria entre os portfólios que ele tem e o formulário do escolhido. Sem `?categoria`, abre o primeiro em ordem alfabética. Categoria em que ele não tem portfólio responde 404. Sem nenhum portfólio, convida a criar.
 - **Formulário (POST no mesmo endereço, com `?categoria=`):** `descricao` (obrigatória, até 2.000), `links` (um por linha), e as imagens. Começa pelo envio pendente, ou pelo aprovado se não houver.
   - Cada imagem já existente: `imagem-<uuid>-descricao` (até 300, opcional) e `imagem-<uuid>-remover` (caixa). Se os campos dela não vierem, ela fica como está.
-  - Três lugares para imagens novas: `nova-1-arquivo`, `nova-1-descricao`, até `nova-3-...`. Descrição sem arquivo é ignorada.
-  - `principal`: o `<uuid>` ou `nova-1` a `nova-3`. Se faltar, ou apontar para imagem removida, continua a principal atual; sem ela, vale a primeira.
-  - Mais de 12 no total volta com erro. Se outra aba mudou o portfólio e uma imagem sumiu, volta com a mensagem para recarregar a página, sem gravar nada.
+  - Foto do artesão: `foto-arquivo` e, se já houver uma, `foto-remover` (caixa). Arquivo novo troca a que havia. Sem nenhum dos dois, fica como está. O formulário avisa que a foto é pública.
+  - Três lugares para fotos novas de produtos: `nova-1-arquivo`, `nova-1-descricao`, até `nova-3-...`. Descrição sem arquivo é ignorada.
+  - Mais de 3 fotos de produtos no total volta com erro. Se outra aba mudou o portfólio e uma imagem sumiu, volta com a mensagem para recarregar a página, sem gravar nada.
 - Menu: "Categorias" para quem administra `artesaos`, "Meus portfólios" para o artesão.
 
 ### Log
@@ -103,7 +104,10 @@ Um portfólio está no site quando tem `descricao`, o vínculo é de artesão, a
 
 - **`contas.Perfil.email_publico`** (até 254, `EmailField`) e **`contas.Perfil.whatsapp`** (como `telefone`): opcionais, só no perfil de artesão, como o endereço; em um perfil de guia, o envio é recusado. Entram em `CAMPOS_ENVIO`. O formulário não preenche o e-mail com o da conta. Vazio, some.
 - O aviso do formulário passa a dizer que os dados também entram no PDF do catálogo e que quem já baixou continua com ele.
+- **`Categoria.tecnicas`** (até 200, opcional): texto livre, com vírgulas, que aparece na página da categoria e na abertura dela no PDF. Vai no formulário de criar e de editar; mudar grava no log `técnicas` em `detalhe`, sem o texto.
+- **`contas.Perfil.cidade`** (até 80, opcional, só no perfil de artesão): pública e com aprovação, como "Sousa - PB" no catálogo. É separada do endereço, que tem a opção de publicar.
 - **`Categoria.cor`**: `terracota`, `ocre`, `verde`, `azul` ou `roxo`, escolhida ao criar e ao renomear. O formulário de categoria nova sugere a menos usada. A migração distribui as cores entre as categorias que já existem, em ordem alfabética, na ordem acima e em ciclo, e pode ser desfeita. Sem cor, ou com cor fora da lista, o formulário volta com erro. As cores em si ficam no CSS e no arquivo de estilo do PDF.
+- **Migração das imagens:** a principal vai para a frente, a marcação sai e ficam as três primeiras, no portfólio e nos envios pendentes.
 - **`Arquivo.miniatura`**: JPEG de até 640 px no lado maior, sem aumentar imagem menor, em `portfolios/`, feito no mesmo processo separado que regrava a imagem, e apagado junto com ela. Vazio nas imagens de antes: aí vale a imagem inteira.
 - **`Credito`** (`grupo` `equipe` ou `realizador`, `nome` até 120, `imagem` opcional, `ordem`): quem aparece nas duas últimas páginas do PDF. A imagem passa pelo mesmo `processar`, até 10 MB, e o arquivo antigo sai do disco ao trocar ou excluir. É guardada em `media/catalogo-creditos/`. No máximo 30 por grupo.
 - **`PdfGuardado`** (`categoria`, única, vazia no completo; `impressao`; `arquivo`; `criado_em`). O arquivo tem nome sorteado em `media/catalogo/`.
@@ -123,23 +127,23 @@ Só GET e HEAD, com `Cache-Control: no-cache`, para o que saiu do ar sumir no pe
 | `/artesanato/<slug>/catalogo.pdf` | o PDF da categoria |
 
 - Categoria sem ninguém no site abre com 200 e "Nenhum artesão publicado ainda.", sem link de PDF, e não entra na lista. O PDF dela, e o completo sem nenhum artesão, respondem 404. Slug que não existe, 404.
-- **Quadro do artesão:** imagem principal grande, nome, apresentação, descrição, links do portfólio, as outras imagens em miniatura, e o contato (WhatsApp, telefone, e-mail, redes e `endereco_publico`). O que está vazio não deixa rótulo. WhatsApp abre `https://wa.me/55...`; e-mail, `mailto:`. Links de fora com `rel="noopener noreferrer nofollow"`.
-- **Imagem:** pública só se o `id` está em `imagens` do portfólio aprovado e o portfólio está no site. Senão, 404, também para o dono e para quem administra, que usam o endereço do painel. `alt` é a descrição ou, sem ela, "Trabalho de <nome>".
+- **Quadro do artesão:** a foto dele, nome, apresentação, descrição, links do portfólio, as fotos de produtos em miniatura e o contato (WhatsApp, telefone, e-mail, redes, cidade e `endereco_publico`). O que está vazio não deixa rótulo nem moldura. WhatsApp abre `https://wa.me/55...`; e-mail, `mailto:`. Links de fora com `rel="noopener noreferrer nofollow"`. A página da categoria mostra também a pegada na cor dela e as técnicas.
+- **Imagem:** pública só se o `id` está em `imagens` ou é a `foto` do portfólio aprovado, e o portfólio está no site. Senão, 404, também para o dono e para quem administra, que usam o endereço do painel. `alt` é a descrição ou, sem ela, "Trabalho de <nome>"; na foto do artesão, "Foto de <nome>".
 - Os arquivos saem por `config.comum.entregar`. O Nginx ganha `location` internos para `portfolios/` e `catalogo/`, sem alcançar o resto de `media/`.
 - "Artesanato" entra no menu público.
 
 ### Painel de equipe e realizadores
 
-`/painel/catalogo/` lista os dois grupos, com botões para incluir (`/painel/catalogo/novo/`), alterar (`/painel/catalogo/<id>/`) e excluir (`/painel/catalogo/<id>/excluir/`, POST depois de confirmar na tela). Campos: `grupo`, `nome`, `ordem` (número de 0 a 999), `imagem` e, se já houver uma, `remover_imagem`. A imagem aparece no painel por `/painel/catalogo/<id>/imagem.jpg`. Tudo só para quem administra `artesaos`, com link "Equipe e realizadores" no menu. O formulário avisa que o nome e a imagem saem no PDF público e que é preciso ter autorização de cada pessoa e instituição.
+`/painel/catalogo/` lista os dois grupos, com botões para incluir (`/painel/catalogo/novo/`), alterar (`/painel/catalogo/<id>/`) e excluir (`/painel/catalogo/<id>/excluir/`, POST depois de confirmar na tela). O Nginx aceita até 11 MB em `/painel/catalogo/`, com os limites de pedidos dos outros envios, menos na imagem, que a lista mostra várias vezes. Campos: `grupo`, `nome`, `ordem` (número de 0 a 999), `imagem` e, se já houver uma, `remover_imagem`. A imagem aparece no painel por `/painel/catalogo/<id>/imagem.jpg`. Tudo só para quem administra `artesaos`, com link "Equipe e realizadores" no menu. O formulário avisa que o nome e a imagem saem no PDF público e que é preciso ter autorização de cada pessoa e instituição.
 
 Log, na seção `artesaos`: `criou`, `alterou` (com os nomes dos campos em `detalhe`) e `excluiu`, com `item` "Equipe do catálogo: <nome>" ou "Realizador do catálogo: <nome>". Categoria com cor trocada: `alterou`, `Categoria <nome>`, `detalhe` "cor: <nova>"; se o nome também muda, "antes: <antigo>; cor: <nova>".
 
 ### O PDF
 
 - **WeasyPrint**, que monta o PDF a partir de um template HTML e CSS do Django. A imagem Docker e a verificação no GitHub instalam a biblioteca Pango, de que ele precisa. A fonte JetBrains Mono, livre e a mesma do modelo, fica em `catalogo/fontes/` com a licença.
-- **Páginas,** em A4 deitado: capa com o título "Catálogo digital" e "Artesanato de Sousa"; índice das categorias com a cor e o link para a página (só no completo); em cada categoria, uma folha de abertura e uma ficha por artesão, por nome; por fim, a equipe e os realizadores, se houver.
-- **Ficha:** a principal à esquerda; à direita, o nome, a categoria com a pegada na cor dela, a descrição, as três primeiras das outras imagens e o contato. O tamanho da letra sai do comprimento da descrição, sem montar a folha duas vezes; se não couber, continua na folha seguinte; nada é cortado. Sem imagem, o texto ocupa a folha inteira. As imagens entram reduzidas, para o arquivo ser leve.
-- **Artes** em `templates/catalogo/pdf/arte/`: `capa.svg`, `pegada.svg` e `faixa.svg`, desenhadas para o projeto. Trocar o arquivo e subir `VERSAO` troca a arte.
+- **Páginas,** na proporção 16:9 do catálogo de referência: capa; índice das categorias com a pegada e o link para a página (só no completo); em cada categoria, a abertura (pegada, nome, técnicas e "N artesãos neste capítulo · Sousa · PB") e uma ficha por artesão, por nome; por fim, "Quem desenvolveu este livro" e "Realizadores", se houver alguém.
+- **Ficha:** a foto do artesão à esquerda; à direita, o nome, a categoria com a pegada na cor dela, a descrição, as fotos de produtos e o contato, com ícones que têm texto alternativo. O tamanho da letra sai do comprimento da descrição, sem montar a folha duas vezes; se não couber, continua na folha seguinte; nada é cortado. Sem a foto do artesão, o quadro dela mostra a pegada da categoria. Com menos de três fotos de produtos, só aparecem as que há. As imagens entram reduzidas, para o arquivo ser leve.
+- **Artes** em `catalogo/static/catalogo/`, tiradas do catálogo de referência com autorização: capa, faixa, morros, seixos, uma pegada por cor, o logo do Vale dos Dinossauros e os seis logos dos realizadores. Servem ao PDF e às páginas. Trocar o arquivo e subir `VERSAO` troca a arte.
 - **Nada de fora:** o WeasyPrint só abre, por um buscador próprio, as artes, as fontes e as imagens daquele catálogo. Qualquer outro endereço é recusado, e todo texto é escapado pelo Django.
 
 ### Quando o PDF é refeito
@@ -150,3 +154,10 @@ Log, na seção `artesaos`: `criou`, `alterou` (com os nomes dos campos em `deta
 - **No download,** o portal compara a impressão guardada com a de agora. Se não bate, responde 503 com `Retry-After: 30`, uma página que diz que o PDF está sendo atualizado, e pede a atualização de novo, no máximo uma vez por minuto em cada processo do portal. Assim uma falha se conserta sozinha, sem agendamento.
 - O arquivo baixado se chama `catalogo-artesanato.pdf` ou `catalogo-<slug>.pdf`.
 - `apagar_arquivos_sobrando` também limpa `catalogo/` e `catalogo-creditos/`.
+
+### Comandos de carga
+
+- **`carregar_realizadores`** cadastra as seis instituições do catálogo, com os logos de `realizadores/`, só se ainda não houver nenhum realizador. São dados de verdade e podem ir ao ar. A equipe não vem no código, porque são nomes de pessoas: cadastra-se pelo painel.
+- **`carregar_exemplos`** cria as cinco categorias do catálogo que faltarem (Têxtil, Escultura e Modelagem, Reciclagem e Metais, Artes Visuais e Fibras Naturais, com cor e técnicas) e dez artesãos, dois em cada, já aprovados, com foto e três fotos de produtos desenhadas pelo próprio comando, com a palavra "EXEMPLO". Os nomes são claramente inventados, os telefones usam o prefixo `(83) 90000-`, que não é de ninguém, e os e-mails, `example.com`. As contas se chamam `exemplo-catalogo-01` a `-10`, sem senha utilizável, então ninguém entra com elas. Rodar de novo não duplica.
+- **Proteção:** só roda com `PORTAL_EXEMPLOS=1` no ambiente, que não vem ligado e está explicado em `.env.exemplo`. Sem isso, sai com erro e não grava nada.
+- **`apagar_exemplos`** roda sempre. Apaga só as dez contas, pelo nome exato e se continuam sem senha utilizável, com portfólios, envios e arquivos. As categorias ficam.

@@ -25,7 +25,7 @@ Depende de `add-login-permissoes`. O modelo do catálogo chegou em 2026-12-23 e 
 
 ## Pendente
 
-- Se as ilustrações e os logos do modelo podem ficar no repositório. Até a resposta, o desenho usa cores e formas simples, e as artes ficam em arquivos separados, fáceis de trocar.
+Nada. As ilustrações e os logos do catálogo podem ficar no repositório, por decisão de 2026-12-23. O PDF do catálogo, os nomes, os telefones e as fotos de pessoas não podem.
 
 ## Sugestões sem resposta
 
