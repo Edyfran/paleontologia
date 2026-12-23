@@ -1,0 +1,29 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Modelos 3D{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Modelos 3D</h1>
+  <div><a class="btn btn-primary" href="{% url 'modelos3d:novo' %}">Novo modelo</a></div>
+  <ul class="flex flex-col gap-3">
+    {% for modelo in modelos %}
+      <li class="flex flex-col gap-3 rounded-box bg-base-200 p-4">
+        <h2 class="min-w-0 font-bold wrap-anywhere">{{ modelo.nome }}</h2>
+        <div class="flex flex-wrap items-start gap-3">
+          <a class="btn btn-sm btn-outline" href="{% url 'modelos3d:editar' modelo.pk %}">Editar<span class="sr-only"> {{ modelo.nome }}</span></a>
+          <a class="btn btn-sm btn-ghost" href="{% url 'modelos3d:pagina' modelo.slug %}">Ver a página<span class="sr-only"> de {{ modelo.nome }}</span></a>
+          <details>
+            <summary class="btn btn-sm btn-ghost">Excluir<span class="sr-only"> {{ modelo.nome }}</span></summary>
+            <form method="post" action="{% url 'modelos3d:excluir' modelo.pk %}" class="flex flex-wrap items-center gap-2 py-2">
+              {% csrf_token %}
+              <p class="text-sm">O modelo sai do site e os arquivos são apagados.</p>
+              <button type="submit" class="btn btn-sm btn-error">Confirmar exclusão</button>
+            </form>
+          </details>
+        </div>
+      </li>
+    {% empty %}
+      <li>Nenhum modelo ainda.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

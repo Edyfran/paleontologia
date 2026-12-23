@@ -434,3 +434,151 @@ def tem_erro(resposta):
     pagina = resposta.content.decode()
     marcas = ("aria-invalid", "errorlist", "alert-error", "text-error", "_erro")
     return any(marca in pagina for marca in marcas)
+
+
+# Apoio aos testes da biblioteca 3D (mudança add-modelos-3d). NumPy e os módulos
+# novos são importados dentro das funções.
+
+LIVRE_PARA_MODELOS = ("portal", "adm_biblioteca-3d", "com_modelos_3d")
+PAINEL_MODELOS = "/painel/modelos/"
+NOVO_MODELO = "/painel/modelos/novo/"
+BIBLIOTECA = "/modelos-3d/"
+
+
+def cubo(dx=10.0, dy=20.0, dz=30.0):
+    """Os 12 triângulos de uma caixa, como matriz (12, 3, 3)."""
+    import numpy as np
+
+    faces = "0132 4675 0451 2376 0264 1573"
+    cantos = np.array(
+        [(x * dx, y * dy, z * dz) for x in (0, 1) for y in (0, 1) for z in (0, 1)],
+        dtype="<f4",
+    )
+    indices = []
+    for face in faces.split():
+        a, b, c, d = map(int, face)
+        indices += [(a, b, c), (a, c, d)]
+    return cantos[np.array(indices)]
+
+
+def toro(n, m):
+    """Superfície fechada com 2·n·m triângulos, fora da origem."""
+    import numpy as np
+
+    u, v = np.meshgrid(
+        np.linspace(0, 2 * np.pi, n, endpoint=False),
+        np.linspace(0, 2 * np.pi, m, endpoint=False),
+        indexing="ij",
+    )
+    raio = 30 + 10 * np.cos(v)
+    pontos = np.stack(
+        [100 + raio * np.cos(u), 50 + raio * np.sin(u), 10 * np.sin(v)], axis=-1
+    ).astype("<f4")
+    i, j = np.meshgrid(np.arange(n), np.arange(m), indexing="ij")
+    a = pontos[i, j]
+    b = pontos[(i + 1) % n, j]
+    c = pontos[(i + 1) % n, (j + 1) % m]
+    d = pontos[i, (j + 1) % m]
+    return np.concatenate([np.stack([a, b, c], -2), np.stack([a, c, d], -2)]).reshape(
+        -1, 3, 3
+    )
+
+
+def stl_binario(triangulos=None, cabecalho=b"", contagem=None):
+    import numpy as np
+
+    triangulos = cubo() if triangulos is None else triangulos
+    linhas = np.zeros(
+        len(triangulos), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]
+    )
+    linhas["v"] = triangulos
+    total = len(triangulos) if contagem is None else contagem
+    return cabecalho.ljust(80, b"\0") + total.to_bytes(4, "little") + linhas.tobytes()
+
+
+def stl_texto(triangulos=None, nome="peca", fim="\n"):
+    linhas = [f"solid {nome}"]
+    for triangulo in cubo() if triangulos is None else triangulos:
+        linhas += ["  facet normal 0 0 0", "    outer loop"]
+        linhas += [f"      vertex {x:e} {y:e} {z:e}" for x, y, z in triangulo]
+        linhas += ["    endloop", "  endfacet"]
+    linhas.append(f"endsolid {nome}")
+    return (fim.join(linhas) + fim).encode()
+
+
+def ler_stl(dados):
+    """(cabeçalho, triângulos) de um STL binário, conferindo o tamanho."""
+    import numpy as np
+
+    assert len(dados) >= 84, "menor que o cabeçalho de um STL binário"
+    total = int.from_bytes(dados[80:84], "little")
+    assert len(dados) == 84 + 50 * total, "a contagem não bate com o tamanho"
+    tipo = [("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]
+    linhas = np.frombuffer(dados, dtype=tipo, offset=84)
+    return dados[:80], linhas["v"]
+
+
+def dados_do_modelo(**campos):
+    return {
+        "nome": "Pegada de terópode",
+        "descricao": "Réplica de uma pegada.",
+        "autor": "Laboratório de exemplo",
+        "licenca": "cc-by",
+    } | campos
+
+
+def enviar_modelo(client, modelo=None, arquivo=..., nome_do_arquivo="p.stl", **campos):
+    """POST do cadastro (sem `modelo`) ou da edição. `arquivo` são os bytes.
+
+    No cadastro, sem dizer nada vai um cubo; na edição, nenhum arquivo.
+    """
+    dados = dados_do_modelo(**campos)
+    if arquivo is ...:
+        arquivo = None if modelo else stl_binario()
+    if arquivo is not None:
+        # Um `BytesIO`, e não `arquivo_enviado`, para o arquivo vazio ir vazio.
+        dados["arquivo"] = io.BytesIO(arquivo)
+        dados["arquivo"].name = nome_do_arquivo
+    endereco = f"{PAINEL_MODELOS}{modelo.pk}/" if modelo else NOVO_MODELO
+    with efetivando():
+        return client.post(endereco, dados)
+
+
+def excluir_modelo(client, modelo):
+    with efetivando():
+        return client.post(f"{PAINEL_MODELOS}{modelo.pk}/excluir/")
+
+
+def modelos():
+    from modelos3d.models import Modelo
+
+    return Modelo.objects.order_by("pk")
+
+
+def cadastrar_modelo(client, **campos):
+    """Cadastra pela tela, com quem já entrou no `client`, e devolve o modelo."""
+    resposta = enviar_modelo(client, **campos)
+    assert resposta.status_code == 302, resposta.status_code
+    return modelos().last()
+
+
+def modelo_pronto(pasta, nome="Modelo pronto", **campos):
+    """Grava um modelo direto no banco, com os dois arquivos, sem converter."""
+    from modelos3d.models import Modelo
+
+    (Path(pasta) / "modelos").mkdir(parents=True, exist_ok=True)
+    arquivos = {}
+    for campo in ("original", "leve"):
+        arquivos[campo] = f"modelos/{secrets.token_hex(16)}.stl"
+        (Path(pasta) / arquivos[campo]).write_bytes(stl_binario())
+    valores = dados_do_modelo(nome=nome) | {
+        "slug": slugify(nome),
+        "triangulos": 12,
+    }
+    return Modelo.objects.create(**(valores | arquivos | campos))
+
+
+def arquivos_do_modelo(modelo):
+    """(original, leve) como caminhos no disco."""
+    modelo.refresh_from_db()
+    return Path(modelo.original.path), Path(modelo.leve.path)

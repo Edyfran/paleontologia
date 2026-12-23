@@ -1,0 +1,26 @@
+{% extends "publico.html" %}
+
+{% block titulo %}Modelos 3D - Bacia do Rio do Peixe{% endblock %}
+
+{% block publico %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Modelos 3D</h1>
+  <p>Modelos de paleontologia para ver no navegador, baixar e imprimir.</p>
+  <ul class="grid gap-3 sm:grid-cols-2">
+    {% for modelo in pagina %}
+      <li class="min-w-0 rounded-box bg-base-200 p-4 wrap-anywhere">
+        <h2 class="text-lg font-bold"><a class="link" href="{% url 'modelos3d:pagina' modelo.slug %}">{{ modelo.nome }}</a></h2>
+        <p class="text-sm">{{ modelo.autor }}</p>
+        <p class="text-sm">{{ modelo.get_licenca_display }}</p>
+      </li>
+    {% empty %}
+      <li>Nenhum modelo publicado ainda.</li>
+    {% endfor %}
+  </ul>
+  {% if pagina.has_other_pages %}
+    <nav aria-label="Páginas dos modelos" class="flex flex-wrap items-center gap-3">
+      {% if pagina.has_previous %}<a class="btn btn-sm btn-outline" href="?page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+      <span class="text-sm">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+      {% if pagina.has_next %}<a class="btn btn-sm btn-outline" href="?page={{ pagina.next_page_number }}">Próxima</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

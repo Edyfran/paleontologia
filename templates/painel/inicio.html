@@ -16,6 +16,9 @@
     {% if atalhos.categorias %}
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'catalogo:categorias' %}">Categorias</a></li>
     {% endif %}
+    {% if atalhos.modelos %}
+      <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'modelos3d:painel' %}">Modelos 3D</a></li>
+    {% endif %}
     {% for vinculo in atalhos.perfis %}
       <li><a class="btn btn-primary h-auto w-full py-4" href="{% url 'contas:perfil' vinculo.pk %}">Meu perfil de {{ vinculo.get_papel_display|lower }}</a></li>
       {% if vinculo.papel == "artesao" %}

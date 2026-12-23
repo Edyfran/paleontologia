@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "paginas",
     "registro",
     "catalogo",
+    "modelos3d",
 ]
 
 MIDDLEWARE = [
