@@ -249,8 +249,7 @@ def perfil(request, pk):
     if form.is_valid():
         try:
             with transaction.atomic():
-                alvo, _ = Perfil.objects.get_or_create(vinculo=vinculo)
-                aprovacao.enviar(request.user, alvo, vinculo.secao, form.cleaned_data)
+                servicos.enviar_perfil(vinculo, request.user, form.cleaned_data)
         except (IntegrityError, aprovacao.AlvoInexistente):
             messages.error(request, "Este papel foi retirado. Nada foi enviado.")
             return redirect("contas:painel")

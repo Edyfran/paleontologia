@@ -1,5 +1,5 @@
 {% if dados.telefone %}<p class="wrap-anywhere">Telefone: {{ dados.telefone }}</p>{% endif %}
-{% if dados.endereco %}<p class="wrap-anywhere">Endereço: {{ dados.endereco }}</p>{% endif %}
+{% if dados.endereco %}<p class="wrap-anywhere">Endereço: {{ dados.endereco }}{% if not dados.publicar_endereco %} (não aparece no site){% endif %}</p>{% endif %}
 {% if dados.redes %}
   <p>Redes e site:</p>
   <ul class="list-disc pl-6 wrap-anywhere">{% for rede in dados.redes %}<li>{{ rede }}</li>{% endfor %}</ul>

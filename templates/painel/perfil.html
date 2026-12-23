@@ -30,7 +30,7 @@
   {% endif %}
 
   <h2 class="text-lg font-bold">Alterar</h2>
-  <p class="alert alert-warning">Depois de aprovado, tudo o que você preencher aparece no site para qualquer pessoa.</p>
+  <p class="alert alert-warning">Depois de aprovado, tudo o que você preencher aparece no site para qualquer pessoa{% if form.publicar_endereco %}, menos o endereço, que só aparece se você marcar a opção{% endif %}.</p>
   <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
     {% csrf_token %}
     {% include "painel/_campos.html" %}

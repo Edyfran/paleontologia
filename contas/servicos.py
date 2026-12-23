@@ -90,6 +90,23 @@ def remover_papel(vinculo, quem):
 
 
 @transaction.atomic
+def enviar_perfil(vinculo, autor, dados):
+    """Põe o perfil na fila. Tirar o endereço do site não espera a aprovação."""
+    perfil, _ = Perfil.objects.get_or_create(vinculo=vinculo)
+    if dados.get("publicar_endereco") is False and Perfil.objects.filter(
+        pk=perfil.pk, publicar_endereco=True
+    ).update(publicar_endereco=False):
+        registrar(
+            autor,
+            "alterou",
+            autor.get_username(),
+            secao=vinculo.secao,
+            detalhe="endereço fora do site",
+        )
+    aprovacao.enviar(autor, perfil, vinculo.secao, dados)
+
+
+@transaction.atomic
 def salvar_permissoes(autor, pessoa, *, pode_modelos_3d, pode_infografico, is_active):
     """Grava as permissões avulsas e se a conta está ativa.
 

@@ -307,8 +307,15 @@ class EdicaoDePerfil(Acessivel, forms.Form):
         max_length=Perfil._meta.get_field("endereco").max_length,
         validators=[contato.sem_invisiveis],
         help_text=(
-            "Opcional. Se você trabalha em casa, este é o endereço da sua casa: "
-            "só preencha se quiser receber visitas."
+            "Opcional. Sem a opção abaixo, só você e quem aprova o cadastro o veem."
+        ),
+    )
+    publicar_endereco = forms.BooleanField(
+        label="Publicar o endereço no site",
+        required=False,
+        help_text=(
+            "Se você trabalha em casa, isto mostra a todos onde você mora. "
+            "Desmarcar tira o endereço do site na hora."
         ),
     )
     redes = TextoLongo(
@@ -324,11 +331,19 @@ class EdicaoDePerfil(Acessivel, forms.Form):
     def __init__(self, *args, papel, **kwargs):
         super().__init__(*args, **kwargs)
         if papel != Vinculo.Papel.ARTESAO:
-            del self.fields["endereco"]
+            del self.fields["endereco"], self.fields["publicar_endereco"]
 
     def clean_telefone(self):
         telefone = self.cleaned_data["telefone"]
         return contato.telefone_padrao(telefone) if telefone else ""
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("publicar_endereco") and dados.get("endereco") == "":
+            self.add_error(
+                "endereco", "Escreva o endereço ou desmarque a opção de publicar."
+            )
+        return dados
 
     def clean_redes(self):
         return contato.links_do_texto(self.cleaned_data["redes"])

@@ -121,7 +121,14 @@ class Vinculo(models.Model):
 class Perfil(models.Model):
     """Dados públicos do artesão ou do guia. Só guarda o que foi aprovado."""
 
-    CAMPOS_ENVIO = ("nome_publico", "apresentacao", "telefone", "endereco", "redes")
+    CAMPOS_ENVIO = (
+        "nome_publico",
+        "apresentacao",
+        "telefone",
+        "endereco",
+        "publicar_endereco",
+        "redes",
+    )
 
     vinculo = models.OneToOneField(
         Vinculo, on_delete=models.CASCADE, related_name="perfil"
@@ -129,8 +136,9 @@ class Perfil(models.Model):
     nome_publico = models.CharField("nome público", max_length=120, blank=True)
     apresentacao = models.TextField("apresentação", max_length=2000, blank=True)
     telefone = models.CharField("telefone", max_length=20, blank=True)
-    # Só do artesão.
+    # Só do artesão. Nas telas públicas, use `endereco_publico`.
     endereco = models.CharField("endereço", max_length=200, blank=True)
+    publicar_endereco = models.BooleanField("publicar endereço", default=False)
     redes = models.JSONField("redes", default=list, blank=True)
 
     class Meta:
@@ -139,6 +147,10 @@ class Perfil(models.Model):
 
     def __str__(self):
         return f"Perfil de {self.vinculo.usuario.get_username()}"
+
+    @property
+    def endereco_publico(self):
+        return self.endereco if self.publicar_endereco else ""
 
     @property
     def ligacao(self):
@@ -154,8 +166,14 @@ class Perfil(models.Model):
         telefone = dados.get("telefone")
         if telefone and contato.telefone_padrao(telefone) != telefone:
             raise ValidationError("O telefone está fora do padrão.")
-        if dados.get("endereco") and self.vinculo.papel != Vinculo.Papel.ARTESAO:
+        publicar = dados.get("publicar_endereco", self.publicar_endereco)
+        if not isinstance(publicar, bool):
+            raise ValidationError("Há um dado de contato inválido.")
+        endereco = dados.get("endereco", self.endereco)
+        if (endereco or publicar) and self.vinculo.papel != Vinculo.Papel.ARTESAO:
             raise ValidationError("Só o perfil de artesão tem endereço.")
+        if publicar and not endereco:
+            raise ValidationError("Não há endereço para publicar.")
         contato.sem_invisiveis(dados.get("endereco", ""))
         contato.validar_links(dados.get("redes", []))
 
@@ -170,4 +188,6 @@ class Perfil(models.Model):
     def mostrar_na_fila(self, campo, valor):
         if campo == "redes":
             return "catalogo/_fila_links.html", contato.para_mostrar(valor)
+        if campo == "publicar_endereco":
+            return "painel/_fila_sim_nao.html", valor
         return None
