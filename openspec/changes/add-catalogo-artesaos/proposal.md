@@ -21,14 +21,12 @@ Nenhuma.
 
 ## Impact
 
-Depende de `add-login-permissoes`. O layout da página e do PDF está bloqueado até o PDF do catálogo chegar; o cadastro pode começar antes.
+Depende de `add-login-permissoes`. O modelo do catálogo chegou em 2026-12-23 e serve de layout, não de fonte de dados. Ele não entra no repositório, que é público.
 
 ## Pendente
 
-- Layout da página e do PDF: espera o PDF do catálogo.
-- Quando o PDF guardado é refeito.
+- Se as ilustrações e os logos do modelo podem ficar no repositório. Até a resposta, o desenho usa cores e formas simples, e as artes ficam em arquivos separados, fáceis de trocar.
 
 ## Sugestões sem resposta
 
-- Refazer só o PDF da categoria afetada, mais o completo, depois de cada aprovação e em segundo plano.
 - Filtro de A a Z.

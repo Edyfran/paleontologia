@@ -125,11 +125,39 @@ Origem: ligação
 - **THEN** o painel mostra o portfólio de tecido
 - **AND** os dados pessoais continuam os mesmos
 
+### Requirement: E-mail e WhatsApp do artesão
+
+O perfil do artesão DEVE (MUST) aceitar um e-mail público e um WhatsApp, os dois opcionais e com aprovação. O e-mail com que a pessoa entra no portal nunca aparece no site.
+
+Origem: decidido (o e-mail público); escolha do coordenador do projeto, a partir do modelo do catálogo (WhatsApp separado do telefone)
+
+#### Scenario: E-mail publicado
+
+- **WHEN** um artesão preenche o e-mail público e o envio é aprovado
+- **THEN** o e-mail aparece na página da categoria dele
+
+#### Scenario: E-mail da conta
+
+- **WHEN** um artesão tem e-mail na conta e deixa o e-mail público em branco
+- **THEN** nenhuma página pública nem PDF mostra o e-mail da conta
+
+### Requirement: Cor da categoria
+
+Cada categoria DEVE (MUST) ter uma cor, escolhida pelo administrador entre as cinco do modelo do catálogo, e o nome dela DEVE (MUST) aparecer sempre junto da cor.
+
+Origem: escolha do coordenador do projeto, a partir do modelo do catálogo
+
+#### Scenario: Troca de cor
+
+- **WHEN** o administrador troca a cor de uma categoria
+- **THEN** a página e os PDFs passam a usar a cor nova
+- **AND** a troca fica no log
+
 ### Requirement: Página pública da categoria
 
 Cada categoria DEVE (MUST) ter uma página com os seus artesãos em sequência, em quadros retangulares.
 
-Origem: ligação
+Origem: ligação; seguir com isso foi escolha do coordenador do projeto, aberta a mudança pelo usuário
 
 #### Scenario: Artesão em duas categorias
 
@@ -141,23 +169,76 @@ Origem: ligação
 - **WHEN** o visitante clica em uma imagem
 - **THEN** a imagem abre com a descrição
 
+#### Scenario: Só o que foi aprovado
+
+- **WHEN** um artesão tem um envio pendente, com texto e imagem novos
+- **THEN** a página, o endereço da imagem e o PDF não mostram nada do envio
+
+#### Scenario: Papel retirado
+
+- **WHEN** o papel de artesão é retirado ou a conta é desativada
+- **THEN** o artesão e as imagens dele somem do site no pedido seguinte
+
 ### Requirement: PDF pronto para baixar
 
-O portal DEVE (MUST) oferecer um PDF por categoria e um completo, só com as imagens principais, guardados e não gerados a cada clique.
+O portal DEVE (MUST) oferecer um PDF por categoria e um completo, guardados e não gerados a cada clique.
 
-Origem: ligação
+Origem: ligação; seguir com isso foi escolha do coordenador do projeto, aberta a mudança pelo usuário
 
 #### Scenario: PDF completo
 
 - **WHEN** um artesão está em duas categorias e o visitante baixa o PDF completo
 - **THEN** o PDF vem separado por categoria e o artesão aparece nas duas
 
-#### Scenario: Só imagens principais
-
-- **WHEN** um portfólio tem uma imagem principal e três comuns
-- **THEN** o PDF traz somente a principal
-
 #### Scenario: Dois downloads seguidos
 
 - **WHEN** dois visitantes baixam o mesmo PDF sem mudança no catálogo
 - **THEN** os dois recebem o mesmo arquivo guardado
+
+### Requirement: Ficha do artesão no PDF
+
+A ficha DEVE (MUST) seguir o modelo do catálogo: nome, categoria, descrição, a imagem principal em destaque, até três das outras imagens e o contato público.
+
+Origem: escolha do coordenador do projeto, a partir do modelo do catálogo. Na ligação, tinha ficado só a imagem principal.
+
+#### Scenario: Muitas imagens
+
+- **WHEN** um portfólio tem uma imagem principal e cinco comuns
+- **THEN** a ficha traz a principal e as três primeiras comuns
+
+#### Scenario: Endereço não publicado
+
+- **WHEN** um artesão tem endereço aprovado e a opção de publicar desligada
+- **THEN** o PDF não traz o endereço
+
+### Requirement: PDF sempre em dia
+
+O portal DEVE (MUST) refazer os PDFs afetados sozinho quando o que é público muda, e NÃO DEVE (MUST NOT) entregar um PDF que não corresponde ao que está no site.
+
+Origem: escolha do coordenador do projeto, aberta a mudança pelo usuário
+
+#### Scenario: Só o que mudou
+
+- **WHEN** um portfólio de crochê muda e é aprovado
+- **THEN** o PDF de crochê e o completo são refeitos, e os das outras categorias continuam os mesmos
+
+#### Scenario: Várias aprovações seguidas
+
+- **WHEN** três portfólios são aprovados em poucos segundos
+- **THEN** o PDF completo é refeito uma vez só
+
+#### Scenario: Dado retirado
+
+- **WHEN** um artesão desliga a opção de publicar o endereço e alguém pede o PDF antes de ele ser refeito
+- **THEN** o portal avisa que o PDF está sendo atualizado e não entrega o antigo
+
+### Requirement: Equipe e realizadores
+
+O administrador DEVE (MUST) poder cadastrar quem desenvolveu o catálogo e as instituições realizadoras, com nome e imagem, e o PDF DEVE (MUST) trazer uma página de cada grupo que tiver alguém.
+
+Origem: escolha do coordenador do projeto, a partir do modelo do catálogo
+
+#### Scenario: Sem ninguém cadastrado
+
+- **WHEN** não há ninguém na equipe
+- **THEN** o PDF sai sem a página da equipe
