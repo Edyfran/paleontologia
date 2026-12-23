@@ -62,7 +62,43 @@ Foto sem confirmação é apagada depois de 24 horas quando alguém abre `/paine
 
 ## Turismo
 
-Só quem administra a seção de turismo cadastra locais. Ocultar as coordenadas tira o dado das respostas do portal, mas ele continua no banco e nas cópias de segurança, e quem o viu enquanto era público continua com ele.
+Só quem administra a seção de turismo cadastra locais. O local do tipo Sítio pode apontar para um sítio do Dinotour. Ocultar as coordenadas em um dos dois cadastros esconde nos dois. Excluir um deles, ou desfazer a ligação, não mostra o que estava escondido: a opção é ligada no cadastro que fica. Ocultar as coordenadas tira o dado das respostas do portal, mas ele continua no banco e nas cópias de segurança, e quem o viu enquanto era público continua com ele.
+
+## Dinotour
+
+Quem administra a seção `dinotour` cadastra os sítios em `/painel/dinotour/`, com fotos normais, fotos 360 e vídeos 360 (até 40 mídias por sítio). Publica direto, sem aprovação. **Não há borrão de rostos aqui**: não publique rosto de criança.
+
+### Arquivos e disco
+
+Tudo fica em `media/` (no Docker, no volume `enviados`):
+
+- `media/dinotour/`: fotos regravadas, sem metadados, e vídeos publicados **como foram enviados**. O Nginx os entrega por `/_enviados/dinotour/`, com pedido de trecho (`Range`), depois que o Django confere o pedido.
+- `media/dinotour-envios/`: vídeos pela metade (`<envio>.parte`). O Nginx não os alcança, e eles **podem ficar fora das cópias de segurança**. O envio parado há mais de 24 horas é apagado quando alguém começa outro e por `apagar_arquivos_sobrando`, que também tira os arquivos sem linha no banco das duas pastas.
+
+Vídeo ocupa muito disco: a estimativa é de até 230 GB com 32 sítios. **As cópias de segurança precisam contar com isso.** O portal só começa um envio se, depois dele, sobrarem 10 GB livres.
+
+### Limites
+
+| O quê | Limite |
+| --- | --- |
+| Foto normal (JPEG, PNG ou WebP) | 10 MB; guardada com até 2000 px |
+| Foto 360 (JPEG equirretangular, 2 para 1, esfera inteira) | 40 MB e 80 megapixels; guardada com até 6000 px de largura |
+| Vídeo (MP4 com H.264, H.265, VP9 ou AV1) | 2 GiB e 8192 px de largura |
+| Envios de vídeo abertos | 3 por pessoa |
+
+### Envio do vídeo
+
+O navegador manda o arquivo em partes de 8 MB (precisa de JavaScript). Se a conexão cair, ele tenta de novo sozinho; depois de fechar a página, basta escolher o mesmo arquivo. O portal reconhece o "mesmo arquivo" pelo tamanho e pela data de modificação. Na última parte o servidor confere o MP4 e a metadata 360, e só então publica.
+
+Cada vídeo aceita três versões, e a classe sai da largura: 8K (7000 px ou mais), 4K (de 3000 a 6999) e leve (menos de 3000). O 8K sozinho não toca em parte dos aparelhos.
+
+O portal não converte vídeo. Ao converter fora dele:
+
+- use **H.264 na versão leve**, que toca em quase todo aparelho (H.265 não toca em todo navegador);
+- em H.265, a marca `hvc1` toca no Safari e a `hev1` não (no `ffmpeg`, `-tag:v hvc1`);
+- **confira que a metadata 360 foi mantida**: muitos conversores a descartam. O Spatial Media Metadata Injector, do Google, a põe de volta.
+
+Um vídeo pode trazer a localização gravada, e ele é publicado como veio. Com as coordenadas do sítio ocultas, essa versão sai do ar. Na dúvida, o portal considera que o vídeo traz a localização (legenda, faixa de dados da câmera ou caixa que ele não conhece). O que estiver escrito dentro da própria imagem não é conferido: para um sítio que precisa ficar oculto, tire a localização antes de enviar.
 
 ## Usuários do banco
 

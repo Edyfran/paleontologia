@@ -27,6 +27,9 @@
           {% if atalhos.roteiros %}
             <li><a class="link link-hover inline-block py-1" href="{% url 'turismo:painel_roteiros' %}">Roteiros</a></li>
           {% endif %}
+          {% if atalhos.dinotour %}
+            <li><a class="link link-hover inline-block py-1" href="{% url 'dinotour:painel' %}">Dinotour</a></li>
+          {% endif %}
           {% if atalhos.acoes %}
             <li><a class="link link-hover inline-block py-1" href="{% url 'acoes:painel' %}">Ações</a></li>
           {% endif %}

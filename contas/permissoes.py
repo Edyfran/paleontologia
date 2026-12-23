@@ -9,6 +9,7 @@ from .models import Secao, Vinculo
 SECAO_DO_PAPEL = {"artesao": "artesaos", "guia": "turismo"}
 SECAO_TURISMO = "turismo"
 SECAO_BIBLIOTECA_3D = "biblioteca-3d"
+SECAO_DINOTOUR = "dinotour"
 
 
 def _ativo(usuario):
@@ -118,6 +119,10 @@ def pode_cadastrar_local(usuario):
     precisa passar pela aprovação.
     """
     return administra_secao(usuario, SECAO_TURISMO)
+
+
+def pode_administrar_dinotour(usuario):
+    return administra_secao(usuario, SECAO_DINOTOUR)
 
 
 def vinculo_de_guia(usuario):

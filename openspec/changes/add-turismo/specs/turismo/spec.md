@@ -46,9 +46,9 @@ Origem: decidido
 
 ### Requirement: Link opcional para o Dinotour
 
-O local DEVE (MUST) aceitar um link opcional para o sítio correspondente no Dinotour, que é um cadastro separado.
+O local do tipo sítio DEVE (MUST) aceitar um link opcional para o sítio correspondente no Dinotour, que é um cadastro separado. Os outros tipos de local não têm esse link.
 
-Origem: ligação
+Origem: decidido
 
 #### Scenario: Com link
 
@@ -59,6 +59,11 @@ Origem: ligação
 
 - **WHEN** um local não tem sítio ligado
 - **THEN** a página do local abre normalmente, sem o acesso ao 360
+
+#### Scenario: Local que não é sítio
+
+- **WHEN** alguém tenta ligar um restaurante ou ponto turístico a um sítio do Dinotour
+- **THEN** o portal recusa e explica que só o tipo sítio aceita o link
 
 ### Requirement: Roteiros
 

@@ -1,0 +1,97 @@
+{% extends "publico.html" %}
+{% load static %}
+
+{% block titulo %}{{ sitio.nome }} - Dinotour{% endblock %}
+
+{% block scripts %}{% if videos or fotos_360 %}<script src="{% static 'js/panorama.js' %}" defer></script>{% endif %}{% endblock %}
+
+{% block publico %}
+  <p><a class="link inline-block py-1" href="{% url 'dinotour:lista' %}">Todos os sítios</a></p>
+  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ sitio.nome }}</h1>
+  {% if sitio.descricao %}<div class="wrap-anywhere">{{ sitio.descricao|linebreaks }}</div>{% endif %}
+  {% include "_como_chegar.html" %}
+
+  {% if videos or fotos_360 %}
+    <noscript><p class="alert alert-warning">Para ver os vídeos e as fotos em 360 graus, ative o JavaScript.</p></noscript>
+    <p class="alert alert-warning" data-sem-webgl hidden>Este aparelho ou navegador não mostra imagens em 360 graus (WebGL indisponível).</p>
+  {% endif %}
+
+  {% if videos %}
+    <section aria-labelledby="videos" class="flex flex-col gap-3">
+      <h2 id="videos" class="text-lg font-bold">Vídeos 360</h2>
+      <ul class="flex flex-col gap-4">
+        {% for midia, versoes, dados in videos %}
+          <li class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-3" data-midia="video" data-titulo="{{ midia.titulo }}" data-versoes="{{ dados }}">
+            <h3 class="font-bold wrap-anywhere">{{ midia.titulo }}</h3>
+            {{ versoes|json_script:dados }}
+            {% include "dinotour/_abrir.html" %}
+            <div class="w-full" data-lugar></div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if fotos_360 %}
+    <section aria-labelledby="fotos360" class="flex flex-col gap-3">
+      <h2 id="fotos360" class="text-lg font-bold">Fotos 360</h2>
+      <ul class="flex flex-col gap-4">
+        {% for midia in fotos_360 %}
+          <li class="flex min-w-0 flex-col items-start gap-2 rounded-box bg-base-200 p-3" data-midia="foto" data-titulo="{{ midia.titulo }}" data-foto="{% url 'dinotour:foto' midia.pk %}">
+            <h3 class="font-bold wrap-anywhere">{{ midia.titulo }}</h3>
+            {% include "dinotour/_abrir.html" %}
+            <div class="w-full" data-lugar></div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if fotos %}
+    <section aria-labelledby="fotos" class="flex flex-col gap-3">
+      <h2 id="fotos" class="text-lg font-bold">Fotos</h2>
+      <ul class="grid gap-3 sm:grid-cols-2">
+        {% for midia in fotos %}
+          <li class="overflow-hidden rounded-box bg-base-200">
+            <a href="{% url 'dinotour:foto' midia.pk %}">
+              <img class="aspect-4/3 w-full object-contain" src="{% url 'dinotour:foto' midia.pk %}" width="{{ midia.largura }}" height="{{ midia.altura }}" alt="{{ midia.titulo }}" loading="lazy">
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if videos or fotos_360 %}
+    <template id="visao">
+      <div class="visao flex flex-col gap-2" data-visao>
+        <div class="visao-quadro relative w-full overflow-hidden rounded-box bg-neutral" data-quadro>
+          <p role="status" data-estado class="pointer-events-none absolute inset-x-0 top-0 m-2 rounded-box bg-base-100 p-2 text-center text-sm" hidden></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2" data-do-video hidden>
+          <button type="button" class="btn btn-primary" data-tocar>Tocar</button>
+          <button type="button" class="btn btn-outline" data-som>Tirar o som</button>
+          <label class="flex min-w-0 grow basis-48 items-center gap-2">
+            <span class="sr-only">Posição do vídeo</span>
+            <input type="range" class="range range-sm grow" min="0" max="1000" value="0" step="1" data-posicao>
+            <span class="text-sm tabular-nums" data-tempo>0:00</span>
+          </label>
+          <label class="flex items-center gap-2"><span class="font-bold">Qualidade</span>
+            <select class="select w-auto" data-qualidade></select>
+          </label>
+        </div>
+        <div role="group" aria-label="Controles da visão" class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-outline" data-acao="esquerda" aria-label="Girar para a esquerda">&#8592;</button>
+          <button type="button" class="btn btn-outline" data-acao="direita" aria-label="Girar para a direita">&#8594;</button>
+          <button type="button" class="btn btn-outline" data-acao="cima" aria-label="Olhar para cima">&#8593;</button>
+          <button type="button" class="btn btn-outline" data-acao="baixo" aria-label="Olhar para baixo">&#8595;</button>
+          <button type="button" class="btn btn-outline" data-acao="aproximar" aria-label="Aproximar">+</button>
+          <button type="button" class="btn btn-outline" data-acao="afastar" aria-label="Afastar">&#8722;</button>
+          <button type="button" class="btn btn-outline" data-acao="cheia">Tela cheia</button>
+          <button type="button" class="btn btn-ghost" data-acao="fechar">Fechar</button>
+        </div>
+        <p class="text-sm">Arraste a imagem com o mouse ou o dedo, ou use as setas do teclado. Para rolar a página no celular, arraste fora da imagem.</p>
+      </div>
+    </template>
+  {% endif %}
+{% endblock %}

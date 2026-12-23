@@ -1,11 +1,12 @@
 import re
-from decimal import ROUND_HALF_UP, Decimal
 
 from django import forms
 from django.core.exceptions import BadRequest
 from django.core.validators import MaxLengthValidator
 
+from config.comum import CampoDeCoordenadas
 from contas.forms import Acessivel, TextoLongo
+from dinotour.models import Sitio
 
 from .models import (
     FAZER_MAXIMO,
@@ -15,11 +16,6 @@ from .models import (
     ROTEIRO_DESCRICAO_MAXIMA,
     Local,
 )
-
-_NUMERO = r"(-?[0-9]+(?:\.[0-9]+)?)"
-_COORDENADAS = re.compile(rf"{_NUMERO}\s*,\s*{_NUMERO}")
-_CASAS = Decimal("0.000001")
-EXEMPLO = "-6.123456, -38.654321"
 
 _KM_DIGITADA = re.compile(r"([0-9]{1,3})(?:[.,]([0-9]))?")
 _CAMPO_DE_PONTO = re.compile(r"ponto-([1-9][0-9]{0,2})-(local|km|fazer)")
@@ -47,15 +43,19 @@ class FormularioDeLocal(Acessivel, forms.Form):
             "ocultas: não escreva aqui como chegar a um lugar que deve ficar oculto."
         ),
     )
-    coordenadas = forms.CharField(
-        label="Coordenadas",
-        max_length=80,
-        help_text=(
-            f"Latitude e longitude, como o Google Maps copia. Exemplo: {EXEMPLO}"
-        ),
-    )
+    coordenadas = CampoDeCoordenadas()
     ocultar_coordenadas = forms.BooleanField(
         label="Ocultar as coordenadas do público", required=False
+    )
+    sitio = forms.ModelChoiceField(
+        label="Sítio no Dinotour",
+        queryset=Sitio.objects.only("nome"),
+        required=False,
+        empty_label="Nenhum",
+        help_text=(
+            "Opcional, e só vale para o tipo Sítio. A página do local ganha o "
+            "acesso ao passeio 360."
+        ),
     )
     versao = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
@@ -67,22 +67,20 @@ class FormularioDeLocal(Acessivel, forms.Form):
                 "descricao": local.descricao,
                 "coordenadas": f"{local.latitude:f}, {local.longitude:f}",
                 "ocultar_coordenadas": local.ocultar_coordenadas,
+                "sitio": local.sitio_id,
                 "versao": local.versao,
             }
         super().__init__(*args, **kwargs)
 
-    def clean_coordenadas(self):
-        erro = forms.ValidationError(
-            "Escreva a latitude (de -90 a 90) e a longitude (de -180 a 180), "
-            f"com ponto nas casas decimais. Exemplo: {EXEMPLO}"
-        )
-        achado = _COORDENADAS.fullmatch(self.cleaned_data["coordenadas"])
-        if not achado:
-            raise erro
-        latitude, longitude = Decimal(achado[1]), Decimal(achado[2])
-        if abs(latitude) > 90 or abs(longitude) > 180:
-            raise erro
-        return tuple(v.quantize(_CASAS, ROUND_HALF_UP) for v in (latitude, longitude))
+    def clean(self):
+        dados = super().clean()
+        if dados.get("sitio") and dados.get("tipo") != Local.Tipo.SITIO:
+            self.add_error(
+                "sitio",
+                "Só o local do tipo Sítio aceita a ligação com o Dinotour. Mude o "
+                "tipo ou escolha Nenhum.",
+            )
+        return dados
 
     def campos_do_local(self):
         dados = dict(self.cleaned_data)

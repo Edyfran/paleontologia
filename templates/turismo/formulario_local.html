@@ -4,6 +4,9 @@
 
 {% block painel %}
   <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ titulo }}</h1>
+  {% if oculto_pelo_sitio %}
+    <p class="alert alert-warning max-w-lg">As coordenadas deste local não aparecem no site, mesmo com a opção desligada: o sítio ligado a ele as esconde, pela opção do próprio sítio ou de outro local ligado a ele.</p>
+  {% endif %}
   <form method="post" class="flex max-w-lg flex-col gap-4" novalidate>
     {% csrf_token %}
     {% include "painel/_campos.html" %}

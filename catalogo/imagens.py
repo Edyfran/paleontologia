@@ -25,6 +25,21 @@ AVISOS = {
     regravar.ANIMADA: "Imagem animada não é aceita.",
 }
 
+BYTES_MAXIMOS_360 = 40 * 1024 * 1024
+SEGUNDOS_360 = 15
+INVALIDA_360 = "Não deu para ler este arquivo. A foto 360 precisa ser um JPEG."
+AVISOS_360 = {
+    regravar.GRANDE: "A foto 360 é grande demais. O limite é de 80 megapixels.",
+    regravar.SEM_360: (
+        "A foto não tem a metadata de 360 graus (projeção equirretangular). Envie o "
+        "arquivo que a câmera 360 gerou, ou mande como foto normal."
+    ),
+    regravar.PROPORCAO: (
+        "A foto 360 precisa ter a largura igual a duas vezes a altura."
+    ),
+    regravar.CORTADA: "A foto 360 precisa cobrir a volta inteira, sem cortes.",
+}
+
 
 def processar(arquivo):
     """Devolve os bytes de um JPEG sem metadados, ou levanta `ValidationError`.
@@ -34,23 +49,34 @@ def processar(arquivo):
     """
     if arquivo.size > BYTES_MAXIMOS:
         raise ValidationError("A imagem passa de 10 MB.")
+    return _regravar(arquivo, [], SEGUNDOS, AVISOS, INVALIDA)
+
+
+def processar_360(arquivo):
+    """Como `processar`, para a foto panorâmica: maior e com a metadata exigida."""
+    if arquivo.size > BYTES_MAXIMOS_360:
+        raise ValidationError("A foto 360 passa de 40 MB.")
+    return _regravar(arquivo, ["360"], SEGUNDOS_360, AVISOS_360, INVALIDA_360)
+
+
+def _regravar(arquivo, argumentos, segundos, avisos, invalida):
     arquivo.seek(0)
     if not VEZ.acquire(timeout=ESPERA):
         raise ValidationError(OCUPADO)
     try:
         resultado = subprocess.run(
-            [sys.executable, "-I", regravar.__file__],
+            [sys.executable, "-I", regravar.__file__, *argumentos],
             input=arquivo.read(),
             capture_output=True,
-            timeout=SEGUNDOS,
+            timeout=segundos,
             check=False,
             # As senhas do portal não passam para este processo.
             env={},
         )
     except subprocess.TimeoutExpired:
-        raise ValidationError(INVALIDA) from None
+        raise ValidationError(invalida) from None
     finally:
         VEZ.release()
     if resultado.returncode or not resultado.stdout:
-        raise ValidationError(AVISOS.get(resultado.returncode, INVALIDA))
+        raise ValidationError(avisos.get(resultado.returncode, invalida))
     return resultado.stdout
