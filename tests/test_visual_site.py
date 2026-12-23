@@ -773,7 +773,13 @@ LOGOS = [
         ],
     ),
     ("fapesq", [r"(?i:\bFapesQ)[- ]PB\b"]),
-    ("ifpb", [r"Instituto Federal (de Educação[^()]* )?da Paraíba", r"Campus Sousa"]),
+    (
+        "if-sertao",
+        [
+            r"Instituto Federal (de Educação[^()]* )?do Sertão Paraibano",
+            r"Campus Sousa",
+        ],
+    ),
     ("ufpb", [r"\bUFPB\b|Universidade Federal da Paraíba"]),
     ("uepb", [r"\bUEPB\b|Universidade Estadual da Paraíba"]),
     ("ufcg", [r"\bUFCG\b|Universidade Federal de Campina Grande"]),

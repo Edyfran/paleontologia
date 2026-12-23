@@ -423,7 +423,14 @@ ARTES = [
     *(f"pegada-{cor}.png" for cor in CORES),
     *(
         f"realizadores/{nome}.png"
-        for nome in ("fapesq", "governo-da-paraiba", "ifpb", "uepb", "ufcg", "ufpb")
+        for nome in (
+            "fapesq",
+            "governo-da-paraiba",
+            "if-sertao",
+            "uepb",
+            "ufcg",
+            "ufpb",
+        )
     ),
 ]
 
