@@ -351,6 +351,17 @@ def test_equipe_e_realizadores_no_pdf(midia):
         assert larguras_das_imagens(pdf).count(FOTO) == 1
 
 
+def test_email_do_pdf_nao_leva_parametros():
+    """Ficha do artesão no PDF: o endereço não escolhe cópia nem mensagem."""
+    cat = categoria_com_cor()
+    artesao_no_site(cat, email_publico="ana?cc=golpe&body=pague@example.com")
+
+    for pdf in gerados().values():
+        assert b"mailto:ana%3Fcc%3Dgolpe%26body%3Dpague@example.com" in _descomprimido(
+            pdf
+        )
+
+
 def test_texto_do_artesao_nao_vira_marcacao(midia):
     """Ficha do artesão no PDF (design: todo texto é escapado)."""
     foto = base64.b64encode(bytes_de_imagem(tamanho=(FOTO, 30))).decode()

@@ -215,6 +215,27 @@ def test_falha_na_geracao_nao_apaga_o_que_ha(midia, geracoes):
     assert all(pdfs_guardados()[k][0] != antes[k][0] for k in antes)
 
 
+def test_falha_em_uma_categoria_nao_segura_as_outras(monkeypatch):
+    """PDF sempre em dia (design: a falha de um PDF não impede os outros)."""
+    from catalogo import montagem
+
+    croche, tecido, _, _ = duas_categorias()
+    original = montagem.pdf
+
+    def montar(conteudo):
+        if not conteudo["completo"] and conteudo["categorias"][0]["id"] == croche.pk:
+            raise RuntimeError("falha de teste")
+        return original(conteudo)
+
+    monkeypatch.setattr(montagem, "pdf", montar)
+    with pytest.raises(Exception):  # noqa: B017, PT011
+        atualizar_pdfs()
+
+    assert set(pdfs_guardados()) == {tecido.pk, None}
+    assert baixar(pdf_da(tecido)).status_code == 200
+    assert baixar(pdf_da(croche)).status_code == 503
+
+
 @VARIAS_CONEXOES
 def test_so_um_gera_por_vez(geracoes):
     """PDF sempre em dia (design: quem não consegue a trava sai sem erro)."""

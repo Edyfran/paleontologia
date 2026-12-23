@@ -7,6 +7,7 @@ processamento das imagens estão em test_catalogo_imagens.py.
 
 import copy
 import html
+import json
 import re
 import uuid
 
@@ -15,6 +16,8 @@ from conftest import (
     ANTES,
     VARIAS_CONEXOES,
     arquivo_enviado,
+    arquivos_no_banco,
+    arquivos_no_disco,
     artesao_com_portfolio,
     categoria,
     com_imagens,
@@ -691,9 +694,10 @@ def test_formulario_sobre_envio_antigo_sem_foto(client, midia):
 
 
 @VARIAS_CONEXOES
-def test_migracao_das_imagens():
+def test_migracao_das_imagens(midia):
     """Conteúdo do portfólio (design: a principal na frente, sem a marcação,
-    e as três primeiras, no portfólio e nos envios pendentes).
+    e as três primeiras, no portfólio e nos envios pendentes; o que saiu dos dois
+    é apagado do banco e do disco; dá para voltar atrás).
     """
     from django.contrib.contenttypes.models import ContentType
     from django.db import connection
@@ -730,6 +734,17 @@ def test_migracao_das_imagens():
             )
             for v, itens in zip(vinculos, (no_ar, poucas), strict=True)
         )
+        (midia / "portfolios").mkdir(parents=True, exist_ok=True)
+        ArquivoAntigo = apps.get_model("catalogo", "Arquivo")
+        # O item 4 do que está no ar saiu, mas a proposta pendente o usa.
+        proposta[0]["id"] = no_ar[4]["id"]
+        for dono, itens in ((um, no_ar), (um, proposta[1:]), (outro, poucas)):
+            for item in itens:
+                nome = f"portfolios/{item['id']}.jpg"
+                (midia / nome).write_bytes(b"jpg")
+                ArquivoAntigo.objects.create(
+                    pk=item["id"], portfolio_id=dono.pk, arquivo=nome
+                )
         Envio.objects.create(
             autor=pessoas[0],
             secao=vinculos[0].secao,
@@ -749,6 +764,22 @@ def test_migracao_das_imagens():
     dados = Envio.pendentes.get().dados
     assert dados["imagens"] == novas(proposta, 2, 0, 1)
     assert (dados["descricao"], dados["links"]) == ("y", [])
+    ficam = {i["id"] for i in um.imagens + outro.imagens + dados["imagens"]}
+    assert set(arquivos_no_banco()) == ficam
+    assert {c.stem for c in arquivos_no_disco(midia)} == ficam
+
+    try:
+        MigrationExecutor(connection).migrate(antigo)
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT imagens FROM catalogo_portfolio ORDER BY id")
+            voltou = [json.loads(linha[0]) for linha in cursor.fetchall()]
+        marcas = [[i["principal"] for i in itens] for itens in voltou]
+        assert marcas == [[True, False, False], [True, False]]
+        voltou = Envio.pendentes.get().dados["imagens"]
+        assert [i["principal"] for i in voltou] == [True, False, False]
+    finally:
+        executor = MigrationExecutor(connection)
+        executor.migrate(finais)
 
 
 @pytest.mark.parametrize("campo", ["descricao", "remover"])
