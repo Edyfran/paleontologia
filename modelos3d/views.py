@@ -1,10 +1,12 @@
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.cache import patch_cache_control
+from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST, require_safe
 
 from contas import permissoes
@@ -48,6 +50,14 @@ def pagina(request, slug):
 
 def _stl(modelo, arquivo, anexo=False):
     """O caminho vem do banco, nunca do visitante."""
+    if settings.NGINX_ENTREGA:
+        # O Nginx acrescenta o nosniff e responde 404 se o arquivo sumiu.
+        resposta = HttpResponse(content_type="model/stl")
+        resposta["X-Accel-Redirect"] = f"/_enviados/{arquivo.name}"
+        resposta["Content-Disposition"] = content_disposition_header(
+            anexo, f"{modelo.slug}.stl"
+        )
+        return resposta
     try:
         conteudo = arquivo.open("rb")
     except FileNotFoundError:

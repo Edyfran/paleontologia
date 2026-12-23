@@ -44,6 +44,8 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # Antes do CSRF, que lê o corpo inteiro do envio.
+    "contas.acesso.EnvioSoComLogin",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "contas.acesso.TrocaDeSenhaObrigatoria",
@@ -113,6 +115,8 @@ STATICFILES_DIRS = [_FRONT] if _FRONT.is_dir() else []
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# No servidor, o Django confere e o Nginx entrega os STL (docker/nginx.conf).
+NGINX_ENTREGA = os.environ.get("PORTAL_NGINX_ENTREGA") == "1"
 # Criada e esvaziada por docker/entrada.sh. Sem ela, vale a pasta do sistema.
 _TEMPORARIOS = MEDIA_ROOT / "temporarios"
 FILE_UPLOAD_TEMP_DIR = _TEMPORARIOS if _TEMPORARIOS.is_dir() else None
