@@ -133,17 +133,37 @@ Parte do código de https://github.com/IntegraMaker/dinotour, commit `924e4b9`, 
 ### Mapa em `/dinotour/`
 
 - **Leaflet 1.9.4** do npm (BSD-2), montado em `js/mapa.js`, com o CSS em `css/leaflet.css`. Biblioteca, estilos e marcadores saem do portal. Só o desenho do mapa vem de fora.
-- **Desenho do mapa:** `PORTAL_MAPA_URL` (padrão: o OpenTopoMap, como no original) e `PORTAL_MAPA_CREDITO`. O navegador manda só a origem do portal como referência (`referrerPolicy: 'origin'`), que serviços de mapa costumam exigir. **Em aberto:** a escolha do serviço (veja "Pendente").
+- **Desenho do mapa:** `PORTAL_MAPA_URL` (padrão: o OpenTopoMap, como no original) e `PORTAL_MAPA_CREDITO`. O navegador manda só a origem do portal como referência (`referrerPolicy: 'origin'`), que serviços de mapa costumam exigir. Padrões:
+  - `PORTAL_MAPA_URL`: `https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png`, com aproximação até 17.
+  - `PORTAL_MAPA_CREDITO`: `Dados do mapa: © colaboradores do OpenStreetMap, SRTM | Desenho: © OpenTopoMap (CC-BY-SA)`, com os três nomes e a licença em links. É HTML escrito por quem configura o servidor, sempre à vista no canto do mapa.
+  - **Termos do OpenTopoMap**, lidos em 2026-12-23 por resultado de busca da página oficial (https://opentopomap.org/about#verwendung): uso livre e grátis com o crédito, e em outros sites desde que não sobrecarregue o servidor deles. É um serviço voluntário, sem garantia. Baixar o mapa em massa não está previsto: o portal não guarda cópias.
 - **Dados na própria página**, em `json_script` com o id `sitios-do-mapa`, sem endereço de API: lista de `{nome, descricao, latitude, longitude, foto, pagina, rota, foto360, video}`, só dos sítios de `coordenadas.sitios_a_mostra()`. Nenhuma consulta a mais por sítio.
   - `latitude` e `longitude`: números. `foto`: endereço da primeira foto normal, ou `""`.
   - `foto360`: `/dinotour/<slug>/#midia-<hex>` da primeira foto 360, ou `""`. `video`: o mesmo para o primeiro vídeo com versão pronta, ou `""`.
 - **Marcador:** azul quando há foto 360 ou vídeo pronto; vermelho quando não há. O desenho de dentro também muda, e o texto do marcador diz `<nome>` ou `<nome> (sem vídeo nem foto 360)`. O nome aparece ao apontar ou focar. Uma legenda explica as duas cores.
 - **Cartão:** foto (ou "Imagem indisponível"), nome, descrição, "Ver vídeo 360", "Entrar em 360°", "Traçar rota" e "Página do sítio". Montado com `textContent`, nunca com HTML vindo do cadastro. Rola por dentro se for longo.
-- O zoom se ajusta a todos os sítios. Sem nenhum à mostra, o mapa não aparece.
+- O zoom se ajusta a todos os sítios, com 10% de folga, e com um só sítio para em 14. Sem nenhum à mostra, o mapa não aparece.
 - **Abaixo do mapa fica a lista de sítios**, como antes, em ordem alfabética e com páginas. Ela serve a quem não usa o mapa, não tem JavaScript ou procura um sítio de coordenadas ocultas. Se o desenho do mapa não carregar, os marcadores e a lista continuam.
 - O mapa fica abaixo do cabeçalho fixo e não prende a rolagem da página: a roda do mouse só aproxima depois de um clique nele.
 - **Chegar por `#midia-<hex>`:** a página do sítio abre aquela mídia em 360 sem outro toque, porque a pessoa já a escolheu no cartão. Sem o `#`, nada muda.
 - As páginas públicas do Dinotour passam a usar `interna.html`, como as outras.
+
+### Visual das páginas públicas
+
+Cores, fontes, cantos e espaços são os do tema (`src/styles/tema.css`), e as classes, as de `frontend/src/site.css` (veja `add-visual-site`). O que é só do mapa fica em `frontend/src/mapa.css`.
+
+**`/dinotour/`**, de cima para baixo:
+
+1. Faixa de título: migalhas "Início / Dinotour", título "Dinotour" e a frase "Os sítios da Bacia do Rio do Peixe em fotos e vídeos de 360 graus."
+2. Mapa na largura do miolo (`--container-site`), altura de 70% da janela, entre 24 e 44 rem, borda de 2 px `folhelho`, cantos `--radius-seixo` e sombra dura de 4 × 5 px, como os cartões. Botões de aproximar e afastar à esquerda, em cima; crédito à direita, embaixo.
+3. Legenda em uma linha: marcador azul "Com vídeo ou foto 360" e marcador vermelho "Ainda sem vídeo nem foto 360".
+4. Título "Todos os sítios" e a grade de cartões (`grade`, `cartao`): foto em 4 por 3, ou a ilustração de pegadas se não houver, e o nome. Depois, as páginas.
+
+**Marcador:** gota de 30 × 42 px com contorno claro. Azul `#235789`, com um círculo claro por dentro; vermelho `#b3261e`, com um traço claro. Com foco ou mouse em cima, a etiqueta com o nome aparece acima dele.
+
+**Cartão do mapa:** largura de 320 px (280 no celular), altura de até 70% do mapa com rolagem interna, fundo verde-oliva `#5d6148` como no original, texto claro, cantos de 10 px. A foto ocupa o topo, com 160 px de altura, cortada para preencher. Abaixo, com 20 px de margem: nome em fonte de título, descrição, e os botões na ordem "Ver vídeo 360" (ocre, largura inteira), "Entrar em 360°" (ocre, largura inteira), "Traçar rota" e "Página do sítio" (claros, lado a lado). Botão redondo de fechar no canto da foto. Esc fecha e devolve o foco ao marcador.
+
+**`/dinotour/<slug>/`:** faixa de título com migalhas "Início / Dinotour / nome", nome como título (`cab-titulo-longo` acima de 40 caracteres). No miolo: descrição, "Como chegar", "Vídeos 360", "Fotos 360" e "Fotos". Cada mídia 360 é um bloco claro com título e o botão "Abrir em 360", que dá lugar à visão. As fotos ficam em grade, cada uma abrindo o arquivo inteiro.
 
 ### Realidade virtual
 
@@ -155,7 +175,10 @@ Parte do código de https://github.com/IntegraMaker/dinotour, commit `924e4b9`, 
 - `/painel/dinotour/` mostra o formulário de sítio novo, com `foto` (normal) e `foto_360`, as duas opcionais, e a tabela. O formulário é enviado para `/painel/dinotour/novo/`; com erro, a mesma tela volta com o que foi digitado, menos os arquivos. Um GET em `novo/` mostra a mesma tela.
 - As fotos seguem as regras do envio de uma foto, inclusive a metadata 360. **Ou tudo é gravado, ou nada:** foto recusada não deixa um sítio pela metade.
 - O título de cada uma é gerado: `Foto de <nome>` e `Vista em 360 graus de <nome>`, cortado em 120 caracteres. Dá para mudar depois.
-- Tabela: foto pequena (ou "Sem foto"), nome, coordenadas (com `ocultas` quando for o caso), quantas fotos, quantas fotos 360, quantos vídeos prontos, e as ações Editar, Ver a página e Excluir. Excluir pede confirmação e usa POST.
+- No log, o sítio entra como `criou`, e cada foto como `alterou`, igual ao envio de uma foto.
+- `compose.yaml` e `.env.exemplo` ganham as duas variáveis do mapa.
+- Tabela: a primeira foto normal, pequena (ou "Sem foto", mesmo que haja foto 360), nome, coordenadas (com `ocultas` quando for o caso), quantas fotos, quantas fotos 360, quantos vídeos prontos, e as ações Editar, Ver a página e Excluir. Excluir pede confirmação e usa POST.
+- **Visual:** o do painel. Título "Dinotour"; bloco claro "Adicionar novo sítio", com até 32 rem de largura, campos na ordem nome, descrição, coordenadas, ocultar coordenadas, foto do sítio e foto 360, o lembrete sobre rosto de criança e o botão "Salvar sítio"; depois "Sítios cadastrados (n)" e a tabela, que rola para os lados em tela estreita sem empurrar a página. A foto da tabela tem 48 × 48 px.
 - Depois de criar, a pessoa vai para a edição do sítio, onde envia vídeos e mais mídias.
 - Nginx: `/painel/dinotour/` passa a aceitar 52 MB, para as duas fotos juntas.
 
@@ -168,7 +191,7 @@ Parte do código de https://github.com/IntegraMaker/dinotour, commit `924e4b9`, 
 - **Rodar de novo:** o sítio é reconhecido pelo slug do nome, que não muda ao renomear. O que já existe, importado ou cadastrado à mão, fica como está, sem receber foto. O excluído no painel volta, e o comando avisa disso.
 - **Fotos:** `static/uploads/<photo_filename>` como foto normal e `static/vr_uploads/<image_vr_filename>` como foto 360, com os títulos do cadastro. São regravadas em JPEG com as medidas do portal e sem metadados. Não valem aqui o limite de tamanho do arquivo nem a exigência da metadata 360: a foto 360 da Lagoa dos Patos, aprovada pelo usuário, perdeu a metadata ao ser editada, e o banco original já diz que ela é 360. A proporção de 2 para 1 continua obrigatória.
 - Nome de arquivo com pasta, atalho ou inexistente, e foto que não abre: o sítio entra sem ela, e a saída avisa.
-- Linha com nome vazio ou coordenada impossível é pulada, com aviso.
+- Linha com nome vazio ou acima de 120 caracteres, descrição acima de 5.000 ou coordenada impossível é pulada, com aviso. De duas linhas com o mesmo slug, vale a primeira.
 - Tudo em uma transação, com os arquivos apagados se falhar. Sem log, como nos outros comandos.
 - **Saída:** quantos criou, quantos já existiam, os que tinham vídeo no YouTube (para enviar depois) e o lembrete de rever as fotos e os nomes sem acento antes de publicar.
 

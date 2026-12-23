@@ -27,7 +27,6 @@ Depende de `add-login-permissoes`. O login e o painel antigos em Flask deixam de
 
 ## Pendente
 
-- De onde vem o desenho do mapa. O original usa o OpenTopoMap, um serviço externo que recebe o endereço de rede de cada visitante e tem termos de uso a conferir.
 - Nomes de sítios sem acento no original, para uma pessoa conferir.
 - Fotos importadas a rever antes de o portal ir ao ar. A da Passagem das Pedras traz o nome de um autor no arquivo e pode precisar de autorização. Por decisão do usuário, o Dinotour não mostra crédito de foto por enquanto.
 - Banda do servidor. Com 8K a 80 Mbps (taxa suposta), 20 pessoas ao mesmo tempo pedem cerca de 1,6 Gbps.
@@ -36,6 +35,7 @@ Depende de `add-login-permissoes`. O login e o painel antigos em Flask deixam de
 
 ## Escolhas de projeto, abertas a mudança
 
+- O desenho do mapa vem do OpenTopoMap, como no original. **Decidido pelo usuário em 2026-12-23**, sabendo que o serviço recebe o endereço de rede de cada visitante. Trocar é mudar `PORTAL_MAPA_URL`.
 - Título obrigatório em cada mídia, que serve de texto para quem não enxerga.
 - Limite de 2 GiB por vídeo.
 
