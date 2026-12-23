@@ -7,7 +7,7 @@ imagens daquele catálogo. Qualquer outro endereço é recusado.
 import io
 import re
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import weasyprint
 from django.core.files.storage import default_storage
@@ -142,7 +142,7 @@ def _contato(rotulo, valor):
     if rotulo == "WhatsApp":
         item["link"] = publico.whatsapp(valor)
     elif rotulo == "E-mail":
-        item["link"] = f"mailto:{valor}"
+        item["link"] = "mailto:" + quote(valor, safe="@")
     elif rotulo == "Redes e site":
         item["link"] = valor
         partes = urlsplit(valor)

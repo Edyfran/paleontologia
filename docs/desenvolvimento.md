@@ -51,7 +51,7 @@ docker compose exec -T web python manage.py apagar_arquivos_sobrando
 
 As páginas ficam em `/artesanato/`. Os PDFs são montados pelo WeasyPrint (precisa da biblioteca Pango, já instalada na imagem Docker) e guardados em `media/catalogo/`. As imagens da equipe e dos realizadores ficam em `media/catalogo-creditos/`. O Nginx só entrega `catalogo/` e `portfolios/` depois que o Django confere o pedido.
 
-Quando o que é público muda, o portal inicia sozinho, em outro processo, o comando abaixo, que refaz só os PDFs desatualizados. Enquanto um PDF não está em dia, o download responde que ele está sendo atualizado. Para rodar à mão:
+Quando o que é público muda, o portal inicia sozinho, em outro processo, o comando abaixo, que refaz só os PDFs desatualizados. Enquanto um PDF não está em dia, o download responde que ele está sendo atualizado. O PDF completo de 100 artesãos com 4 fotos cada levou cerca de 20 segundos e 300 MB de memória em um teste: reserve essa folga, que cresce com o catálogo. Para rodar à mão:
 
 ```sh
 docker compose exec -T web python manage.py gerar_catalogos

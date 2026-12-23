@@ -4,7 +4,7 @@ from django.db import transaction
 
 from aprovacao.models import Envio
 from catalogo import exemplos
-from catalogo.models import Portfolio
+from contas.models import Vinculo
 from registro.models import Registro
 
 TOTAL = sum(len(artesaos) for *_, artesaos in exemplos.CATEGORIAS)
@@ -24,7 +24,7 @@ class Command(BaseCommand):
             ]
             Envio.objects.filter(autor__in=contas).delete()
             # Os arquivos saem do disco junto, quando a transação termina.
-            Portfolio.objects.filter(vinculo__usuario__in=contas).delete()
+            Vinculo.objects.filter(usuario__in=contas).delete()
             # O log não se apaga: a conta que já fez algo fica, sem acesso.
             com_registro = Registro.objects.filter(autor__in=contas)
             manter = set(com_registro.values_list("autor", flat=True))

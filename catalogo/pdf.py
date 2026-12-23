@@ -22,9 +22,13 @@ from .models import Arquivo, Credito, PdfGuardado
 
 log = logging.getLogger(__name__)
 
+# Quando este processo do portal iniciou a última geração.
+_ultimo = None
+
 # Mude quando o desenho mudar (template, estilo, artes ou fontes).
 VERSAO = "2"
 TRAVA = 0x636174616C6F67  # "catalog"
+ESPERA = 10  # Segundos, para juntar mudanças seguidas em uma geração.
 PRIORIDADE = 15  # A do `nice`: quanto maior, menos o processo atrapalha o portal.
 
 
@@ -151,17 +155,32 @@ def _guardar(chave, marca, conteudo):
         raise
 
 
+class FalhaNaGeracao(RuntimeError):
+    """Algum PDF não foi montado. O motivo está no log."""
+
+
 def _refazer():
-    """Uma passada: apaga os PDFs sem ninguém e refaz os que não batem."""
+    """Uma passada: apaga os PDFs sem ninguém e refaz os que não batem.
+
+    A falha de um não impede os outros: `FalhaNaGeracao` só sai no fim.
+    """
     from . import montagem
 
     agora, guardados = _situacao()
     for guardado in PdfGuardado.objects.all():
         if guardado.categoria_id not in agora:
             guardado.delete()
+    falhas = 0
     for chave, (conteudo, marca) in agora.items():
-        if guardados.get(chave) != marca:
+        if guardados.get(chave) == marca:
+            continue
+        try:
             _guardar(chave, marca, montagem.pdf(conteudo))
+        except Exception:
+            falhas += 1
+            log.exception("O PDF da categoria %s não foi gerado.", chave or "completa")
+    if falhas:
+        raise FalhaNaGeracao(f"PDFs que falharam: {falhas}")
 
 
 def atualizar(espera=0):
@@ -201,10 +220,16 @@ def _pedir_agora():
 
 def iniciar_processo():
     """Roda `gerar_catalogos` em outro processo, sem segurar o pedido."""
+    global _ultimo
+    agora = time.monotonic()
+    # O que começou há pouco ainda está na espera: vai ler também esta mudança.
+    if _ultimo is not None and agora - _ultimo < ESPERA / 2:
+        return
+    _ultimo = agora
     comando = [sys.executable, str(settings.BASE_DIR / "manage.py")]
     try:
         processo = subprocess.Popen(
-            [*comando, "gerar_catalogos", "--espera", "10"],
+            [*comando, "gerar_catalogos", "--espera", str(ESPERA)],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             # A saída de erro é a do portal, que vai para o log do contêiner.

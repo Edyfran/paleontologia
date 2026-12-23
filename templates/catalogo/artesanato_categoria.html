@@ -16,38 +16,42 @@
   {% for quadro in quadros %}
     <article class="cor-{{ categoria.cor }} faixa-de-cor flex min-w-0 flex-col gap-3 rounded-box bg-base-200 p-4 wrap-anywhere">
       <h2 class="text-xl font-bold">{{ quadro.perfil.nome_publico }}</h2>
-      {% if quadro.foto %}
-        <a class="self-start" href="{% url 'catalogo:imagem_publica' quadro.foto.id %}"><img class="max-h-96 w-auto max-w-full rounded-box" src="{% url 'catalogo:arquivo_publico' quadro.foto.id %}" alt="{{ quadro.foto.alt }}" loading="lazy"></a>
-      {% endif %}
-      {% if quadro.perfil.apresentacao %}<div class="flex flex-col gap-2">{{ quadro.perfil.apresentacao|linebreaks }}</div>{% endif %}
-      <div class="flex flex-col gap-2">{{ quadro.portfolio.descricao|linebreaks }}</div>
-      {% if quadro.portfolio.links %}
-        <ul class="list-disc pl-6">
-          {% for link in quadro.portfolio.links %}<li><a class="link" href="{{ link }}" target="_blank" rel="noopener noreferrer nofollow">{{ link }}</a></li>{% endfor %}
-        </ul>
-      {% endif %}
-      {% if quadro.produtos %}
-        <ul class="grid max-w-xl grid-cols-3 gap-2">
-          {% for imagem in quadro.produtos %}
-            <li><a href="{% url 'catalogo:imagem_publica' imagem.id %}"><img class="aspect-square w-full rounded-box object-cover" src="{% url 'catalogo:miniatura_publica' imagem.id %}" alt="{{ imagem.alt }}" loading="lazy"></a></li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-      {% with perfil=quadro.perfil %}
-        <div class="flex flex-col gap-1">
-          {% if perfil.whatsapp %}<p>WhatsApp: <a class="link" href="{{ quadro.whatsapp }}" target="_blank" rel="noopener noreferrer nofollow">{{ perfil.whatsapp }}</a></p>{% endif %}
-          {% if perfil.telefone %}<p>Telefone: <a class="link" href="{{ perfil.ligacao }}">{{ perfil.telefone }}</a></p>{% endif %}
-          {% if perfil.email_publico %}<p>E-mail: <a class="link" href="mailto:{{ perfil.email_publico|urlencode:'@' }}">{{ perfil.email_publico }}</a></p>{% endif %}
-          {% if perfil.redes %}
-            <p>Redes e site:</p>
+      <div class="flex min-w-0 flex-col gap-4 sm:flex-row">
+        {% if quadro.foto %}
+          <a class="self-start sm:w-64 sm:flex-none" href="{% url 'catalogo:imagem_publica' quadro.foto.id %}"><img class="max-h-96 w-auto max-w-full rounded-box" src="{% url 'catalogo:arquivo_publico' quadro.foto.id %}" alt="{{ quadro.foto.alt }}" loading="lazy"></a>
+        {% endif %}
+        <div class="flex min-w-0 flex-1 flex-col gap-3">
+          {% if quadro.perfil.apresentacao %}<div class="flex flex-col gap-2">{{ quadro.perfil.apresentacao|linebreaks }}</div>{% endif %}
+          <div class="flex flex-col gap-2">{{ quadro.portfolio.descricao|linebreaks }}</div>
+          {% if quadro.portfolio.links %}
             <ul class="list-disc pl-6">
-              {% for rede in perfil.redes %}<li><a class="link" href="{{ rede }}" target="_blank" rel="noopener noreferrer nofollow">{{ rede }}</a></li>{% endfor %}
+              {% for link in quadro.portfolio.links %}<li><a class="link" href="{{ link }}" target="_blank" rel="noopener noreferrer nofollow">{{ link }}</a></li>{% endfor %}
             </ul>
           {% endif %}
-          {% if perfil.cidade %}<p>Cidade: {{ perfil.cidade }}</p>{% endif %}
-          {% if perfil.endereco_publico %}<p>Endereço: {{ perfil.endereco_publico }}</p>{% endif %}
+          {% if quadro.produtos %}
+            <ul class="grid max-w-xl grid-cols-3 gap-2">
+              {% for imagem in quadro.produtos %}
+                <li><a href="{% url 'catalogo:imagem_publica' imagem.id %}"><img class="aspect-square w-full rounded-box object-cover" src="{% url 'catalogo:miniatura_publica' imagem.id %}" alt="{{ imagem.alt }}" loading="lazy"></a></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          {% with perfil=quadro.perfil %}
+            <div class="flex flex-col gap-1">
+              {% if perfil.whatsapp %}<p>WhatsApp: <a class="link" href="{{ quadro.whatsapp }}" target="_blank" rel="noopener noreferrer nofollow">{{ perfil.whatsapp }}</a></p>{% endif %}
+              {% if perfil.telefone %}<p>Telefone: <a class="link" href="{{ perfil.ligacao }}">{{ perfil.telefone }}</a></p>{% endif %}
+              {% if perfil.email_publico %}<p>E-mail: <a class="link" href="mailto:{{ perfil.email_publico|urlencode:'@' }}">{{ perfil.email_publico }}</a></p>{% endif %}
+              {% if perfil.redes %}
+                <p>Redes e site:</p>
+                <ul class="list-disc pl-6">
+                  {% for rede in perfil.redes %}<li><a class="link" href="{{ rede }}" target="_blank" rel="noopener noreferrer nofollow">{{ rede }}</a></li>{% endfor %}
+                </ul>
+              {% endif %}
+              {% if perfil.cidade %}<p>Cidade: {{ perfil.cidade }}</p>{% endif %}
+              {% if perfil.endereco_publico %}<p>Endereço: {{ perfil.endereco_publico }}</p>{% endif %}
+            </div>
+          {% endwith %}
         </div>
-      {% endwith %}
+      </div>
     </article>
   {% empty %}
     <p>Nenhum artesão publicado ainda.</p>

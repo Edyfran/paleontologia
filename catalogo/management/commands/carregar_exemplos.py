@@ -72,7 +72,15 @@ class Command(BaseCommand):
                     for artesao in artesaos:
                         numero += 1
                         usuarios = get_user_model().objects
-                        if usuarios.filter(username=exemplos.usuario(numero)).exists():
+                        existente = usuarios.filter(
+                            username=exemplos.usuario(numero)
+                        ).first()
+                        if existente:
+                            if existente.has_usable_password():
+                                self.stderr.write(
+                                    f"A conta {existente.username} é de alguém e "
+                                    "ficou como está."
+                                )
                             continue
                         _criar(numero, artesao, categoria, tecnicas, secao, gravados)
                         criados += 1
