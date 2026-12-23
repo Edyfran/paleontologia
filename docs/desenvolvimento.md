@@ -21,6 +21,10 @@ docker compose exec web python manage.py createsuperuser
 
 Depois entre em <http://localhost:8080/entrar/>. As outras pessoas são cadastradas pelo painel, com uma senha provisória que elas trocam na primeira entrada.
 
+Depois de 5 senhas erradas na mesma conta, vindas do mesmo endereço, ou 30 somando todos, a entrada fica bloqueada por 15 minutos. Redefinir a senha pelo painel destranca.
+
+O endereço vem do cabeçalho `X-Real-IP`, que o Nginx do portal regrava. **Se outro proxy entrar na frente dele** (para o HTTPS, por exemplo), configure o Nginx para ler o endereço original (`set_real_ip_from` e `real_ip_header`). Sem isso, todos chegam com o endereço do proxy e o limite de 5 passa a valer para a conta inteira.
+
 ## Registro de atividades
 
 `/painel/registros/` mostra quem fez o quê. Para apagar o que passou de um ano:

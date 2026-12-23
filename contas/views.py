@@ -62,16 +62,21 @@ def pessoas(request):
         vinculos = vinculos.filter(secao__in=secoes)
         lista = lista.filter(vinculos__secao__in=secoes).distinct()
     permitidos = set(permissoes.cadastros_permitidos(request.user))
+    lista = list(
+        lista.prefetch_related(
+            Prefetch("vinculos", queryset=vinculos, to_attr="papeis")
+        )
+    )
+    redefiniveis = permissoes.senhas_redefiniveis(request.user, lista)
     linhas = [
         {
             "pessoa": pessoa,
+            "pode_redefinir": pessoa.pk in redefiniveis,
             "vinculos": [
                 (v, (v.papel, v.secao.slug) in permitidos) for v in pessoa.papeis
             ],
         }
-        for pessoa in lista.prefetch_related(
-            Prefetch("vinculos", queryset=vinculos, to_attr="papeis")
-        )
+        for pessoa in lista
     ]
     return render(request, "painel/pessoas.html", {"linhas": linhas, "portal": portal})
 
@@ -136,6 +141,8 @@ def outro_papel(request):
             )
         except IntegrityError:
             form.add_error("papel", "Esta pessoa já tem este papel.")
+        except servicos.SenhaProvisoria:
+            form.add_error("username", forms.SENHA_PROVISORIA)
         else:
             messages.success(request, f"{pessoa.username} agora é: {vinculo}.")
             return redirect("contas:pessoas")
@@ -157,9 +164,13 @@ def permissoes_da_pessoa(request, pk):
         instance=pessoa,
     )
     if form.is_valid():
-        servicos.salvar_permissoes(request.user, pessoa, **form.cleaned_data)
-        messages.success(request, f"Permissões de {pessoa.username} salvas.")
-        return redirect("contas:pessoas")
+        try:
+            servicos.salvar_permissoes(request.user, pessoa, **form.cleaned_data)
+        except servicos.SenhaProvisoria:
+            form.add_error(None, forms.SENHA_PROVISORIA)
+        else:
+            messages.success(request, f"Permissões de {pessoa.username} salvas.")
+            return redirect("contas:pessoas")
     return render(
         request,
         "painel/formulario.html",
@@ -167,6 +178,34 @@ def permissoes_da_pessoa(request, pk):
             "form": form,
             "titulo": f"Permissões de {pessoa.username}",
             "botao": "Salvar",
+        },
+    )
+
+
+@sensitive_post_parameters("senha")
+@no_painel
+def redefinir_senha(request, pk):
+    pessoa = get_object_or_404(Usuario, pk=pk)
+    if not permissoes.pode_redefinir_senha(request.user, pessoa):
+        raise PermissionDenied
+    form = forms.RedefinicaoDeSenha(
+        pessoa, request.POST if request.method == "POST" else None
+    )
+    if form.is_valid():
+        servicos.redefinir_senha(request.user, pessoa, form.cleaned_data["senha"])
+        messages.success(
+            request,
+            f"Senha de {pessoa.username} redefinida. Entregue a senha provisória "
+            "somente à própria pessoa.",
+        )
+        return redirect("contas:pessoas")
+    return render(
+        request,
+        "painel/formulario.html",
+        {
+            "form": form,
+            "titulo": f"Redefinir a senha de {pessoa.username}",
+            "botao": "Redefinir senha",
         },
     )
 

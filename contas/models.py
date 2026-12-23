@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 
 class Usuario(AbstractUser):
@@ -26,6 +27,25 @@ class Usuario(AbstractUser):
     def get_session_auth_fallback_hash(self):
         for antigo in super().get_session_auth_fallback_hash():
             yield f"{self.versao_sessao}:{antigo}"
+
+
+class TentativaErrada(models.Model):
+    """Senha errada, ou ainda sendo conferida. Vale por 15 minutos."""
+
+    # HMAC do nome de usuário em minúsculas, e não o nome.
+    conta = models.CharField("conta", max_length=64)
+    endereco = models.CharField("endereço", max_length=45)
+    quando = models.DateTimeField("quando", default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = "tentativa errada"
+        verbose_name_plural = "tentativas erradas"
+        indexes = [
+            models.Index(fields=["conta", "endereco", "quando"], name="tentativa_conta")
+        ]
+
+    def __str__(self):
+        return f"Tentativa em {self.quando:%d/%m/%Y %H:%M}"
 
 
 class Secao(models.Model):

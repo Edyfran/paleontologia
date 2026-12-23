@@ -18,6 +18,11 @@ urlpatterns = [
         name="permissoes",
     ),
     path(
+        "painel/pessoas/<int:pk>/senha/",
+        views.redefinir_senha,
+        name="redefinir_senha",
+    ),
+    path(
         "painel/vinculos/<int:pk>/remover/",
         views.remover_vinculo,
         name="remover_vinculo",

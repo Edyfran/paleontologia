@@ -8,8 +8,21 @@ from django.views.decorators.debug import sensitive_variables
 from aprovacao import servicos as aprovacao
 from registro.servicos import registrar
 
-from . import permissoes
+from . import bloqueio, permissoes
 from .models import Perfil, Secao, Usuario, Vinculo
+
+
+class SenhaProvisoria(Exception):
+    """Com senha provisória, a pessoa não recebe poder novo.
+
+    Quem definiu a senha ainda a conhece e herdaria o poder dado.
+    """
+
+
+def _travar(pessoa):
+    # `no_key`: gravar um registro trava o autor pela chave estrangeira, e as
+    # duas travas precisam conviver.
+    return Usuario.objects.select_for_update(no_key=True).get(pk=pessoa.pk)
 
 
 @sensitive_variables("senha", "password")
@@ -24,8 +37,9 @@ def cadastrar(*, quem, username, first_name, last_name, senha, papel, secao):
             last_name=last_name,
             deve_trocar_senha=True,
         )
-        # Um registro só para a pessoa e o papel.
-        dar_papel(usuario, papel, secao, quem)
+        # Um registro só para a pessoa e o papel. É o único caminho que cria um
+        # administrador já com senha provisória.
+        _criar_vinculo(usuario, papel, secao, quem)
     return usuario
 
 
@@ -36,6 +50,13 @@ def _registrar_papel(quem, acao, vinculo):
 
 @transaction.atomic
 def dar_papel(usuario, papel, secao, quem):
+    # Confere na linha travada: a senha pode ter sido redefinida agora há pouco.
+    if _travar(usuario).deve_trocar_senha and papel == Vinculo.Papel.ADMINISTRADOR:
+        raise SenhaProvisoria
+    return _criar_vinculo(usuario, papel, secao, quem)
+
+
+def _criar_vinculo(usuario, papel, secao, quem):
     vinculo = Vinculo.objects.create(
         usuario=usuario, papel=papel, secao=Secao.objects.get(slug=secao)
     )
@@ -81,6 +102,11 @@ def salvar_permissoes(autor, pessoa, *, pode_modelos_3d, pode_infografico, is_ac
     if atual is None or not permissoes.administra_portal(atual):
         raise PermissionDenied
     alvo = travados[pessoa.pk]
+    if alvo.deve_trocar_senha and (
+        (pode_modelos_3d and not alvo.pode_modelos_3d)
+        or (pode_infografico and not alvo.pode_infografico)
+    ):
+        raise SenhaProvisoria
     if alvo.is_active and not is_active:
         alvo.versao_sessao += 1
     # Compara com a linha travada, e não com a que o formulário leu antes.
@@ -103,3 +129,19 @@ def salvar_permissoes(autor, pessoa, *, pode_modelos_3d, pode_infografico, is_ac
     )
     if mudancas:
         registrar(autor, "alterou", alvo.get_username(), detalhe="; ".join(mudancas))
+
+
+@sensitive_variables("senha", "password")
+def redefinir_senha(autor, pessoa, senha):
+    """Senha provisória nova: encerra as sessões e destranca a conta."""
+    # Sem o decorador do `atomic`: ele deixaria a senha à vista no relatório de erro.
+    with transaction.atomic():
+        alvo = _travar(pessoa)
+        if not permissoes.pode_redefinir_senha(Usuario.objects.get(pk=autor.pk), alvo):
+            raise PermissionDenied
+        alvo.set_password(senha)
+        alvo.deve_trocar_senha = True
+        alvo.versao_sessao += 1
+        alvo.save(update_fields=["password", "deve_trocar_senha", "versao_sessao"])
+        bloqueio.destrancar(alvo.get_username())
+        registrar(autor, "alterou", alvo.get_username(), detalhe="senha redefinida")
