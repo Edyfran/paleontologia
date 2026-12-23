@@ -1,0 +1,245 @@
+from django import forms
+from django.contrib.auth import password_validation
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    PasswordChangeForm,
+    UsernameField,
+)
+from django.core.validators import MaxLengthValidator
+
+from . import permissoes
+from .models import Perfil, Secao, Usuario, Vinculo
+
+# Quem fez o cadastro ainda conhece a senha provisória e herdaria o poder dado.
+SENHA_PROVISORIA = (
+    "Esta pessoa ainda usa a senha provisória. "
+    "Ela precisa entrar e trocar a senha antes de receber esta permissão."
+)
+
+
+class Acessivel:
+    """Põe as classes do daisyUI e liga cada campo à sua mensagem."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            componente = campo.widget
+            if isinstance(componente, forms.CheckboxInput):
+                classe = "checkbox"
+            elif isinstance(componente, forms.Select):
+                classe = "select w-full"
+            elif isinstance(componente, forms.Textarea):
+                classe = "textarea min-h-40 w-full"
+            else:
+                classe = "input w-full"
+            componente.attrs["class"] = classe
+
+    def full_clean(self):
+        super().full_clean()
+        for nome in self.errors:
+            if nome not in self.fields:
+                continue
+            campo = self[nome]
+            atributos = campo.field.widget.attrs
+            descricao = [f"{campo.auto_id}_erro"]
+            if campo.help_text:
+                descricao.insert(0, f"{campo.auto_id}_helptext")
+            atributos["aria-invalid"] = "true"
+            atributos["aria-describedby"] = " ".join(descricao)
+
+
+class Entrada(Acessivel, AuthenticationForm):
+    error_messages = {
+        "invalid_login": "Usuário ou senha incorretos. Confira e tente de novo.",
+        "inactive": "Usuário ou senha incorretos. Confira e tente de novo.",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Nome de usuário"
+        self.fields["password"].label = "Senha"
+
+
+class TrocaDeSenha(Acessivel, PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["old_password"].label = "Senha atual"
+        self.fields["new_password1"].label = "Senha nova"
+        self.fields["new_password2"].label = "Repita a senha nova"
+
+    def clean(self):
+        dados = super().clean()
+        atual, nova = dados.get("old_password"), dados.get("new_password1")
+        if atual and nova and atual == nova:
+            self.add_error(
+                "new_password1", "A senha nova precisa ser diferente da atual."
+            )
+        return dados
+
+    def save(self, commit=True):
+        usuario = super().save(commit=False)
+        usuario.deve_trocar_senha = False
+        if commit:
+            # Só estes campos: gravar a linha toda desfaria uma desativação
+            # feita enquanto a pessoa trocava a senha.
+            usuario.save(update_fields=["password", "deve_trocar_senha"])
+        return usuario
+
+
+class PapelNaSecao(Acessivel, forms.Form):
+    """Campos `papel` e `secao`, só com o que a pessoa pode cadastrar."""
+
+    papel = forms.ChoiceField(label="Papel")
+    secao = forms.ChoiceField(
+        label="Seção",
+        help_text="Artesão fica na seção Artesãos, e guia na seção Turismo.",
+    )
+
+    def __init__(self, autor, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.permitidos = permissoes.cadastros_permitidos(autor)
+        papeis = {papel for papel, _ in self.permitidos}
+        secoes = {secao for _, secao in self.permitidos}
+        vazio = [("", "Escolha...")]
+        self.fields["papel"].choices = vazio + [
+            (valor, rotulo)
+            for valor, rotulo in Vinculo.Papel.choices
+            if valor in papeis
+        ]
+        self.fields["secao"].choices = vazio + [
+            (s.slug, s.nome) for s in Secao.objects.filter(slug__in=secoes)
+        ]
+
+    def clean(self):
+        dados = super().clean()
+        papel, secao = dados.get("papel"), dados.get("secao")
+        if papel and secao and (papel, secao) not in self.permitidos:
+            self.add_error("secao", "Este papel não existe nesta seção.")
+        return dados
+
+
+class CadastroDePessoa(PapelNaSecao):
+    username = UsernameField(
+        label="Nome de usuário",
+        max_length=150,
+        validators=Usuario._meta.get_field("username").validators,
+        help_text="É o que a pessoa digita para entrar. Sem espaços.",
+    )
+    first_name = forms.CharField(label="Nome", max_length=150)
+    last_name = forms.CharField(label="Sobrenome", max_length=150)
+    senha = forms.CharField(
+        label="Senha provisória",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text=(
+            "Pelo menos 8 caracteres, não só números. "
+            "A pessoa troca na primeira vez que entrar."
+        ),
+    )
+
+    field_order = ["first_name", "last_name", "username", "senha", "papel", "secao"]
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if Usuario.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError(
+                "Já existe uma pessoa com este nome de usuário. "
+                "Para dar outro papel a ela, use “Dar outro papel”."
+            )
+        return username
+
+    def clean(self):
+        dados = super().clean()
+        if senha := dados.get("senha"):
+            pessoa = Usuario(
+                username=dados.get("username", ""),
+                first_name=dados.get("first_name", ""),
+                last_name=dados.get("last_name", ""),
+            )
+            try:
+                password_validation.validate_password(senha, pessoa)
+            except forms.ValidationError as erro:
+                self.add_error("senha", erro)
+        return dados
+
+
+class OutroPapel(PapelNaSecao):
+    username = UsernameField(
+        label="Nome de usuário",
+        max_length=150,
+        help_text="De uma pessoa já cadastrada. A senha e os dados não mudam.",
+    )
+
+    field_order = ["username", "papel", "secao"]
+
+    def clean(self):
+        dados = super().clean()
+        if username := dados.get("username"):
+            pessoa = Usuario.objects.filter(username=username).first()
+            if pessoa is None:
+                self.add_error("username", "Não há ninguém com este nome de usuário.")
+                return dados
+            dados["pessoa"] = pessoa
+            repetido = pessoa.vinculos.filter(
+                papel=dados.get("papel"), secao__slug=dados.get("secao")
+            )
+            if repetido.exists():
+                self.add_error("papel", "Esta pessoa já tem este papel.")
+            if (
+                pessoa.deve_trocar_senha
+                and dados.get("papel") == Vinculo.Papel.ADMINISTRADOR
+            ):
+                self.add_error("username", SENHA_PROVISORIA)
+        return dados
+
+
+class Permissoes(Acessivel, forms.ModelForm):
+    class Meta:
+        model = Usuario
+        fields = ["pode_modelos_3d", "pode_infografico", "is_active"]
+        labels = {
+            "pode_modelos_3d": "Pode cadastrar modelos na biblioteca 3D",
+            "pode_infografico": "Pode alterar os números do infográfico",
+            "is_active": "Conta ativa (pode entrar no painel)",
+        }
+        help_texts = {"is_active": "Desmarque para impedir a entrada desta pessoa."}
+
+    def __init__(self, autor, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.autor = autor
+
+    def clean_is_active(self):
+        ativo = self.cleaned_data["is_active"]
+        if not ativo and self.instance.pk == self.autor.pk:
+            raise forms.ValidationError("Você não pode desativar a própria conta.")
+        return ativo
+
+    def clean(self):
+        dados = super().clean()
+        if self.instance.deve_trocar_senha:
+            for campo in ("pode_modelos_3d", "pode_infografico"):
+                if dados.get(campo) and campo in self.changed_data:
+                    self.add_error(campo, SENHA_PROVISORIA)
+        return dados
+
+
+class TextoLongo(forms.CharField):
+    """O navegador envia quebra de linha com 2 caracteres. Conta como 1."""
+
+    def to_python(self, valor):
+        return super().to_python(valor).replace("\r\n", "\n")
+
+
+class EdicaoDePerfil(Acessivel, forms.Form):
+    nome_publico = forms.CharField(
+        label="Nome público",
+        max_length=Perfil._meta.get_field("nome_publico").max_length,
+        help_text="Como o seu nome deve aparecer no site. Até 120 caracteres.",
+    )
+    apresentacao = TextoLongo(
+        label="Apresentação",
+        required=False,
+        widget=forms.Textarea,
+        validators=[MaxLengthValidator(2000)],
+        help_text="Conte quem você é e o que faz. Opcional, até 2.000 caracteres.",
+    )

@@ -103,3 +103,20 @@ Origem: implícito
 
 - **WHEN** os contêineres são recriados
 - **THEN** banco e arquivos enviados continuam, porque ficam em volumes
+
+### Requirement: Usuário do banco sem superpoderes
+
+O portal DEVE (MUST) conectar ao banco com um usuário próprio, sem superusuário e sem poder criar bancos ou usuários.
+
+Origem: implícito
+
+#### Scenario: Usuário do portal
+
+- **WHEN** os contêineres sobem com um banco novo
+- **THEN** o portal conecta com o usuário de `POSTGRES_USER`
+- **AND** esse usuário não é superusuário, não cria bancos e não cria usuários
+
+#### Scenario: Senha do superusuário
+
+- **WHEN** alguém lê a configuração do Compose
+- **THEN** a senha do superusuário do banco é outra variável, e o serviço `web` não a recebe

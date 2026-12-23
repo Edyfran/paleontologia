@@ -72,5 +72,44 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Constrói a imagem
-        run: docker build -t portal .
+      # Sobe os três contêineres com um banco novo e senhas sorteadas.
+      - name: Gera o .env com senhas sorteadas
+        run: |
+          DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          POSTGRES_SENHA_ADMIN="$(openssl rand -hex 24)"
+          echo "::add-mask::$DJANGO_SECRET_KEY"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          echo "::add-mask::$POSTGRES_SENHA_ADMIN"
+          umask 077
+          {
+            echo "DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY"
+            echo "POSTGRES_DB=portal"
+            echo "POSTGRES_USER=portal"
+            echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
+            echo "POSTGRES_SENHA_ADMIN=$POSTGRES_SENHA_ADMIN"
+          } > .env
+
+      - name: Sobe o Compose
+        run: docker compose up --build --detach --wait --wait-timeout 300
+
+      - name: A página inicial responde pelo nginx
+        run: curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8080/
+
+      - name: O usuário do portal não tem superpoderes
+        run: |
+          papel="$(docker compose exec -T banco psql -U postgres -d postgres -tAc \
+            "SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = 'portal'")"
+          echo "rolsuper|rolcreatedb|rolcreaterole = $papel"
+          test "$papel" = "f|f|f"
+          conectado="$(docker compose exec -T web python manage.py shell -v 0 -c \
+            "from django.db import connection as c; k = c.cursor(); k.execute('SELECT current_user'); print(k.fetchone()[0])")"
+          test "$conectado" = "portal"
+
+      - name: Logs, se algo falhar
+        if: failure()
+        run: docker compose logs
+
+      - name: Derruba o Compose
+        if: always()
+        run: docker compose down --volumes

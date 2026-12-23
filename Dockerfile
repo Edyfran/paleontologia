@@ -19,6 +19,7 @@ RUN useradd --system --uid 10001 --no-create-home portal
 COPY manage.py ./
 COPY config config
 COPY contas contas
+COPY aprovacao aprovacao
 COPY paginas paginas
 COPY templates templates
 COPY docker docker

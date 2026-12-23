@@ -10,6 +10,7 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -68,3 +69,143 @@ def porta_fechada():
     with socket.socket() as reserva:
         reserva.bind(("127.0.0.1", 0))
         yield str(reserva.getsockname()[1])
+
+
+# Apoio aos testes de login, papéis e aprovação. Os módulos do código novo são
+# importados dentro das funções, para os testes da base rodarem sem eles.
+
+SECOES = (
+    "artesaos",
+    "turismo",
+    "dinotour",
+    "reflorestamento",
+    "educacao",
+    "biblioteca-3d",
+)
+
+
+def senha_nova():
+    return secrets.token_urlsafe(18)
+
+
+def secao(slug):
+    from contas.models import Secao
+
+    return Secao.objects.get(slug=slug)
+
+
+def vincular(usuario, papel, slug):
+    from contas.models import Vinculo
+
+    return Vinculo.objects.create(usuario=usuario, papel=papel, secao=secao(slug))
+
+
+def criar_pessoa(nome, *vinculos, senha=None, portal=False, **campos):
+    """Cria um usuário e os vínculos dados como pares (papel, slug da seção)."""
+    from django.contrib.auth import get_user_model
+
+    criar = get_user_model().objects.create_user
+    usuario = criar(
+        username=f"{nome}-{secrets.token_hex(4)}",
+        password=senha or senha_nova(),
+        is_superuser=portal,
+        **campos,
+    )
+    for papel, slug in vinculos:
+        vincular(usuario, papel, slug)
+    return usuario
+
+
+# Nome do personagem -> (vínculos, outros campos).
+PERSONAGENS = {
+    "portal": ((), {"portal": True}),
+    "artesao": ((("artesao", "artesaos"),), {}),
+    "outro_artesao": ((("artesao", "artesaos"),), {}),
+    "guia": ((("guia", "turismo"),), {}),
+    "artesao_guia": ((("artesao", "artesaos"), ("guia", "turismo")), {}),
+    "sem_papel": ((), {}),
+    "com_modelos_3d": ((), {"pode_modelos_3d": True}),
+    "com_infografico": ((), {"pode_infografico": True}),
+    **{f"adm_{slug}": ((("administrador", slug),), {}) for slug in SECOES},
+}
+
+
+def personagem(nome, **extra):
+    vinculos, campos = PERSONAGENS[nome]
+    return criar_pessoa(nome, *vinculos, **campos, **extra)
+
+
+def vinculo_de(usuario, slug, **filtros):
+    from contas.models import Vinculo
+
+    return Vinculo.objects.get(usuario=usuario, secao__slug=slug, **filtros)
+
+
+def perfil_de(vinculo, **valores):
+    """Perfil do vínculo (criado aqui, se o portal ainda não o tiver criado)."""
+    from contas.models import Perfil
+
+    perfil, _ = Perfil.objects.get_or_create(vinculo=vinculo)
+    if valores:
+        Perfil.objects.filter(pk=perfil.pk).update(**valores)
+        perfil.refresh_from_db()
+    return perfil
+
+
+def perfil_publicado(vinculo):
+    """O que está aprovado no perfil: (nome_publico, apresentacao)."""
+    from contas.models import Perfil
+
+    perfil = Perfil.objects.filter(vinculo=vinculo).first()
+    return (perfil.nome_publico, perfil.apresentacao) if perfil else ("", "")
+
+
+ANTES = {"nome_publico": "Nome aprovado", "apresentacao": "Texto aprovado"}
+DEPOIS = {"nome_publico": "Nome proposto", "apresentacao": "Texto proposto"}
+
+
+def enviar_perfil(usuario, slug="artesaos", dados=None):
+    """Envio pendente do perfil, sobre um perfil que já tem dados aprovados."""
+    from aprovacao import servicos
+
+    vinculo = vinculo_de(usuario, slug, papel__in=("artesao", "guia"))
+    perfil = perfil_de(vinculo, **ANTES)
+    return servicos.enviar(usuario, perfil, vinculo.secao, dict(dados or DEPOIS))
+
+
+def retrato():
+    """Tudo o que o painel pode alterar, para conferir que nada mudou."""
+    from django.apps import apps
+    from django.contrib.auth import get_user_model
+
+    Perfil, Vinculo = (apps.get_model("contas", n) for n in ("Perfil", "Vinculo"))
+    Envio = apps.get_model("aprovacao", "Envio")
+
+    def linhas(modelo, *sem):
+        campos = [c.attname for c in modelo._meta.fields if c.attname not in sem]
+        return list(modelo.objects.order_by("pk").values_list(*campos))
+
+    return {
+        "usuarios": linhas(get_user_model(), "last_login"),
+        "vinculos": linhas(Vinculo),
+        "perfis": linhas(Perfil),
+        "envios": linhas(Envio),
+    }
+
+
+def caminho_do_redirecionamento(resposta):
+    assert resposta.status_code == 302, resposta.status_code
+    return urlsplit(resposta["Location"]).path
+
+
+def pede_login(resposta, endereco):
+    """Confere o redirecionamento para /entrar/?next=<endereço>."""
+    assert caminho_do_redirecionamento(resposta) == "/entrar/"
+    destino = parse_qs(urlsplit(resposta["Location"]).query)
+    assert destino.get("next") == [endereco]
+
+
+@pytest.fixture
+def senhas_rapidas(settings):
+    """Só para os testes não gastarem tempo calculando senha."""
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

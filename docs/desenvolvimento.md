@@ -2,7 +2,7 @@
 
 ## Subir com Docker
 
-1. Copie `.env.exemplo` para `.env` e preencha as obrigatórias. Para sortear a chave e a senha, rode `openssl rand -hex 32` uma vez para cada.
+1. Copie `.env.exemplo` para `.env` e preencha as obrigatórias. Para sortear a chave e as duas senhas, rode `openssl rand -hex 32` uma vez para cada.
 2. Rode `docker compose up --build -d`.
 3. Abra <http://localhost:8080>. `/saude/` responde 200 quando o banco está no ar.
 4. Para parar: `docker compose down`. Os dados ficam nos volumes (`down -v` apaga).
@@ -10,6 +10,27 @@
 O portal só abre na própria máquina, porque ainda não há HTTPS. A porta muda em `PORTAL_PORTA`.
 
 O portal ainda responde só por HTTP. Não publique na internet antes da mudança que trata do HTTPS.
+
+## Entrar no painel
+
+O portal começa sem nenhuma conta. Crie o primeiro administrador do portal, que escolhe a própria senha:
+
+```sh
+docker compose exec web python manage.py createsuperuser
+```
+
+Depois entre em <http://localhost:8080/entrar/>. As outras pessoas são cadastradas pelo painel, com uma senha provisória que elas trocam na primeira entrada.
+
+## Usuários do banco
+
+Na primeira subida, com o volume vazio, o banco tem duas contas:
+
+- `postgres`, o superusuário, com a senha de `POSTGRES_SENHA_ADMIN`. Só o contêiner `banco` a recebe.
+- `POSTGRES_USER`, usado pelo portal. É dono do banco `POSTGRES_DB`, mas não é superusuário nem cria bancos ou usuários. Quem o cria é `docker/banco/criar-usuario.sql`. Nem o usuário nem o banco podem se chamar `postgres`.
+
+**Volumes criados antes dessa separação precisam ser recriados.** O script só roda em volume novo: em um volume antigo o portal continuaria ligado como superusuário. Guarde o que quiser manter e rode `docker compose down -v` (apaga banco e arquivos enviados) antes de subir de novo. O mesmo vale se a primeira subida falhar no meio.
+
+Trocar uma senha no `.env` depois da primeira subida não troca a senha no banco.
 
 ## Rodar os testes
 

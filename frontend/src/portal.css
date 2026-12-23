@@ -5,6 +5,8 @@
 @import "../../src/styles/tema.css";
 
 @source "../../templates";
+/* Classes que os formulários recebem em Python (contas/forms.py). */
+@source inline("input select textarea checkbox w-full min-h-40");
 
 @plugin "daisyui" {
   themes: false;
@@ -35,4 +37,37 @@
   --color-warning-content: var(--color-folhelho);
   --color-error: var(--color-oxido);
   --color-error-content: var(--color-osso-claro);
+
+  /* Sem estas medidas o daisyUI desenha campos sem borda. */
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Borda dos campos com contraste suficiente sobre o fundo claro. */
+.input,
+.select,
+.textarea,
+.checkbox {
+  border-color: var(--color-texto-suave);
+}
+
+/* Foco sempre visível, para quem usa o teclado. */
+:focus-visible {
+  outline: 3px solid var(--color-oxido);
+  outline-offset: 2px;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--color-oxido);
+}
+
+/* Na barra escura do painel, o foco usa o ocre claro. */
+header :focus-visible {
+  outline-color: var(--color-ocre-claro);
 }

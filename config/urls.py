@@ -2,4 +2,6 @@ from django.urls import include, path
 
 urlpatterns = [
     path("", include("paginas.urls")),
+    path("", include("contas.urls")),
+    path("painel/aprovacoes/", include("aprovacao.urls")),
 ]
