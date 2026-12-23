@@ -12,7 +12,7 @@ App novo `exemplos`, sem modelos nem migração, com os dois comandos (saem do `
 
 ### O que é criado
 
-Tudo publicado, com "Exemplo" no nome e slug fixo começando por `exemplo-`. A gravação é direta nos modelos, sem envio, aprovador nem log, que registra ações de pessoas.
+Tudo publicado, com "Exemplo" no nome e slug fixo começando por `exemplo--`, com dois hífens. O portal nunca gera dois hífens a partir de um nome, então nenhum cadastro feito no painel tem um slug desses. A gravação é direta nos modelos, sem envio, aprovador nem log, que registra ações de pessoas.
 
 | Área | O quê |
 | --- | --- |
@@ -44,13 +44,13 @@ Tudo publicado, com "Exemplo" no nome e slug fixo começando por `exemplo-`. A g
 
 - **Senha:** uma só para todas, sorteada a cada execução com `secrets.token_urlsafe(12)`, gravada só como hash e escrita na saída, no fim, depois que a transação termina. Rodar de novo sorteia outra e encerra as sessões abertas. Não pede troca na primeira entrada.
 - **Reconhecer a conta:** nome exato **e** e-mail `<nome>@exemplos.invalid`, que nenhuma tela do portal grava. Conta com o nome e outro e-mail é de alguém: aviso, e nada muda.
-- **Conta de exemplo** (`exemplo-catalogo-…` e `exemplo-guia-…`): nome exato e sem senha utilizável, como já era nos artesãos.
+- **Conta de exemplo** (`exemplo-catalogo-…` e `exemplo-guia-…`): nome exato e e-mail `<nome>@example.com`, ou, para as criadas antes desta mudança, sem senha utilizável. Se um administrador lhe der uma senha pelo painel, ela continua sendo de exemplo e é apagada.
 - `teste-artesao` e `teste-guia` não aparecem no site enquanto os envios deles não forem aprovados.
 
 ### Rodar de novo
 
 - O que existe, pelo slug ou nome de usuário, fica como está, mesmo editado. Só o que falta é criado, e um sítio, ação ou roteiro que já existe não recebe mídia nem ponto.
-- Conta de exemplo ou de teste desativada por `apagar_exemplos` volta a valer, com papel e conteúdo. Vale também para os dez artesãos e os dois guias. Se quem a desativou foi uma pessoa, ela ainda tem papel ou permissão, e fica desativada.
+- Conta de exemplo ou de teste desativada por `apagar_exemplos` volta a valer, com papel e conteúdo. Vale também para os dez artesãos e os dois guias. Se quem a desativou foi uma pessoa, ela ainda tem papel, permissão ou senha utilizável, e fica desativada.
 - Papel que falta em uma conta de teste ativa é devolvido.
 - Tudo em uma transação. Se falhar, os arquivos já gravados são apagados.
 - A conta de teste desativada por uma pessoa também recebe a senha nova, para a antiga não voltar a valer se alguém a reativar.
@@ -72,6 +72,8 @@ Roda sempre, com ou sem `PORTAL_EXEMPLOS`. Em uma transação, nesta ordem:
 - Quem mudou um exemplo pelo painel perde a mudança: ele continua sendo exemplo.
 - O que uma conta de teste cadastrou pelo painel (fora roteiros, perfil e portfólio dela) não é exemplo e fica.
 - Os arquivos saem do disco depois que a transação termina, pelos sinais de cada app.
+- Se uma conta de teste cadastrou alguém, ou mudou papel, permissão ou senha de alguém, a saída cita essas pessoas, para um administrador conferir. Elas ficam: podem ser de verdade.
+- Um vídeo que uma conta de teste estava enviando para um sítio de verdade perde o envio pela metade.
 - A saída conta o que foi apagado, por área.
 
 ### Proteção

@@ -94,6 +94,17 @@ Origem: escolha do coordenador do projeto
 - **WHEN** uma pessoa desativou uma conta de teste pelo painel e alguém carrega os exemplos de novo
 - **THEN** a conta continua desativada
 
+#### Scenario: Conta de exemplo que ganhou senha
+
+- **WHEN** um administrador redefine a senha de uma conta de exemplo e alguém apaga os exemplos
+- **THEN** a conta é apagada ou perde o acesso, como as outras
+
+#### Scenario: Pessoa cadastrada por uma conta de teste
+
+- **WHEN** uma conta de teste cadastrou uma pessoa, ou mudou o acesso de alguém, e alguém apaga os exemplos
+- **THEN** a pessoa fica como está
+- **AND** o comando diz quem conferir
+
 ### Requirement: Fora de produção
 
 O comando que cria os dados fictícios DEVE (MUST) recusar a execução em um portal que não foi marcado como de teste.

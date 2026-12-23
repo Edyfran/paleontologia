@@ -331,7 +331,7 @@ def test_portal_vazio_recebe_todas_as_areas(midia, monkeypatch):
         lista = texto(f"/acoes/{area.slug}/")
         assert rascunhos[0].titulo not in lista
         for acao in acoes:
-            assert acao.slug.startswith("exemplo-") and "Exemplo" in acao.titulo
+            assert acao.slug.startswith("exemplo--") and "Exemplo" in acao.titulo
             assert "invent" in acao.relato.lower()
         for acao in publicadas:
             assert acao.titulo in lista
@@ -861,6 +861,88 @@ def test_conta_que_ja_fez_algo_fica_sem_acesso_e_volta_ao_carregar(midia):
     assert papeis(guia) == [("guia", "turismo")]
     assert "Exemplo" in guia.vinculos.get().perfil.nome_publico
     assert guia.vinculos.get().roteiros.exclude(nome="").count() == 1
+
+
+@pytest.mark.usefixtures("liberado")
+def test_conta_de_exemplo_que_ganhou_senha():
+    """Apagar os exemplos, "Conta de exemplo que ganhou senha"."""
+    from contas.servicos import redefinir_senha
+
+    carregar()
+    nomes = ("exemplo-guia-01", "exemplo-catalogo-01")
+    for nome in nomes:
+        redefinir_senha(conta("teste-administrador"), conta(nome), "Provisoria-2026-x")
+        assert entrar(nome, "Provisoria-2026-x")
+
+    carregar()
+    assert all(papeis(conta(nome)) for nome in nomes)
+    _, erros = rodar("apagar_exemplos")
+
+    assert not get_user_model().objects.filter(username__in=nomes).exists()
+    assert not any(nome in erros for nome in nomes)
+
+
+@pytest.mark.usefixtures("liberado")
+def test_pessoa_que_uma_conta_de_teste_mudou():
+    """Apagar os exemplos, "Pessoa cadastrada por uma conta de teste"."""
+    from contas.models import Secao
+    from contas.servicos import dar_papel, redefinir_senha, salvar_permissoes
+
+    carregar()
+    adm = conta("teste-administrador")
+    intocada = criar_pessoa("intocada", ("guia", "turismo"))
+    com_papel, com_senha, com_permissao = (
+        criar_pessoa(n) for n in ("papel", "senha", "permissao")
+    )
+    dar_papel(com_papel, "administrador", Secao.objects.get(slug="turismo"), adm)
+    redefinir_senha(adm, com_senha, "Provisoria-2026-x")
+    salvar_permissoes(
+        adm, com_permissao, pode_modelos_3d=True, pode_infografico=False, is_active=True
+    )
+    # Mexer em outro exemplo não pede conferência.
+    redefinir_senha(adm, conta("exemplo-guia-01"), "Provisoria-2026-x")
+    mudadas = (com_papel, com_senha, com_permissao)
+    antes = [estado(p.username) for p in mudadas]
+
+    _, erros = rodar("apagar_exemplos")
+
+    for pessoa in mudadas:
+        assert pessoa.username in erros
+        assert conta(pessoa.username).is_active
+    assert [estado(p.username) for p in mudadas] == antes
+    assert intocada.username not in erros and "exemplo-guia-01" not in erros
+
+
+@pytest.mark.usefixtures("liberado")
+def test_conta_de_teste_sem_papel_desativada_por_uma_pessoa():
+    """Contas de teste, "Conta desativada por uma pessoa": mesmo sem papel."""
+    carregar()
+    conta("teste-admin-turismo").vinculos.all().delete()
+    get_user_model().objects.filter(username="teste-admin-turismo").update(
+        is_active=False
+    )
+
+    for _ in range(2):
+        carregar()
+        assert not conta("teste-admin-turismo").is_active
+        assert papeis(conta("teste-admin-turismo")) == []
+
+
+def test_slug_que_o_painel_nao_gera():
+    """Apagar os exemplos, "Conteúdo de verdade" (design: `exemplo--`)."""
+    from django.utils.text import slugify
+
+    from exemplos import dinotour, modelos3d, turismo
+
+    slugs = [
+        *turismo.SLUGS_DOS_LOCAIS,
+        *turismo.SLUGS_DOS_ROTEIROS,
+        turismo.ROTEIRO_PENDENTE,
+        *dinotour.SLUGS,
+        *(slug for slug, *_ in modelos3d.MODELOS),
+    ]
+    for slug in slugs:
+        assert slug.startswith("exemplo--") and slugify(slug) != slug
 
 
 # Fora de produção
