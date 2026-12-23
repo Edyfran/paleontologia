@@ -1,6 +1,6 @@
-"""Mudança add-catalogo-artesaos, issue #6: e-mail público e WhatsApp do artesão.
+"""Mudança add-catalogo-artesaos, issue #6: e-mail público, WhatsApp e cidade.
 
-Requisito "E-mail e WhatsApp do artesão".
+Requisito "E-mail e WhatsApp do artesão" e a `cidade` do design.
 """
 
 import pytest
@@ -25,11 +25,13 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("senhas_rapidas", "
 EMAIL = "atelie@example.org"
 CONTA = "conta-de-acesso@example.com"
 WHATSAPP = "(83) 98888-0000"
+CIDADE = "Cajazeiras - PB"
 CAMPOS = {
     "nome_publico": "Nome de exemplo",
     "apresentacao": "",
     "email_publico": EMAIL,
     "whatsapp": WHATSAPP,
+    "cidade": CIDADE,
 }
 
 
@@ -184,9 +186,9 @@ def test_servico_confere_email_e_whatsapp(dados):
     assert not envios().exists()
 
 
-@pytest.mark.parametrize("campo", ["email_publico", "whatsapp"])
+@pytest.mark.parametrize("campo", ["email_publico", "whatsapp", "cidade"])
 def test_guia_nao_tem_email_nem_whatsapp(client, campo):
-    """E-mail e WhatsApp do artesão (design: no perfil de guia, envio recusado)."""
+    """E-mail, WhatsApp e cidade (design: no perfil de guia, envio recusado)."""
     usuario, vinculo = novo_guia()
     client.force_login(usuario)
 
@@ -203,12 +205,13 @@ def test_envio_antigo_nao_mexe_nos_campos_novos():
     """E-mail e WhatsApp do artesão (design: pendente sem os campos continua)."""
     usuario = personagem("artesao")
     vinculo = vinculo_de(usuario, "artesaos")
-    perfil_de(vinculo, email_publico=EMAIL, whatsapp=WHATSAPP)
+    perfil_de(vinculo, email_publico=EMAIL, whatsapp=WHATSAPP, cidade=CIDADE)
     enviar_perfil(usuario)
 
     decidir_ultimo()
 
     assert contato_de(vinculo) == (EMAIL, WHATSAPP)
+    assert perfil_de(vinculo).cidade == CIDADE
     assert perfil_de(vinculo).nome_publico == "Nome proposto"
 
 
@@ -218,3 +221,48 @@ def test_aviso_fala_do_pdf(client):
     pagina = texto_visivel(client.get(tela(vinculo)))
     assert "PDF" in pagina and "baix" in pagina
     assert "aparece no site para qualquer pessoa" in pagina
+
+
+def test_cidade_passa_por_aprovacao(client):
+    """Cidade do artesão (design: pública e com aprovação)."""
+    from catalogo import pdf
+
+    vinculo = entrar(client)
+    cat = categoria_com_cor()
+    artesao_no_site(cat, usuario=vinculo.usuario)
+    pagina = f"/artesanato/{cat.slug}/"
+
+    assert client.post(tela(vinculo), CAMPOS).status_code == 302
+    assert perfil_de(vinculo).cidade == ""
+    assert CIDADE not in texto_visivel(Client().get(pagina))
+    assert CIDADE not in textos_de(pdf.dados(cat))
+    assert f'value="{CIDADE}"' in client.get(tela(vinculo)).content.decode()
+    fila = Client()
+    fila.force_login(personagem("adm_artesaos"))
+    assert CIDADE in texto_visivel(fila.get("/painel/aprovacoes/"))
+    decidir_ultimo()
+
+    assert perfil_de(vinculo).cidade == CIDADE
+    assert CIDADE in texto_visivel(Client().get(pagina))
+    assert CIDADE in textos_de(pdf.dados(cat))
+    assert CIDADE not in str(itens_do_log())
+
+
+@pytest.mark.parametrize(
+    "valor, aceita", [("", True), ("c" * 80, True), ("c" * 81, False)]
+)
+def test_cidade_opcional_e_ate_80(client, valor, aceita):
+    """Cidade do artesão (design: até 80, opcional)."""
+    vinculo = entrar(client)
+    perfil_de(vinculo, cidade=CIDADE)
+
+    resposta = client.post(tela(vinculo), CAMPOS | {"cidade": valor})
+
+    if aceita:
+        assert resposta.status_code == 302
+        decidir_ultimo()
+        assert perfil_de(vinculo).cidade == valor
+    else:
+        assert resposta.status_code == 200
+        assert 'aria-invalid="true"' in resposta.content.decode()
+        assert not envios().exists()

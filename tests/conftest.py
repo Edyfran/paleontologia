@@ -355,11 +355,13 @@ def tela_do_portfolio(portfolio):
 
 
 def enviar_portfolio(client, portfolio, descricao="Peças novas", links="", **campos):
-    """POST do formulário. `nova_1` vira o campo `nova-1-arquivo`."""
+    """POST do formulário. `nova_1` e `foto` viram os campos `-arquivo`."""
     dados = {"descricao": descricao, "links": links}
     for nome, valor in campos.items():
         if nome.startswith("nova_") and len(nome) == 6:
             nome = f"nova-{nome[-1]}-arquivo"
+        elif nome == "foto":
+            nome = "foto-arquivo"
         dados[nome.replace("_", "-")] = valor
     with efetivando():
         return client.post(tela_do_portfolio(portfolio), dados)
@@ -1358,22 +1360,33 @@ def artesao_no_site(
     return criar_portfolio(vinculo, cat, descricao=descricao, links=list(links))
 
 
-def imagem_no_ar(
-    pasta, portfolio, cor="red", principal=False, descricao="", tamanho=(40, 30)
-):
-    """Imagem aprovada gravada direto, sem miniatura. Devolve o `Arquivo`.
-
-    Cores diferentes dão arquivos diferentes, que o PDF não junta em um só.
-    """
+def _arquivo_no_ar(pasta, portfolio, cor, tamanho):
+    """O arquivo no disco e a linha no banco, sem miniatura."""
     from catalogo.models import Arquivo
 
     (Path(pasta) / "portfolios").mkdir(parents=True, exist_ok=True)
     nome = f"portfolios/{secrets.token_hex(16)}.jpg"
     (Path(pasta) / nome).write_bytes(bytes_de_imagem(tamanho=tamanho, cor=cor))
-    arquivo = Arquivo.objects.create(portfolio=portfolio, arquivo=nome)
-    item = {"id": str(arquivo.pk), "descricao": descricao, "principal": principal}
+    return Arquivo.objects.create(portfolio=portfolio, arquivo=nome)
+
+
+def imagem_no_ar(pasta, portfolio, cor="red", descricao="", tamanho=(40, 30)):
+    """Foto de produto aprovada gravada direto. Devolve o `Arquivo`.
+
+    Cores diferentes dão arquivos diferentes, que o PDF não junta em um só.
+    """
+    arquivo = _arquivo_no_ar(pasta, portfolio, cor, tamanho)
+    item = {"id": str(arquivo.pk), "descricao": descricao}
     portfolio.imagens = [*portfolio.imagens, item]
     portfolio.save(update_fields=["imagens"])
+    return arquivo
+
+
+def foto_no_ar(pasta, portfolio, cor="blue", tamanho=(40, 30)):
+    """Foto do artesão aprovada gravada direto. Devolve o `Arquivo`."""
+    arquivo = _arquivo_no_ar(pasta, portfolio, cor, tamanho)
+    portfolio.foto = str(arquivo.pk)
+    portfolio.save(update_fields=["foto"])
     return arquivo
 
 

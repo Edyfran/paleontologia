@@ -7,6 +7,7 @@ processamento das imagens estão em test_catalogo_imagens.py.
 
 import copy
 import html
+import re
 import uuid
 
 import pytest
@@ -20,6 +21,7 @@ from conftest import (
     conferir_arquivos,
     criar_portfolio,
     decidir,
+    efetivando,
     em_paralelo,
     enviar_portfolio,
     envio_pendente,
@@ -31,6 +33,7 @@ from conftest import (
     retrato,
     tela_do_portfolio,
     tem_erro,
+    texto_visivel,
     vinculo_de,
 )
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -52,7 +55,7 @@ def portfolios():
 
     return list(
         Portfolio.objects.order_by("pk").values(
-            "vinculo_id", "categoria_id", "descricao", "links", "imagens"
+            "vinculo_id", "categoria_id", "descricao", "links", "foto", "imagens"
         )
     )
 
@@ -96,10 +99,8 @@ def test_segunda_categoria(client):
         (croche.vinculo_id, croche.categoria_id),
         (croche.vinculo_id, tecido.pk),
     ]
-    assert (
-        portfolios()[1] | {"descricao": "", "links": [], "imagens": []}
-        == (portfolios()[1])
-    )
+    vazio = {"descricao": "", "links": [], "foto": "", "imagens": []}
+    assert portfolios()[1] | vazio == portfolios()[1]
     assert not envios().exists()
     item = f"{croche.vinculo.usuario.username} (portfólio de Tecido)"
     assert itens_do_log() == [("criou", item, "", "artesaos")]
@@ -311,12 +312,15 @@ def test_formulario_do_portfolio(client):
     pagina = pagina_de(client, tela_do_portfolio(croche))
 
     assert 'enctype="multipart/form-data"' in pagina
-    nomes = ["descricao", "links", "principal", "csrfmiddlewaretoken"]
+    nomes = ["descricao", "links", "foto-arquivo", "csrfmiddlewaretoken"]
     nomes += [f"imagem-{uma}-descricao", f"imagem-{uma}-remover"]
     nomes += [f"nova-{n}-{c}" for n in (1, 2, 3) for c in ("arquivo", "descricao")]
     for nome in nomes:
         assert f'name="{nome}"' in pagina, nome
     assert 'name="nova-4-arquivo"' not in pagina
+    # A marcação de principal deixou de existir; sem foto, não há o que remover.
+    assert 'name="principal"' not in pagina
+    assert 'name="foto-remover"' not in pagina
     assert f"/painel/imagens/{uma}/" in pagina
 
 
@@ -324,7 +328,7 @@ def test_formulario_do_portfolio(client):
 
 
 def test_imagem_com_descricao(client):
-    """Conteúdo do portfólio, "Imagem com descrição": guarda as três coisas."""
+    """Conteúdo do portfólio, "Imagem com descrição": guarda as duas coisas."""
     _, croche = artesao_com_portfolio(client)
 
     resposta = enviar_portfolio(
@@ -336,18 +340,14 @@ def test_imagem_com_descricao(client):
         nova_2=arquivo_enviado(),
         nova_2_descricao="Bolsa azul",
         nova_3_descricao="sem arquivo, é ignorada",
-        principal="nova-2",
     )
     assert resposta.status_code == 302
     decidir(croche)
 
     descricao, links, imagens = conteudo(croche)
     assert (descricao, links) == ("Bolsas", [LINK, "http://exemplo.net/x"])
-    assert [(i["descricao"], i["principal"]) for i in imagens] == [
-        ("", False),
-        ("Bolsa azul", True),
-    ]
-    assert set(imagens[0]) == {"id", "descricao", "principal"}
+    assert [i["descricao"] for i in imagens] == ["", "Bolsa azul"]
+    assert set(imagens[0]) == {"id", "descricao"}
 
 
 @pytest.mark.parametrize(
@@ -368,7 +368,7 @@ def test_textos_no_limite(client, descricao, links):
     dados = envio_pendente(croche).dados
     assert dados["descricao"] == descricao
     assert dados["links"] == links.split()
-    assert dados["imagens"] == []
+    assert (dados["foto"], dados["imagens"]) == ("", [])
 
 
 @pytest.mark.parametrize(
@@ -431,7 +431,7 @@ def test_envio_e_aprovacao(client):
     assert conteudo(croche) == ("Primeira", [LINK], [])
     envio = envio_pendente(croche)
     assert (envio.autor, envio.secao.slug) == (usuario, "artesaos")
-    assert set(envio.dados) == {"descricao", "links", "imagens"}
+    assert set(envio.dados) == {"descricao", "links", "foto", "imagens"}
     pagina = pagina_de(client, tela_do_portfolio(croche))
     assert "Segunda" in pagina and "Primeira" not in pagina
 
@@ -487,13 +487,12 @@ def test_recusa_volta_ao_aprovado(client):
     assert "Aprovada" in pagina and "Recusada" not in pagina
 
 
-# Imagens do portfólio: manter, remover, principal e limites.
+# Imagens do portfólio: manter, remover e limites.
 
 
 def resumo(portfolio):
     return [
-        (i["id"], i["descricao"], i["principal"])
-        for i in envio_pendente(portfolio).dados["imagens"]
+        (i["id"], i["descricao"]) for i in envio_pendente(portfolio).dados["imagens"]
     ]
 
 
@@ -504,68 +503,32 @@ def tres(client, portfolio):
 def test_campos_ausentes_mantem_a_imagem(client):
     """Conteúdo do portfólio (design: sem os campos, a imagem fica como está)."""
     _, croche = artesao_com_portfolio(client)
-    a, b, c = tres(client, croche)
+    a, b = com_imagens(client, croche, 2)
     enviar_portfolio(client, croche, **{f"imagem-{b}-descricao": "Do meio"})
 
     # Parte do pendente, e não do aprovado; a nova entra no fim.
     enviar_portfolio(client, croche, nova_1=arquivo_enviado())
 
     imagens = resumo(croche)
-    assert imagens[:3] == [(a, "", True), (b, "Do meio", False), (c, "", False)]
-    assert imagens[3][0] not in (a, b, c)
-    assert [i["id"] for i in conteudo(croche)[2]] == [a, b, c]
+    assert imagens[:2] == [(a, ""), (b, "Do meio")]
+    assert imagens[2][0] not in (a, b)
+    assert [i["id"] for i in conteudo(croche)[2]] == [a, b]
 
 
-@pytest.mark.parametrize(
-    "remover, principal, esperada",
-    [
-        ([], None, "b"),
-        ([], "c", "c"),
-        (["a"], None, "b"),
-        (["c"], "c", "b"),
-        (["b"], None, "a"),
-        (["b"], "b", "a"),
-        (["a", "b"], None, "c"),
-        (["a"], "c", "c"),
-    ],
-)
-def test_escolha_da_principal(client, remover, principal, esperada):
-    """Conteúdo do portfólio (design: escolha da principal e casos-limite)."""
+@pytest.mark.parametrize("remover", ["a", "b", "c", "ab"])
+def test_remover_mantem_a_ordem(client, remover):
+    """Conteúdo do portfólio (design: a lista fica na ordem de exibição)."""
     _, croche = artesao_com_portfolio(client)
     ids = dict(zip("abc", tres(client, croche), strict=True))
-    enviar_portfolio(client, croche, principal=ids["b"])
-    decidir(croche)
     campos = {f"imagem-{ids[n]}-remover": "on" for n in remover}
-    if principal:
-        campos["principal"] = ids[principal]
 
     assert enviar_portfolio(client, croche, **campos).status_code == 302
 
-    imagens = resumo(croche)
-    assert [i[0] for i in imagens] == [ids[n] for n in "abc" if n not in remover]
-    assert [i[0] for i in imagens if i[2]] == [ids[esperada]]
-
-
-@pytest.mark.parametrize("principal", [None, "nova-3", str(uuid.UUID(int=1)), "lixo"])
-def test_primeiro_envio_sem_principal_valida(client, principal):
-    """Conteúdo do portfólio (design: sem principal atual, vale a primeira)."""
-    _, croche = artesao_com_portfolio(client)
-    campos = {"principal": principal} if principal else {}
-
-    resposta = enviar_portfolio(
-        client, croche, nova_1=arquivo_enviado(), nova_2=arquivo_enviado(), **campos
-    )
-
-    if resposta.status_code == 302:
-        assert [i[2] for i in resumo(croche)] == [True, False]
-    else:
-        # Só um valor que o formulário não oferece pode voltar como erro.
-        assert principal
-        nada_enviado(resposta)
+    assert [i[0] for i in resumo(croche)] == [ids[n] for n in "abc" if n not in remover]
 
 
 def test_remover_todas(client):
-    """Conteúdo do portfólio (design: sem imagens, não há principal)."""
+    """Conteúdo do portfólio (design: o portfólio pode ficar sem imagens)."""
     _, croche = artesao_com_portfolio(client)
     (uma,) = com_imagens(client, croche)
 
@@ -575,14 +538,21 @@ def test_remover_todas(client):
     assert len(conteudo(croche)[2]) == 1
 
 
-def test_limite_de_doze_imagens(client, midia):
-    """Conteúdo do portfólio (design: até 12 imagens)."""
+@pytest.mark.parametrize("com_foto", [False, True], ids=["sem-foto", "com-foto"])
+def test_quarta_foto(client, midia, com_foto):
+    """Conteúdo do portfólio, "Quarta foto": recusa e explica o limite."""
     _, croche = artesao_com_portfolio(client)
-    ids = com_imagens(client, croche, 12)
+    if com_foto:
+        enviar_portfolio(client, croche, foto=arquivo_enviado())
+    ids = tres(client, croche)
+    if com_foto:
+        ids.append(croche.foto)
 
     demais = enviar_portfolio(client, croche, nova_1=arquivo_enviado())
 
     assert demais.status_code == 200
+    assert tem_erro(demais)
+    assert re.search(r"máximo\D{0,10}(3|três)", texto_visivel(demais))
     assert not envios().filter(situacao="pendente").exists()
     conferir_arquivos(midia, ids)
 
@@ -593,7 +563,192 @@ def test_limite_de_doze_imagens(client, midia):
         **{f"imagem-{ids[0]}-remover": "on"},
     )
     assert troca.status_code == 302
-    assert len(resumo(croche)) == 12
+    assert len(resumo(croche)) == 3
+
+
+# A foto do artesão.
+
+
+def tres_novas():
+    return {f"nova_{n}": arquivo_enviado() for n in (1, 2, 3)}
+
+
+def foto_e_tres(client, portfolio):
+    """Foto e três produtos aprovados. Devolve (foto, [produtos])."""
+    resposta = enviar_portfolio(
+        client, portfolio, foto=arquivo_enviado(), **tres_novas()
+    )
+    assert resposta.status_code == 302, resposta.status_code
+    decidir(portfolio)
+    return portfolio.foto, [i["id"] for i in portfolio.imagens]
+
+
+def test_foto_do_artesao(client, midia):
+    """Conteúdo do portfólio, "Foto do artesão": as quatro vão juntas."""
+    _, croche = artesao_com_portfolio(client)
+
+    resposta = enviar_portfolio(client, croche, foto=arquivo_enviado(), **tres_novas())
+
+    assert resposta.status_code == 302
+    dados = envio_pendente(croche).dados
+    ids = [dados["foto"], *(i["id"] for i in dados["imagens"])]
+    assert len(dados["imagens"]) == 3 and len(set(ids)) == 4
+    assert envios().count() == 1
+    croche.refresh_from_db()
+    assert (croche.foto, croche.imagens) == ("", [])
+    conferir_arquivos(midia, ids)
+
+    decidir(croche)
+
+    assert croche.foto == dados["foto"]
+    assert croche.imagens == dados["imagens"]
+    conferir_arquivos(midia, ids)
+
+
+def test_formulario_com_foto(client):
+    """Conteúdo do portfólio (design: `foto-remover` e o aviso de foto pública)."""
+    _, croche = artesao_com_portfolio(client)
+    foto, _ = foto_e_tres(client, croche)
+
+    resposta = client.get(tela_do_portfolio(croche))
+
+    pagina = resposta.content.decode()
+    for nome in ("foto-arquivo", "foto-remover"):
+        assert f'name="{nome}"' in pagina, nome
+    assert f"/painel/imagens/{foto}/" in pagina
+    assert "públic" in texto_visivel(resposta)
+
+
+def test_sem_os_campos_a_foto_fica(client, midia):
+    """Conteúdo do portfólio, "Foto do artesão" (design: fica como está)."""
+    _, croche = artesao_com_portfolio(client)
+    foto, ids = foto_e_tres(client, croche)
+
+    assert enviar_portfolio(client, croche, "Só o texto").status_code == 302
+
+    assert envio_pendente(croche).dados["foto"] == foto
+    decidir(croche)
+    assert croche.foto == foto
+    conferir_arquivos(midia, [foto, *ids])
+
+
+@pytest.mark.parametrize("como", ["trocar", "remover"])
+def test_trocar_e_remover_a_foto(client, midia, como):
+    """Conteúdo do portfólio (design: arquivo novo troca; `foto-remover` tira)."""
+    _, croche = artesao_com_portfolio(client)
+    foto, ids = foto_e_tres(client, croche)
+    campos = {"foto": arquivo_enviado()} if como == "trocar" else {"foto_remover": "on"}
+
+    assert enviar_portfolio(client, croche, **campos).status_code == 302
+
+    nova = envio_pendente(croche).dados["foto"]
+    assert nova != foto
+    assert bool(nova) == (como == "trocar")
+    assert [i[0] for i in resumo(croche)] == ids
+    croche.refresh_from_db()
+    assert croche.foto == foto
+    decidir(croche)
+    assert croche.foto == nova
+    conferir_arquivos(midia, [*ids, *([nova] if nova else [])])
+
+
+@pytest.mark.parametrize("acao", ["aprovar", "recusar"])
+def test_envio_antigo_sem_foto(client, midia, acao):
+    """Conteúdo do portfólio (design: envio pendente antigo sem `foto`)."""
+    from aprovacao import servicos
+
+    usuario, croche = artesao_com_portfolio(client)
+    foto, ids = foto_e_tres(client, croche)
+    antigo = {"descricao": "Antigo", "links": [], "imagens": croche.imagens}
+    with efetivando():
+        servicos.enviar(usuario, croche, croche.vinculo.secao, antigo)
+    conferir_arquivos(midia, [foto, *ids])
+
+    decidir(croche, acao)
+
+    assert croche.foto == foto
+    conferir_arquivos(midia, [foto, *ids])
+
+
+def test_formulario_sobre_envio_antigo_sem_foto(client, midia):
+    """Conteúdo do portfólio (design: o envio sem `foto` não tira a aprovada)."""
+    from aprovacao import servicos
+
+    usuario, croche = artesao_com_portfolio(client)
+    foto, ids = foto_e_tres(client, croche)
+    antigo = {"descricao": "Antigo", "links": [], "imagens": croche.imagens}
+    servicos.enviar(usuario, croche, croche.vinculo.secao, antigo)
+
+    assert f"/painel/imagens/{foto}/" in pagina_de(client, tela_do_portfolio(croche))
+    assert enviar_portfolio(client, croche, "De novo").status_code == 302
+    decidir(croche)
+
+    assert (croche.descricao, croche.foto) == ("De novo", foto)
+    conferir_arquivos(midia, [foto, *ids])
+
+
+# A migração das imagens antigas.
+
+
+@VARIAS_CONEXOES
+def test_migracao_das_imagens():
+    """Conteúdo do portfólio (design: a principal na frente, sem a marcação,
+    e as três primeiras, no portfólio e nos envios pendentes).
+    """
+    from django.contrib.contenttypes.models import ContentType
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+
+    from aprovacao.models import Envio
+    from catalogo.models import Portfolio
+
+    pessoas = [personagem("artesao") for _ in range(2)]
+    vinculos = [vinculo_de(p, "artesaos") for p in pessoas]
+
+    def antigas(quantas, principal):
+        return [
+            {"id": str(uuid.uuid4()), "descricao": f"d{n}", "principal": n == principal}
+            for n in range(quantas)
+        ]
+
+    def novas(itens, *ordem):
+        return [{c: itens[n][c] for c in ("id", "descricao")} for n in ordem]
+
+    no_ar, proposta, poucas = antigas(5, 3), antigas(4, 2), antigas(2, 1)
+    executor = MigrationExecutor(connection)
+    finais = executor.loader.graph.leaf_nodes()
+    try:
+        antigo = [("catalogo", "0001_initial")]
+        executor.migrate(antigo)
+        apps = executor.loader.project_state(antigo).apps
+        Categoria = apps.get_model("catalogo", "Categoria")
+        Antigo = apps.get_model("catalogo", "Portfolio")
+        cat = Categoria.objects.create(nome="Barro", slug="barro")
+        um, outro = (
+            Antigo.objects.create(
+                vinculo_id=v.pk, categoria_id=cat.pk, descricao="x", imagens=itens
+            )
+            for v, itens in zip(vinculos, (no_ar, poucas), strict=True)
+        )
+        Envio.objects.create(
+            autor=pessoas[0],
+            secao=vinculos[0].secao,
+            tipo=ContentType.objects.get_for_model(Portfolio),
+            alvo_id=um.pk,
+            dados={"descricao": "y", "links": [], "imagens": proposta},
+        )
+    finally:
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(finais)
+
+    um, outro = (Portfolio.objects.get(pk=p.pk) for p in (um, outro))
+    assert um.imagens == novas(no_ar, 3, 0, 1)
+    assert outro.imagens == novas(poucas, 1, 0)
+    assert um.foto == outro.foto == ""
+    dados = Envio.pendentes.get().dados
+    assert dados["imagens"] == novas(proposta, 2, 0, 1)
+    assert (dados["descricao"], dados["links"]) == ("y", [])
 
 
 @pytest.mark.parametrize("campo", ["descricao", "remover"])
@@ -627,8 +782,7 @@ def test_imagem_de_outro_portfolio_no_formulario(client):
     (deles,) = com_imagens(outro_cliente, alheio)
     _, croche = artesao_com_portfolio(client, cat=categoria("Tecido"))
 
-    for campos in ({"principal": deles}, {f"imagem-{deles}-descricao": "minha"}):
-        enviar_portfolio(client, croche, **campos)
+    enviar_portfolio(client, croche, **{f"imagem-{deles}-descricao": "minha"})
 
     for envio in envios().filter(situacao="pendente"):
         assert envio.dados["imagens"] == []
@@ -645,9 +799,13 @@ def estragar(dados, caso, alheia):
         "id inexistente": lambda: imagens[1].update(id=str(uuid.uuid4())),
         "id que não é uuid": lambda: imagens[1].update(id="x"),
         "id de outro tipo": lambda: imagens[1].update(id=7),
-        "duas principais": lambda: imagens[1].update(principal=True),
-        "nenhuma principal": lambda: imagens[0].update(principal=False),
-        "principal de outro tipo": lambda: imagens[0].update(principal="sim"),
+        "marcação antiga": lambda: imagens[0].update(principal=True),
+        "imagem repetida": lambda: imagens[1].update(id=imagens[0]["id"]),
+        "foto repetida nas imagens": lambda: dados.update(foto=imagens[0]["id"]),
+        "foto de outro portfólio": lambda: dados.update(foto=alheia),
+        "foto inexistente": lambda: dados.update(foto=str(uuid.uuid4())),
+        "foto que não é uuid": lambda: dados.update(foto="x"),
+        "foto de outro tipo": lambda: dados.update(foto=7),
         "descrição de outro tipo": lambda: imagens[0].update(descricao=3),
         "descrição longa": lambda: imagens[0].update(descricao="d" * 301),
         "chave extra": lambda: imagens[0].update(arquivo="../x"),
@@ -655,8 +813,8 @@ def estragar(dados, caso, alheia):
         "item de outro tipo": lambda: imagens.append("x"),
         "imagens de outro tipo": lambda: dados.update(imagens="x"),
         "imagens em dicionário": lambda: dados.update(imagens={"a": 1}),
-        "treze imagens": lambda: imagens.extend(
-            {**imagens[1], "id": str(uuid.uuid4())} for _ in range(11)
+        "quatro imagens": lambda: imagens.extend(
+            {**imagens[1], "id": str(uuid.uuid4())} for _ in range(2)
         ),
         "descrição vazia": lambda: dados.update(descricao=""),
         "portfólio longo": lambda: dados.update(descricao="d" * 2001),
@@ -672,10 +830,12 @@ def estragar(dados, caso, alheia):
 
 CASOS = [
     "id de outro portfólio", "id inexistente", "id que não é uuid",
-    "id de outro tipo", "duas principais", "nenhuma principal",
-    "principal de outro tipo", "descrição de outro tipo", "descrição longa",
+    "id de outro tipo", "marcação antiga", "imagem repetida",
+    "foto repetida nas imagens", "foto de outro portfólio", "foto inexistente",
+    "foto que não é uuid", "foto de outro tipo",
+    "descrição de outro tipo", "descrição longa",
     "chave extra", "chave que falta", "item de outro tipo",
-    "imagens de outro tipo", "imagens em dicionário", "treze imagens",
+    "imagens de outro tipo", "imagens em dicionário", "quatro imagens",
     "descrição vazia", "portfólio longo", "seis links", "link javascript",
     "link longo", "link de outro tipo", "links em texto",
     "campo que não aceita envio",
@@ -690,7 +850,12 @@ def conjunto(client, midia):
     (deles,) = com_imagens(outro_cliente, alheio)
     usuario, croche = artesao_com_portfolio(client, cat=categoria("Tecido"))
     ids = com_imagens(client, croche, 2)
-    dados = {"descricao": "Válida", "links": [LINK], "imagens": croche.imagens}
+    dados = {
+        "descricao": "Válida",
+        "links": [LINK],
+        "foto": "",
+        "imagens": croche.imagens,
+    }
     return usuario, croche, copy.deepcopy(dados), deles, [deles, *ids]
 
 
@@ -717,7 +882,12 @@ def test_servico_confere_o_conjunto(conjunto, midia, caso):
 
 @pytest.mark.parametrize(
     "caso",
-    ["id de outro portfólio", "duas principais", "chave extra", "link javascript"],
+    [
+        "id de outro portfólio",
+        "foto repetida nas imagens",
+        "chave extra",
+        "link javascript",
+    ],
 )
 def test_servico_confere_de_novo_na_aprovacao(client, conjunto, midia, caso):
     """Portfólio passa por aprovação (design: conferência também ao aprovar)."""
@@ -742,21 +912,23 @@ def test_servico_confere_de_novo_na_aprovacao(client, conjunto, midia, caso):
 # Fila e log.
 
 
-def test_fila_mostra_categoria_links_e_miniaturas(client):
+def test_fila_mostra_categoria_links_foto_e_miniaturas(client):
     """Portfólio passa por aprovação (design: fila com o que está no ar e o novo)."""
     _, croche = artesao_com_portfolio(client)
     enviar_portfolio(
         client, croche, "No ar", f"{LINK}/no-ar",
         nova_1=arquivo_enviado(), nova_1_descricao="Legenda no ar",
+        foto=arquivo_enviado(),
     )  # fmt: skip
     decidir(croche)
-    velha = croche.imagens[0]["id"]
+    velha, foto_no_ar = croche.imagens[0]["id"], croche.foto
     enviar_portfolio(
         client, croche, "Proposta", f"{LINK}/proposto",
         nova_1=arquivo_enviado(), nova_1_descricao="Legenda proposta",
-        principal="nova-1", **{f"imagem-{velha}-remover": "on"},
+        foto=arquivo_enviado(), **{f"imagem-{velha}-remover": "on"},
     )  # fmt: skip
     nova = resumo(croche)[0][0]
+    foto_nova = envio_pendente(croche).dados["foto"]
     client.force_login(personagem("adm_artesaos"))
 
     pagina = pagina_de(client, FILA)
@@ -766,9 +938,8 @@ def test_fila_mostra_categoria_links_e_miniaturas(client):
         "Legenda no ar", "Legenda proposta",
     ):  # fmt: skip
         assert texto in pagina, texto
-    for uma in (velha, nova):
+    for uma in (velha, nova, foto_no_ar, foto_nova):
         assert f'src="/painel/imagens/{uma}/"' in pagina
-    assert "principal" in pagina.lower()
 
 
 def test_fila_escapa_o_html(client):

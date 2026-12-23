@@ -20,6 +20,7 @@ from conftest import (
     enviar_perfil,
     enviar_portfolio,
     envio_pendente,
+    foto_no_ar,
     imagem_no_ar,
     novo_guia,
     perfil_de,
@@ -94,8 +95,10 @@ def test_quadro_do_artesao(midia):
         redes=["https://example.net/perfil"],
         endereco="Rua de Exemplo, 10",
         publicar_endereco=True,
+        cidade="Cajazeiras - PB",
     )
-    principal = imagem_no_ar(midia, portfolio, principal=True, descricao="Bolsa azul")
+    foto = foto_no_ar(midia, portfolio, cor="green")
+    primeira = imagem_no_ar(midia, portfolio, descricao="Bolsa azul")
     outra = imagem_no_ar(midia, portfolio, cor="blue")
 
     resposta = ler(pagina_da(cat))
@@ -108,6 +111,7 @@ def test_quadro_do_artesao(midia):
         "Peças de exemplo.",
         "(83) 3333-0000",
         "Rua de Exemplo, 10",
+        "Cajazeiras - PB",
     ):
         assert trecho in texto, trecho
     assert 'href="https://wa.me/5583988880000"' in pagina
@@ -117,9 +121,11 @@ def test_quadro_do_artesao(midia):
         assert f'rel="{REL}"' in marca
     assert 'alt="Bolsa azul"' in pagina
     assert 'alt="Trabalho de Ana de Exemplo"' in pagina
+    assert 'alt="Foto de Ana de Exemplo"' in pagina
+    assert f"/artesanato/imagens/{foto.pk}" in pagina
     assert f'/artesanato/imagens/{outra.pk}/miniatura.jpg"' in pagina
     assert f'href="{pdf_da(cat)}"' in pagina
-    for arquivo in (principal, outra):
+    for arquivo in (primeira, outra):
         assert f'href="/artesanato/imagens/{arquivo.pk}/"' in pagina
 
 
@@ -130,6 +136,9 @@ def test_o_que_esta_vazio_nao_deixa_rotulo():
 
     pagina = fonte(pagina_da(cat))
 
+    # Sem foto e sem produtos, não há moldura de imagem.
+    assert "/artesanato/imagens/" not in pagina
+    assert "Foto de" not in pagina
     for trecho in ("WhatsApp", "Telefone", "E-mail", "Endereço", "Redes"):
         assert trecho not in pagina, trecho
     for trecho in ("wa.me", "mailto:", "tel:"):
@@ -140,7 +149,7 @@ def test_endereco_sem_a_opcao(midia):
     """Página pública da categoria (design: só `endereco_publico`)."""
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat, endereco="Rua Reservada, 7")
-    arquivo = imagem_no_ar(midia, portfolio, principal=True)
+    arquivo = imagem_no_ar(midia, portfolio)
 
     for endereco in (LISTA, pagina_da(cat), f"/artesanato/imagens/{arquivo.pk}/"):
         assert "Rua Reservada" not in fonte(endereco), endereco
@@ -150,9 +159,7 @@ def test_abrir_imagem(midia):
     """Página pública da categoria, "Abrir imagem": abre com a descrição."""
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat)
-    arquivo = imagem_no_ar(
-        midia, portfolio, principal=True, descricao="Bolsa de fio azul"
-    )
+    arquivo = imagem_no_ar(midia, portfolio, descricao="Bolsa de fio azul")
     endereco = f"/artesanato/imagens/{arquivo.pk}/"
     assert f'href="{endereco}"' in fonte(pagina_da(cat))
 
@@ -186,6 +193,7 @@ def test_so_o_que_foi_aprovado(client):
         "https://example.org/pendente",
         nova_1=arquivo_enviado(),
         nova_1_descricao="Legenda pendente",
+        foto=arquivo_enviado(),
     )
     enviar_perfil(
         croche.vinculo.usuario,
@@ -193,17 +201,18 @@ def test_so_o_que_foi_aprovado(client):
     )
     perfil_de(croche.vinculo, nome_publico="Nome aprovado")
     nova = envio_pendente(croche).dados["imagens"][1]["id"]
+    foto = envio_pendente(croche).dados["foto"]
 
     paginas = fonte(LISTA) + fonte(pagina_da(cat))
     paginas += fonte(f"/artesanato/imagens/{aprovada}/")
     no_pdf = textos_de(pdf.dados(cat))
 
-    for trecho in ("pendente", "Nome proposto", "Proposta", nova):
+    for trecho in ("pendente", "Nome proposto", "Proposta", nova, foto):
         assert trecho not in paginas, trecho
         assert trecho not in no_pdf, trecho
     assert "Texto aprovado" in paginas and "Texto aprovado" in no_pdf
     visitante = Client()
-    for endereco in tres_enderecos(nova):
+    for endereco in [*tres_enderecos(nova), *tres_enderecos(foto)]:
         assert visitante.get(endereco).status_code == 404, endereco
 
 
@@ -224,13 +233,14 @@ def test_imagem_pendente_no_endereco_publico(client, quem):
 
 
 def test_imagem_inexistente_ou_fora_da_lista(midia):
-    """Página pública da categoria (design: só se o `id` está em `imagens`)."""
+    """Página pública da categoria (design: só o que está em `imagens` ou `foto`)."""
     portfolio = artesao_no_site(categoria_com_cor())
-    arquivo = imagem_no_ar(midia, portfolio, principal=True)
-    portfolio.imagens = []
+    arquivo = imagem_no_ar(midia, portfolio)
+    foto = foto_no_ar(midia, portfolio)
+    portfolio.imagens, portfolio.foto = [], ""
     portfolio.save()
 
-    for pk in (arquivo.pk, uuid.uuid4()):
+    for pk in (arquivo.pk, foto.pk, uuid.uuid4()):
         for endereco in tres_enderecos(pk):
             assert Client().get(endereco).status_code == 404, endereco
 
@@ -270,8 +280,9 @@ def test_quem_sai_do_site(midia, motivo):
     """Página pública da categoria, "Papel retirado" (e o que é público, design)."""
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat)
-    arquivo = imagem_no_ar(midia, portfolio, principal=True)
-    enderecos = tres_enderecos(arquivo.pk)
+    arquivo = imagem_no_ar(midia, portfolio)
+    foto = foto_no_ar(midia, portfolio)
+    enderecos = [*tres_enderecos(arquivo.pk), *tres_enderecos(foto.pk)]
     for endereco in enderecos:
         ler(endereco)
 
@@ -363,7 +374,7 @@ def test_texto_do_artesao_e_escapado(midia):
     portfolio = artesao_no_site(
         cat, nome=f"N{ataque}", descricao=f"D{ataque}", apresentacao=f"A{ataque}"
     )
-    arquivo = imagem_no_ar(midia, portfolio, principal=True, descricao=f"L{ataque}")
+    arquivo = imagem_no_ar(midia, portfolio, descricao=f"L{ataque}")
 
     for endereco in (LISTA, pagina_da(cat), f"/artesanato/imagens/{arquivo.pk}/"):
         assert "<script>alert" not in fonte(endereco), endereco
@@ -375,7 +386,7 @@ def test_so_get_e_head(midia, metodo):
     """Página pública da categoria (design: endereços públicos só GET e HEAD)."""
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat)
-    arquivo = imagem_no_ar(midia, portfolio, principal=True)
+    arquivo = imagem_no_ar(midia, portfolio)
     enderecos = [LISTA, pagina_da(cat), *tres_enderecos(arquivo.pk)]
 
     for endereco in [*enderecos, COMPLETO, pdf_da(cat)]:
@@ -386,7 +397,7 @@ def test_nada_fica_em_cache(midia):
     """Página pública da categoria, "Papel retirado" (design: `no-cache`)."""
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat)
-    arquivo = imagem_no_ar(midia, portfolio, principal=True)
+    arquivo = imagem_no_ar(midia, portfolio)
 
     for endereco in (LISTA, pagina_da(cat), *tres_enderecos(arquivo.pk)):
         assert "no-cache" in ler(endereco)["Cache-Control"], endereco
@@ -425,9 +436,37 @@ def test_artesanato_no_menu_publico():
 def test_painel_continua_fechado(midia):
     """Página pública da categoria (design: o endereço do painel não mudou)."""
     portfolio = artesao_no_site(categoria_com_cor())
-    arquivo = imagem_no_ar(midia, portfolio, principal=True)
+    arquivo = imagem_no_ar(midia, portfolio)
     assert vinculo_de(portfolio.vinculo.usuario, "artesaos")
 
     resposta = Client().get(f"/painel/imagens/{arquivo.pk}/")
 
     assert resposta.status_code in (302, 403)
+
+
+def test_foto_do_artesao_publica(midia):
+    """Página pública da categoria (design: a foto aprovada, "Foto de <nome>")."""
+    cat = categoria_com_cor()
+    portfolio = artesao_no_site(cat)
+    foto = foto_no_ar(midia, portfolio)
+
+    for endereco in tres_enderecos(foto.pk):
+        ler(endereco)
+    pagina = fonte(f"/artesanato/imagens/{foto.pk}/")
+    assert 'alt="Foto de Ana de Exemplo"' in pagina
+    assert 'alt="Foto de Ana de Exemplo"' in fonte(pagina_da(cat))
+
+
+def test_pegada_e_tecnicas_na_pagina_da_categoria():
+    """Página pública da categoria (design: a pegada na cor dela e as técnicas)."""
+    cat = categoria_com_cor("Tecido", "verde")
+    cat.tecnicas = "Crochê, Macramê"
+    cat.save()
+    artesao_no_site(cat)
+
+    resposta = ler(pagina_da(cat))
+
+    assert "Crochê, Macramê" in texto_visivel(resposta)
+    pagina = resposta.content.decode()
+    assert "catalogo/pegada-verde" in pagina
+    assert "catalogo/pegada-roxo" not in pagina

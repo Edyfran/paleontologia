@@ -63,8 +63,8 @@ Telefone e redes são públicos, e o endereço só com a opção de publicar lig
 | Endereço | Uso | Quem |
 | --- | --- | --- |
 | `/painel/categorias/` | lista, em ordem alfabética | administra `artesaos` |
-| `/painel/categorias/nova/` | cria (`nome`) | administra `artesaos` |
-| `/painel/categorias/<id>/` | renomeia (`nome`) | administra `artesaos` |
+| `/painel/categorias/nova/` | cria (`nome`, `cor`, `tecnicas`) | administra `artesaos` |
+| `/painel/categorias/<id>/` | altera (`nome`, `cor`, `tecnicas`) | administra `artesaos` |
 | `/painel/portfolio/<id do vínculo>/` | painel do artesão; `?categoria=<slug>` escolhe o portfólio | dono do vínculo |
 | `/painel/portfolio/<id do vínculo>/novo/` | cria o portfólio (`categoria`, com o slug) | dono do vínculo |
 | `/painel/imagens/<uuid>/` | imagem | dono e quem administra `artesaos` |
@@ -74,7 +74,7 @@ Telefone e redes são públicos, e o endereço só com a opção de publicar lig
 - **Painel do artesão:** no alto, os dados pessoais (nome público e apresentação aprovados, com o link para editar), iguais em qualquer categoria. Abaixo, a escolha da categoria entre os portfólios que ele tem e o formulário do escolhido. Sem `?categoria`, abre o primeiro em ordem alfabética. Categoria em que ele não tem portfólio responde 404. Sem nenhum portfólio, convida a criar.
 - **Formulário (POST no mesmo endereço, com `?categoria=`):** `descricao` (obrigatória, até 2.000), `links` (um por linha), e as imagens. Começa pelo envio pendente, ou pelo aprovado se não houver.
   - Cada imagem já existente: `imagem-<uuid>-descricao` (até 300, opcional) e `imagem-<uuid>-remover` (caixa). Se os campos dela não vierem, ela fica como está.
-  - Foto do artesão: `foto-arquivo` e, se já houver uma, `foto-remover` (caixa). Arquivo novo troca a que havia. Sem nenhum dos dois, fica como está. O formulário avisa que a foto é pública.
+  - Foto do artesão: `foto-arquivo` e, se já houver uma, `foto-remover` (caixa). Arquivo novo troca a que havia, mesmo com a caixa marcada. Sem nenhum dos dois, fica como está. O formulário avisa que a foto é pública.
   - Três lugares para fotos novas de produtos: `nova-1-arquivo`, `nova-1-descricao`, até `nova-3-...`. Descrição sem arquivo é ignorada.
   - Mais de 3 fotos de produtos no total volta com erro. Se outra aba mudou o portfólio e uma imagem sumiu, volta com a mensagem para recarregar a página, sem gravar nada.
 - Menu: "Categorias" para quem administra `artesaos`, "Meus portfólios" para o artesão.
@@ -107,7 +107,7 @@ Um portfólio está no site quando tem `descricao`, o vínculo é de artesão, a
 - **`Categoria.tecnicas`** (até 200, opcional): texto livre, com vírgulas, que aparece na página da categoria e na abertura dela no PDF. Vai no formulário de criar e de editar; mudar grava no log `técnicas` em `detalhe`, sem o texto.
 - **`contas.Perfil.cidade`** (até 80, opcional, só no perfil de artesão): pública e com aprovação, como "Sousa - PB" no catálogo. É separada do endereço, que tem a opção de publicar.
 - **`Categoria.cor`**: `terracota`, `ocre`, `verde`, `azul` ou `roxo`, escolhida ao criar e ao renomear. O formulário de categoria nova sugere a menos usada. A migração distribui as cores entre as categorias que já existem, em ordem alfabética, na ordem acima e em ciclo, e pode ser desfeita. Sem cor, ou com cor fora da lista, o formulário volta com erro. As cores em si ficam no CSS e no arquivo de estilo do PDF.
-- **Migração das imagens:** a principal vai para a frente, a marcação sai e ficam as três primeiras, no portfólio e nos envios pendentes.
+- **Migração das imagens:** a principal vai para a frente, a marcação sai e ficam as três primeiras, no portfólio e nos envios pendentes. A linha e o arquivo das que saíram são apagados, se não estão em uso no outro. Dá para voltar atrás: a volta põe a marcação na primeira.
 - **`Arquivo.miniatura`**: JPEG de até 640 px no lado maior, sem aumentar imagem menor, em `portfolios/`, feito no mesmo processo separado que regrava a imagem, e apagado junto com ela. Vazio nas imagens de antes: aí vale a imagem inteira.
 - **`Credito`** (`grupo` `equipe` ou `realizador`, `nome` até 120, `imagem` opcional, `ordem`): quem aparece nas duas últimas páginas do PDF. A imagem passa pelo mesmo `processar`, até 10 MB, e o arquivo antigo sai do disco ao trocar ou excluir. É guardada em `media/catalogo-creditos/`. No máximo 30 por grupo.
 - **`PdfGuardado`** (`categoria`, única, vazia no completo; `impressao`; `arquivo`; `criado_em`). O arquivo tem nome sorteado em `media/catalogo/`.
@@ -136,7 +136,7 @@ Só GET e HEAD, com `Cache-Control: no-cache`, para o que saiu do ar sumir no pe
 
 `/painel/catalogo/` lista os dois grupos, com botões para incluir (`/painel/catalogo/novo/`), alterar (`/painel/catalogo/<id>/`) e excluir (`/painel/catalogo/<id>/excluir/`, POST depois de confirmar na tela). O Nginx aceita até 11 MB em `/painel/catalogo/`, com os limites de pedidos dos outros envios, menos na imagem, que a lista mostra várias vezes. Campos: `grupo`, `nome`, `ordem` (número de 0 a 999), `imagem` e, se já houver uma, `remover_imagem`. A imagem aparece no painel por `/painel/catalogo/<id>/imagem.jpg`. Tudo só para quem administra `artesaos`, com link "Equipe e realizadores" no menu. O formulário avisa que o nome e a imagem saem no PDF público e que é preciso ter autorização de cada pessoa e instituição.
 
-Log, na seção `artesaos`: `criou`, `alterou` (com os nomes dos campos em `detalhe`) e `excluiu`, com `item` "Equipe do catálogo: <nome>" ou "Realizador do catálogo: <nome>". Categoria com cor trocada: `alterou`, `Categoria <nome>`, `detalhe` "cor: <nova>"; se o nome também muda, "antes: <antigo>; cor: <nova>".
+Log, na seção `artesaos`: `criou`, `alterou` (com os nomes dos campos em `detalhe`) e `excluiu`, com `item` "Equipe do catálogo: <nome>" ou "Realizador do catálogo: <nome>". Categoria com cor trocada: `alterou`, `Categoria <nome>`, `detalhe` "cor: <nova>"; se mais de um muda, separados por "; ", nesta ordem: "antes: <antigo>; cor: <nova>; técnicas". Ao criar, sem `detalhe`.
 
 ### O PDF
 
@@ -158,6 +158,6 @@ Log, na seção `artesaos`: `criou`, `alterou` (com os nomes dos campos em `deta
 ### Comandos de carga
 
 - **`carregar_realizadores`** cadastra as seis instituições do catálogo, com os logos de `realizadores/`, só se ainda não houver nenhum realizador. São dados de verdade e podem ir ao ar. A equipe não vem no código, porque são nomes de pessoas: cadastra-se pelo painel.
-- **`carregar_exemplos`** cria as cinco categorias do catálogo que faltarem (Têxtil, Escultura e Modelagem, Reciclagem e Metais, Artes Visuais e Fibras Naturais, com cor e técnicas) e dez artesãos, dois em cada, já aprovados, com foto e três fotos de produtos desenhadas pelo próprio comando, com a palavra "EXEMPLO". Os nomes são claramente inventados, os telefones usam o prefixo `(83) 90000-`, que não é de ninguém, e os e-mails, `example.com`. As contas se chamam `exemplo-catalogo-01` a `-10`, sem senha utilizável, então ninguém entra com elas. Rodar de novo não duplica.
+- **`carregar_exemplos`** cria as cinco categorias do catálogo que faltarem (Têxtil, Escultura e Modelagem, Reciclagem e Metais, Artes Visuais e Fibras Naturais, com cor e técnicas) e dez artesãos, dois em cada, já aprovados, com foto e três fotos de produtos desenhadas pelo próprio comando, com a palavra "EXEMPLO". Os nomes são claramente inventados, os telefones usam o prefixo `(83) 90000-`, que não é de ninguém, e os e-mails, `example.com`. As contas se chamam `exemplo-catalogo-01` a `-10`, sem senha utilizável, então ninguém entra com elas. Rodar de novo não duplica. Uma conta com um desses nomes e senha utilizável é de alguém: o comando avisa e não mexe nela. A gravação é direta, sem envio nem aprovador, e não entra no log, que registra ações de pessoas.
 - **Proteção:** só roda com `PORTAL_EXEMPLOS=1` no ambiente, que não vem ligado e está explicado em `.env.exemplo`. Sem isso, sai com erro e não grava nada.
 - **`apagar_exemplos`** roda sempre. Apaga só as dez contas, pelo nome exato e se continuam sem senha utilizável, com portfólios, envios e arquivos. As categorias ficam.

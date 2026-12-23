@@ -6,18 +6,23 @@ só o formato, as folhas e as imagens.
 """
 
 import base64
+import html
 import json
 import re
+from collections import Counter
 
 import pytest
 from conftest import (
+    CORES,
     RAIZ,
+    _descomprimido,
     artesao_no_site,
     atualizar_pdfs,
     bytes_de_imagem,
     categoria_com_cor,
     criar_portfolio,
     folhas,
+    foto_no_ar,
     imagem_no_ar,
     larguras_das_imagens,
     pdfs_guardados,
@@ -27,7 +32,8 @@ from conftest import (
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("senhas_rapidas", "midia")]
 
-CORES_DE_FOTO = ("red", "blue", "green", "yellow", "purple", "orange")
+# Larguras que nenhuma arte tem, para achar as fotos entre as imagens do PDF.
+FOTO, PRODUTOS = 37, (38, 39, 41)
 
 
 def dados(cat):
@@ -48,19 +54,47 @@ def credito(grupo, nome, ordem=1, **campos):
     return Credito.objects.create(grupo=grupo, nome=nome, ordem=ordem, **campos)
 
 
-def seis_imagens(pasta, portfolio):
-    """A principal é a terceira da lista; as outras cinco são comuns."""
-    return [
-        imagem_no_ar(pasta, portfolio, cor=cor, principal=n == 2)
-        for n, cor in enumerate(CORES_DE_FOTO)
-    ]
+def fotos_completas(pasta, portfolio):
+    """A foto do artesão e três produtos, cada um com a sua largura."""
+    foto_no_ar(pasta, portfolio, tamanho=(FOTO, 30))
+    for largura, cor in zip(PRODUTOS, ("red", "green", "yellow"), strict=True):
+        imagem_no_ar(pasta, portfolio, cor=cor, tamanho=(largura, 30))
+
+
+@pytest.fixture
+def montados(monkeypatch):
+    """O que o WeasyPrint recebe: o HTML de cada PDF e o que ele abre."""
+    import weasyprint
+
+    vistos = {"html": [], "abertos": []}
+    original = weasyprint.HTML.__init__
+
+    def espiar(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        vistos["html"].append(kwargs.get("string") or args[0])
+        buscar = self.url_fetcher.fetch
+
+        def fetch(url, *a, **k):
+            vistos["abertos"].append(url)
+            return buscar(url, *a, **k)
+
+        self.url_fetcher.fetch = fetch
+
+    monkeypatch.setattr(weasyprint.HTML, "__init__", espiar)
+    return vistos
+
+
+def texto_de(pagina):
+    """O texto que sai no PDF, sem marcação, com os espaços juntados."""
+    pagina = re.sub(r"(?s)<(style|head)\b.*?</\1>", " ", pagina)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", pagina)).split())
 
 
 def test_dados_em_listas_e_textos_simples(midia):
     """PDF sempre em dia (design: `dados` devolve listas e textos simples)."""
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat)
-    imagem_no_ar(midia, portfolio, principal=True)
+    fotos_completas(midia, portfolio)
     credito("equipe", "Pessoa da equipe")
 
     json.dumps(dados(cat))
@@ -80,6 +114,7 @@ def test_ficha_do_artesao():
         redes=["https://example.net/perfil"],
         endereco="Rua de Exemplo, 10",
         publicar_endereco=True,
+        cidade="Cajazeiras - PB",
     )
 
     texto = textos_de(dados(cat))
@@ -93,6 +128,7 @@ def test_ficha_do_artesao():
         "atelie@example.org",
         "https://example.net/perfil",
         "Rua de Exemplo, 10",
+        "Cajazeiras - PB",
     ):
         assert trecho in texto, trecho
     assert "conta-de-acesso@example.com" not in texto
@@ -106,48 +142,131 @@ def test_endereco_nao_publicado():
     assert "Rua Reservada" not in textos_de(dados(cat))
 
 
-def test_muitas_imagens(midia):
-    """Ficha do artesão no PDF, "Muitas imagens": principal e três primeiras."""
+def test_ficha_completa(midia):
+    """Ficha do artesão no PDF, "Ficha completa": a foto e os três produtos."""
     cat = categoria_com_cor()
-    portfolio = artesao_no_site(cat)
-    seis_imagens(midia, portfolio)
+    fotos_completas(midia, artesao_no_site(cat))
 
     for pdf in gerados().values():
-        assert len(larguras_das_imagens(pdf)) == 4
+        larguras = larguras_das_imagens(pdf)
+        for largura in (FOTO, *PRODUTOS):
+            assert larguras.count(largura) == 1, largura
 
 
-def test_quais_imagens_entram(midia):
-    """Ficha do artesão no PDF, "Muitas imagens": quarta e quinta ficam fora."""
+@pytest.mark.parametrize("o_que", ["foto", "produto"])
+def test_cada_foto_entra_nos_dados(midia, o_que):
+    """Ficha do artesão no PDF: mudar qualquer das fotos muda o que o PDF mostra."""
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat)
-    seis_imagens(midia, portfolio)
-    todas = list(portfolio.imagens)
-    completo = dados(cat)
+    antes = dados(cat)
 
-    def com(imagens):
-        portfolio.imagens = imagens
-        portfolio.save()
-        return dados(cat)
+    (foto_no_ar if o_que == "foto" else imagem_no_ar)(midia, portfolio)
 
-    # Comuns, na ordem: 0, 1, 3, 4, 5. A principal é a 2.
-    assert com(todas[:4] + todas[5:]) == completo, "a quarta comum não aparece"
-    assert com(todas[:5]) == completo, "a quinta comum não aparece"
-    for fora in (0, 1, 2, 3):
-        resto = todas[:fora] + todas[fora + 1 :]
-        if fora == 2:
-            resto = [resto[0] | {"principal": True}, *resto[1:]]
-        assert com(resto) != completo, f"a imagem {fora} aparece"
+    assert dados(cat) != antes
+
+
+def test_fotos_faltando(midia, montados):
+    """Ficha do artesão no PDF, "Fotos faltando": completa no resto, sem moldura
+    vazia; o quadro da foto mostra a pegada da categoria.
+    """
+    cat = categoria_com_cor("Tecido", "verde")
+    portfolio = artesao_no_site(cat, telefone="(83) 3333-0000")
+    atualizar_pdfs()
+    sem = montados["html"][-1]
+
+    texto = texto_de(sem)
+    for trecho in ("Ana de Exemplo", "Peças de exemplo.", "(83) 3333-0000"):
+        assert trecho in texto, trecho
+    for marca in re.findall(r"<img\b[^>]*>", sem):
+        assert re.search(r'\bsrc="[^"]+"', marca), marca
+    assert "Foto de" not in sem and "Trabalho de" not in sem
+
+    foto_no_ar(midia, portfolio, tamanho=(FOTO, 30))
+    atualizar_pdfs()
+    com = montados["html"][-1]
+
+    assert sem.count("pegada-verde") == com.count("pegada-verde") + 1
+
+
+@pytest.mark.parametrize(
+    "quantos, frase",
+    [(1, "1 artesão neste capítulo"), (2, "2 artesãos neste capítulo")],
+)
+def test_abertura_da_categoria(montados, quantos, frase):
+    """Abertura da categoria no PDF, "Técnicas": as duas e quantos artesãos há."""
+    cat = categoria_com_cor("Têxtil", "azul")
+    cat.tecnicas = "Crochê, Macramê"
+    cat.save()
+    for n in range(quantos):
+        artesao_no_site(cat, nome=f"Pessoa {n}")
+
+    atualizar_pdfs()
+
+    assert "Crochê, Macramê" in textos_de(dados(cat))
+    assert len(montados["html"]) == 2
+    for pagina in montados["html"]:
+        texto = texto_de(pagina)
+        assert "Têxtil" in texto and "Crochê, Macramê" in texto
+        assert frase in texto
+        assert "Sousa · PB" in texto
+
+
+def test_titulos_das_ultimas_paginas(montados):
+    """Equipe e realizadores: cada grupo com alguém tem a sua página, com o título."""
+    cat = categoria_com_cor()
+    artesao_no_site(cat)
+    titulos = ("Quem desenvolveu este livro", "Realizadores")
+    atualizar_pdfs()
+    assert not any(t in texto_de(montados["html"][-1]) for t in titulos)
+
+    credito("equipe", "Pessoa da equipe")
+    credito("realizador", "Instituição de Exemplo")
+    atualizar_pdfs()
+
+    assert all(t in texto_de(montados["html"][-1]) for t in titulos)
+
+
+def test_contato_com_texto_alternativo(montados):
+    """Ficha do artesão no PDF (design: ícones com texto alternativo)."""
+    cat = categoria_com_cor()
+    artesao_no_site(
+        cat,
+        telefone="(83) 3333-0000",
+        whatsapp="(83) 98888-0000",
+        email_publico="atelie@example.org",
+    )
+
+    atualizar_pdfs()
+
+    for rotulo in ("Telefone", "WhatsApp", "E-mail"):
+        assert rotulo in montados["html"][-1], rotulo
+
+
+def test_pagina_em_16_por_9():
+    """PDF pronto para baixar (design: a proporção do catálogo de referência)."""
+    artesao_no_site(categoria_com_cor())
+
+    for pdf in gerados().values():
+        caixas = re.findall(
+            rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)", _descomprimido(pdf)
+        )
+        assert caixas
+        for largura, altura in caixas:
+            assert float(largura) / float(altura) == pytest.approx(16 / 9, rel=0.01)
 
 
 def test_imagens_reduzidas_no_pdf(midia):
     """Ficha do artesão no PDF (design: as imagens entram reduzidas)."""
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat)
-    imagem_no_ar(midia, portfolio, principal=True, tamanho=(2000, 1500))
+    sem = {k: Counter(larguras_das_imagens(p)) for k, p in gerados().items()}
+    foto_no_ar(midia, portfolio, tamanho=(2000, 1500))
+    imagem_no_ar(midia, portfolio, tamanho=(2000, 1600))
 
-    for pdf in gerados().values():
-        (largura,) = larguras_das_imagens(pdf)
-        assert largura < 2000
+    for chave, pdf in gerados().items():
+        novas = list((Counter(larguras_das_imagens(pdf)) - sem[chave]).elements())
+        assert len(novas) == 2, novas
+        assert all(largura < 2000 for largura in novas), novas
 
 
 def test_so_o_que_esta_no_site(midia):
@@ -218,7 +337,7 @@ def test_equipe_e_realizadores_no_pdf(midia):
     artesao_no_site(cat)
     (midia / "catalogo-creditos").mkdir(parents=True)
     (midia / "catalogo-creditos" / "um.jpg").write_bytes(
-        bytes_de_imagem(tamanho=(40, 30), cor="green")
+        bytes_de_imagem(tamanho=(FOTO, 30), cor="green")
     )
     credito("equipe", "Segunda na ordem", ordem=2)
     credito("equipe", "Zélia primeira", ordem=1)
@@ -229,12 +348,12 @@ def test_equipe_e_realizadores_no_pdf(midia):
     assert "Instituição de Exemplo" in texto
     assert texto.index("Zélia primeira") < texto.index("Segunda na ordem")
     for pdf in gerados().values():
-        assert len(larguras_das_imagens(pdf)) == 1
+        assert larguras_das_imagens(pdf).count(FOTO) == 1
 
 
 def test_texto_do_artesao_nao_vira_marcacao(midia):
     """Ficha do artesão no PDF (design: todo texto é escapado)."""
-    foto = base64.b64encode(bytes_de_imagem()).decode()
+    foto = base64.b64encode(bytes_de_imagem(tamanho=(FOTO, 30))).decode()
     cat = categoria_com_cor()
     artesao_no_site(
         cat,
@@ -243,7 +362,7 @@ def test_texto_do_artesao_nao_vira_marcacao(midia):
     )
 
     for pdf in gerados().values():
-        assert larguras_das_imagens(pdf) == []
+        assert FOTO not in larguras_das_imagens(pdf)
 
 
 def test_buscador_recusa_o_que_nao_e_do_catalogo(midia, monkeypatch):
@@ -260,7 +379,7 @@ def test_buscador_recusa_o_que_nao_e_do_catalogo(midia, monkeypatch):
     monkeypatch.setattr(weasyprint.HTML, "__init__", espiar)
     cat = categoria_com_cor()
     portfolio = artesao_no_site(cat)
-    fora = imagem_no_ar(midia, portfolio, principal=True)
+    fora = imagem_no_ar(midia, portfolio)
     # O arquivo existe, mas não está em `imagens`: é como uma imagem pendente.
     portfolio.imagens = []
     portfolio.save()
@@ -281,14 +400,41 @@ def test_buscador_recusa_o_que_nao_e_do_catalogo(midia, monkeypatch):
                 buscar(endereco)
 
 
+ARTES = [
+    "capa.jpg",
+    "faixa.png",
+    "morro-areia.png",
+    "morro-claro.png",
+    "morro-ocre.png",
+    "morro-terracota.png",
+    "seixos.png",
+    "vale-dos-dinossauros.png",
+    *(f"pegada-{cor}.png" for cor in CORES),
+    *(
+        f"realizadores/{nome}.png"
+        for nome in ("fapesq", "governo-da-paraiba", "ifpb", "uepb", "ufcg", "ufpb")
+    ),
+]
+
+
 def test_artes_e_fonte_no_repositorio():
     """PDF pronto para baixar (design: artes, fonte JetBrains Mono e licença)."""
-    arte = RAIZ / "templates" / "catalogo" / "pdf" / "arte"
-    for nome in ("capa.svg", "pegada.svg", "faixa.svg"):
-        assert (arte / nome).is_file(), nome
+    for nome in ARTES:
+        assert (RAIZ / "catalogo" / "static" / "catalogo" / nome).is_file(), nome
     fontes = [p for p in (RAIZ / "catalogo" / "fontes").glob("*") if p.is_file()]
     letras = [p for p in fontes if p.suffix.lower() in (".ttf", ".otf", ".woff2")]
     assert letras and len(fontes) > len(letras), "faltam a fonte ou a licença"
+
+
+def test_o_pdf_usa_as_artes(montados):
+    """PDF pronto para baixar (design: capa, faixa e a pegada na cor da categoria)."""
+    artesao_no_site(categoria_com_cor("Tecido", "verde"))
+
+    atualizar_pdfs()
+
+    abertos = "\n".join(montados["abertos"])
+    for nome in ("capa.jpg", "faixa.png", "pegada-verde.png"):
+        assert nome in abertos, nome
 
 
 def test_pango_na_imagem_e_na_verificacao():

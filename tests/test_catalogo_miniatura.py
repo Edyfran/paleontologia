@@ -128,7 +128,7 @@ def test_miniatura_publica(client):
 def test_imagem_antiga_sem_miniatura(midia):
     """Página pública da categoria (design: sem miniatura, vale a imagem inteira)."""
     portfolio = artesao_no_site(categoria_com_cor())
-    arquivo = imagem_no_ar(midia, portfolio, principal=True)
+    arquivo = imagem_no_ar(midia, portfolio)
     assert not arquivo.miniatura
 
     resposta = Client().get(f"/artesanato/imagens/{arquivo.pk}/miniatura.jpg")
@@ -136,4 +136,19 @@ def test_imagem_antiga_sem_miniatura(midia):
     assert resposta.status_code == 200
     assert (
         b"".join(resposta.streaming_content) == Path(arquivo.arquivo.path).read_bytes()
+    )
+
+
+def test_miniatura_da_foto(client, midia):
+    """Imagem enviada com segurança (design: miniatura também da foto)."""
+    _, croche = artesao_com_portfolio(client)
+    resposta = enviar_portfolio(
+        client, croche, foto=arquivo_enviado(bytes_de_imagem(tamanho=(2000, 1000)))
+    )
+    assert resposta.status_code == 302
+
+    with Image.open(arquivo_unico().miniatura.path) as imagem:
+        assert imagem.size == (640, 320)
+    assert arquivos_no_disco(midia) == (
+        set(arquivos_no_banco().values()) | miniaturas_no_banco()
     )
