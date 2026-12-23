@@ -19,8 +19,8 @@ Login, papéis, aprovação, log e a parte pública já existem. O guia é um `c
 
 ### Dados (app `turismo`)
 
-- **`Local`**: `nome` (até 120), `slug` (único, gerado na criação, não muda ao renomear), `tipo` (`ponto` "Ponto turístico", `restaurante` "Restaurante", `sitio` "Sítio"), `descricao` (até 3.000, opcional), `latitude` e `longitude` (decimais com 6 casas, obrigatórias), `ocultar_coordenadas` (falso por padrão).
-- **`Roteiro`**: `criador` (vínculo de guia; fica vazio se o papel for retirado), `slug` (único, gerado do primeiro nome enviado, não muda), `nome` (até 120), `descricao` (até 2.000, opcional), `pontos` (JSON). Só guarda o que foi aprovado, como o portfólio. Está publicado quando tem `nome`.
+- **`Local`**: `nome` (até 120), `slug` (único, gerado na criação, não muda ao renomear), `tipo` (`ponto` "Ponto turístico", `restaurante` "Restaurante", `sitio` "Sítio"), `descricao` (até 3.000, opcional), `latitude` e `longitude` (decimais com 6 casas, obrigatórias), `ocultar_coordenadas` (falso por padrão), `versao` (número que sobe a cada mudança).
+- **`Roteiro`**: `criador` (vínculo de guia; fica vazio se o papel for retirado), `slug` (único, gerado do nome enviado; acompanha o nome a cada envio até a primeira publicação, para um nome recusado não virar endereço, e depois não muda), `nome` (até 120), `descricao` (até 2.000, opcional), `pontos` (JSON). Só guarda o que foi aprovado, como o portfólio. Está publicado quando tem `nome`.
 - **`pontos`**: lista de 2 a 20 itens `{"local": <id>, "km": "12.5", "fazer": "..."}`, na ordem da visita.
   - `km` é digitada: a distância por estrada desde o ponto anterior, de 0 a 999,9, com uma casa. É texto com ponto decimal. No primeiro ponto é sempre `"0.0"` e não é pedida. A página mostra também o total.
   - `fazer` é obrigatório, com até 500 caracteres.
@@ -45,6 +45,7 @@ Login, papéis, aprovação, log e a parte pública já existem. O guia é um `c
 - No formulário, um campo só, `coordenadas`, no formato que o Google Maps copia: `-6.759123, -38.231456`. Latitude de -90 a 90 e longitude de -180 a 180, arredondadas para 6 casas. O espaço depois da vírgula é opcional. Outro formato volta com erro que mostra um exemplo.
 - A página do local mostra as coordenadas e o botão "Abrir rota no Google Maps", ligação para `https://www.google.com/maps/dir/?api=1&destination=<lat>,<long>`, em outra aba, com `rel="noopener noreferrer"`.
 - **Ocultas:** quem não administra `turismo` não recebe as coordenadas em nenhuma resposta: nem na página do local, nem no roteiro, na lista, no formulário do roteiro ou na fila. O registro guarda só o nome do campo, nunca o valor. Vale no pedido seguinte à mudança: as páginas do turismo saem com `Cache-Control: no-cache`.
+- **Aba antiga não desfaz a opção de ocultar:** o formulário leva a `versao` lida em um campo escondido. Se outra pessoa mudou o local nesse meio-tempo, volta com o aviso para recarregar a página e nada é gravado.
 - O formulário do local avisa que nome e descrição são públicos mesmo com a opção ligada.
 
 ### Aprovação do roteiro

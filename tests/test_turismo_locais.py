@@ -17,6 +17,7 @@ from conftest import (
     LOCAIS,
     LONGITUDE,
     NOVO_LOCAL,
+    RAIZ,
     VARIAS_CONEXOES,
     VAZAMENTO,
     com_a_linha_presa,
@@ -454,3 +455,51 @@ def test_local_que_entra_num_roteiro_durante_a_exclusao():
 
     assert com_a_linha_presa(usar_o_local, lambda: excluir(client, local)) is None
     assert locais().filter(pk=local.pk).exists()
+
+
+# Achados da revisão de segurança.
+
+
+def test_aba_antiga_nao_mostra_de_novo_as_coordenadas(client, adm):
+    """Opção de ocultar as coordenadas (design: a versão lida no formulário)."""
+    local = criar_local()
+    pagina = client.get(f"{LOCAIS}{local.pk}/").content.decode()
+    versao = re.search(r'name="versao" value="(\d+)"', pagina)[1]
+    outra = cliente_de("portal")
+    assert (
+        editar(outra, local, versao=versao, ocultar_coordenadas="on").status_code == 302
+    )
+    antes = len(itens_do_log())
+
+    resposta = editar(client, local, versao=versao, descricao="Texto corrigido")
+
+    assert resposta.status_code == 200 and "Texto corrigido" in resposta.text
+    local.refresh_from_db()
+    assert local.ocultar_coordenadas and local.descricao != "Texto corrigido"
+    assert len(itens_do_log()) == antes
+    pagina = client.get(f"{LOCAIS}{local.pk}/").content.decode()
+    nova = re.search(r'name="versao" value="(\d+)"', pagina)[1]
+    assert nova != versao
+    resposta = editar(
+        client, local, versao=nova, descricao="Texto certo", ocultar_coordenadas="on"
+    )
+    assert resposta.status_code == 302
+
+
+def cliente_de(quem):
+    client = Client()
+    client.force_login(personagem(quem))
+    return client
+
+
+def test_todo_app_do_portal_entra_na_imagem():
+    """Base: cada app instalado está no Dockerfile e no .dockerignore."""
+    from django.conf import settings
+
+    copiados = (RAIZ / "Dockerfile").read_text().splitlines()
+    liberados = (RAIZ / ".dockerignore").read_text().splitlines()
+    apps = [a for a in settings.INSTALLED_APPS if (RAIZ / a).is_dir()]
+    assert "turismo" in apps
+    for app in apps:
+        assert f"COPY {app} {app}" in copiados, app
+        assert f"!{app}" in liberados, app

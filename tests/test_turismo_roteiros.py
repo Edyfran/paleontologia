@@ -559,6 +559,21 @@ def test_recusado_reabre_com_o_que_foi_digitado(client, guia, locais):
     assert all(linha[2] in pagina for linha in tres_linhas(locais))
 
 
+def test_nome_recusado_nao_vira_endereco(client, guia, locais):
+    """Roteiros (design: o endereço acompanha o nome até a publicação)."""
+    enviar_roteiro(client, tres_linhas(locais), nome="Nome ruim")
+    roteiro = roteiros().get()
+    decidir(roteiro, "recusar")
+    enviar_roteiro(client, tres_linhas(locais), roteiro, nome="Trilha bonita")
+    decidir(roteiro)
+    roteiro.refresh_from_db()
+    assert roteiro.slug == "trilha-bonita"
+    enviar_roteiro(client, tres_linhas(locais), roteiro, nome="Outro nome")
+    decidir(roteiro)
+    roteiro.refresh_from_db()
+    assert (roteiro.nome, roteiro.slug) == ("Outro nome", "trilha-bonita")
+
+
 # Marcar que faz.
 
 
