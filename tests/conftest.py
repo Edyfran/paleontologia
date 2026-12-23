@@ -1424,7 +1424,8 @@ def folhas(pdf):
 
 def larguras_das_imagens(pdf):
     """A largura de cada imagem (foto) que o PDF guarda, uma por imagem."""
-    objetos = re.findall(rb"<<(?:(?!endobj).)*?/Subtype\s*/Image.*?>>", pdf, re.DOTALL)
+    padrao = rb"<<(?:(?!endobj).)*?/Subtype\s*/Image(?:(?!endobj|stream).)*"
+    objetos = re.findall(padrao, pdf, re.DOTALL)
     return [int(re.search(rb"/Width\s+(\d+)", o)[1]) for o in objetos]
 
 

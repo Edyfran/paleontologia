@@ -275,12 +275,13 @@ def test_apagar_exemplos(client, settings, midia):
 
     rodar("apagar_exemplos")
 
-    assert not contas().exists()
+    # Esta conta já fez algo, e o log não se apaga: ela fica, sem acesso.
+    assert [(c.pk, c.is_active) for c in contas()] == [(autor.pk, False)]
     depois = contagens()
     for modelo in ("Vinculo", "Perfil", "Portfolio", "Arquivo", "Envio"):
         assert depois[modelo] == de_verdade[modelo], modelo
-    # As contas criadas pelo apoio para decidir continuam.
-    assert depois["Usuario"] == de_verdade["Usuario"] + 1
+    # Além dela, continua a conta criada pelo apoio para decidir.
+    assert depois["Usuario"] == de_verdade["Usuario"] + 2
     assert list(Categoria.objects.values_list("nome", "cor", "tecnicas")) == categorias
     assert arquivos_no_disco(midia) == arquivos
     assert list(Portfolio.objects.values_list("pk", flat=True)) == [real.pk]
@@ -291,6 +292,18 @@ def test_apagar_exemplos(client, settings, midia):
     for cat in Categoria.objects.all():
         pagina = Client().get(f"/artesanato/{cat.slug}/")
         assert "exemplo" not in texto_visivel(pagina).lower()
+
+
+@pytest.mark.usefixtures("liberado")
+def test_apagar_exemplos_que_ninguem_usou(midia):
+    """Artesãos de exemplo, "Carregar e apagar": não sobra nada."""
+    rodar("carregar_exemplos")
+    assert contas().count() == 10
+
+    rodar("apagar_exemplos")
+
+    assert not contas().exists()
+    assert arquivos_no_disco(midia) == set()
 
 
 def test_apagar_so_pelo_nome_exato_e_sem_senha(midia):
