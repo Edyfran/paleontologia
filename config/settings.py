@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "aprovacao",
     "paginas",
     "registro",
+    "catalogo",
 ]
 
 MIDDLEWARE = [
@@ -111,6 +112,9 @@ STATICFILES_DIRS = [_FRONT] if _FRONT.is_dir() else []
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Criada e esvaziada por docker/entrada.sh. Sem ela, vale a pasta do sistema.
+_TEMPORARIOS = MEDIA_ROOT / "temporarios"
+FILE_UPLOAD_TEMP_DIR = _TEMPORARIOS if _TEMPORARIOS.is_dir() else None
 
 # Não há redirecionamento para HTTPS, HSTS nem cookies só de HTTPS: o portal
 # ainda é servido por HTTP. Isso entra junto com a mudança do HTTPS.

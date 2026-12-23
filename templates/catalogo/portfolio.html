@@ -1,0 +1,77 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Meus portfólios{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Meus portfólios</h1>
+
+  <section aria-labelledby="dados" class="card bg-base-200">
+    <div class="card-body gap-2 p-4">
+      <h2 id="dados" class="card-title">Seus dados (valem para todas as categorias)</h2>
+      {% if perfil.nome_publico %}
+        <p class="font-bold wrap-anywhere">{{ perfil.nome_publico }}</p>
+        <div class="wrap-anywhere">{{ perfil.apresentacao|linebreaks }}</div>
+      {% else %}
+        <p>Nome e apresentação ainda não aprovados.</p>
+      {% endif %}
+      <a class="link self-start" href="{% url 'contas:perfil' vinculo.pk %}">Editar nome e apresentação</a>
+    </div>
+  </section>
+
+  {% if portfolios %}
+    <nav aria-label="Categorias dos seus portfólios">
+      <ul class="flex flex-wrap gap-2">
+        {% for item in portfolios %}
+          <li><a class="btn btn-sm h-auto min-h-8 wrap-anywhere {% if item.pk == portfolio.pk %}btn-neutral{% else %}btn-outline{% endif %}" {% if item.pk == portfolio.pk %}aria-current="page"{% endif %} href="?categoria={{ item.categoria.slug }}">{{ item.categoria.nome }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  {% endif %}
+  <div><a class="btn btn-outline" href="{% url 'catalogo:novo_portfolio' vinculo.pk %}">Criar portfólio em outra categoria</a></div>
+
+  {% if portfolio %}
+    <h2 class="text-lg font-bold wrap-anywhere">Portfólio de {{ portfolio.categoria.nome }}</h2>
+    {% if pendente %}
+      <p class="alert alert-warning">Esperando aprovação. Abaixo está o que você enviou. Se enviar de novo, o envio anterior é substituído.</p>
+    {% elif portfolio.descricao %}
+      <p>Abaixo está o que já foi aprovado. O que você mudar só vale depois de nova aprovação.</p>
+    {% else %}
+      <p>Nada aprovado ainda. Nada aparece no site antes da aprovação.</p>
+    {% endif %}
+
+    <form method="post" action="?categoria={{ portfolio.categoria.slug }}" enctype="multipart/form-data" class="flex max-w-lg flex-col gap-4" novalidate>
+      {% csrf_token %}
+      {% if form.errors %}
+        <div role="alert" class="alert alert-error">
+          <span>{{ form.non_field_errors|join:" " }} Nada foi enviado. Confira os avisos e escolha os arquivos novos outra vez.</span>
+        </div>
+      {% endif %}
+      {% include "catalogo/_campo.html" with campo=form.descricao %}
+      {% include "catalogo/_campo.html" with campo=form.links %}
+
+      {% for imagem in form.blocos %}
+        <fieldset class="flex min-w-0 flex-col gap-2 rounded-box bg-base-200 p-4">
+          <legend class="font-bold">Imagem {{ forloop.counter }}</legend>
+          <img class="max-h-48 w-auto max-w-full self-start rounded-box" src="{% url 'catalogo:imagem' imagem.id %}" alt="{{ imagem.legenda|default:'Imagem sem descrição' }}">
+          {% include "catalogo/_campo.html" with campo=imagem.descricao %}
+          <label class="flex items-center gap-3"><input type="radio" class="radio" name="principal" value="{{ imagem.id }}" {% if imagem.principal %}checked{% endif %}> Imagem principal</label>
+          {% include "catalogo/_campo.html" with campo=imagem.remover %}
+        </fieldset>
+      {% endfor %}
+
+      <p class="text-sm">Até 12 imagens em cada portfólio, 3 novas por envio. JPEG, PNG ou WebP, com até 10 MB cada. A localização gravada pelo celular é apagada.</p>
+      {% for lugar in form.lugares %}
+        <fieldset class="flex min-w-0 flex-col gap-2 rounded-box border border-base-300 p-4">
+          <legend class="font-bold">Imagem nova {{ lugar.numero }} (opcional)</legend>
+          {% include "catalogo/_campo.html" with campo=lugar.arquivo %}
+          {% include "catalogo/_campo.html" with campo=lugar.descricao %}
+          <label class="flex items-center gap-3"><input type="radio" class="radio" name="principal" value="{{ lugar.valor }}" {% if lugar.principal %}checked{% endif %}> Usar como principal</label>
+        </fieldset>
+      {% endfor %}
+
+      <button type="submit" class="btn btn-primary">Enviar para aprovação</button>
+    </form>
+  {% else %}
+    <p>Você ainda não tem portfólio. <a class="link" href="{% url 'catalogo:novo_portfolio' vinculo.pk %}">Crie o primeiro</a> escolhendo uma categoria.</p>
+  {% endif %}
+{% endblock %}

@@ -5,8 +5,8 @@
 @import "../../src/styles/tema.css";
 
 @source "../../templates";
-/* Classes que os formulários recebem em Python (contas/forms.py). */
-@source inline("input select textarea checkbox w-full min-h-40");
+/* Classes que os formulários recebem em Python (os arquivos forms.py). */
+@source inline("input select textarea checkbox file-input w-full min-h-40");
 
 @plugin "daisyui" {
   themes: false;
@@ -53,6 +53,8 @@
 .input,
 .select,
 .textarea,
+.file-input,
+.radio,
 .checkbox {
   border-color: var(--color-texto-suave);
 }

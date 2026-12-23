@@ -1,0 +1,14 @@
+<div class="flex min-w-0 flex-col gap-1">
+  {% if campo.widget_type == "checkbox" %}
+    <label class="flex items-center gap-3 font-bold" for="{{ campo.id_for_label }}">{{ campo }} {{ campo.label }}</label>
+  {% else %}
+    <label class="font-bold" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+  {% endif %}
+  {% if campo.help_text %}
+    <p class="text-sm" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>
+  {% endif %}
+  {% if campo.errors %}
+    <p class="text-sm font-bold text-error" id="{{ campo.auto_id }}_erro">{{ campo.errors|join:" " }}</p>
+  {% endif %}
+</div>

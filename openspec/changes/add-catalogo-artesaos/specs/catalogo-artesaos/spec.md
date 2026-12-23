@@ -49,6 +49,39 @@ Origem: ligação
 - **WHEN** o artesão envia uma imagem com descrição e a marca como principal
 - **THEN** o portfólio guarda a imagem, a descrição e a marcação
 
+### Requirement: Portfólio passa por aprovação
+
+Tudo o que o artesão muda no portfólio DEVE (MUST) passar por aprovação antes de valer.
+
+Origem: decidido
+
+#### Scenario: Envio e aprovação
+
+- **WHEN** o artesão envia um portfólio alterado
+- **THEN** o que estava aprovado continua valendo
+- **AND** o novo só vale depois que quem administra a seção aprovar
+
+### Requirement: Imagem enviada com segurança
+
+O portal DEVE (MUST) aceitar somente imagens de verdade, retirar delas a localização e outros metadados, e só mostrar uma imagem não aprovada ao dono e a quem aprova.
+
+Origem: implícito
+
+#### Scenario: Foto com localização
+
+- **WHEN** o artesão envia uma foto com a localização gravada pelo celular
+- **THEN** a imagem guardada não tem a localização
+
+#### Scenario: Arquivo que não é imagem
+
+- **WHEN** alguém envia outro tipo de arquivo com nome de imagem
+- **THEN** o portal recusa e explica o motivo
+
+#### Scenario: Imagem pendente
+
+- **WHEN** outro artesão ou um visitante abre o endereço de uma imagem que espera aprovação
+- **THEN** o portal nega o acesso
+
 ### Requirement: Edição por categoria no painel
 
 O painel DEVE (MUST) manter os dados pessoais fixos e trocar somente o portfólio exibido quando o artesão escolhe outra categoria.

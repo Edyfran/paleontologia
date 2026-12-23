@@ -13,8 +13,14 @@
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'contas:nova_pessoa' %}">Cadastrar pessoa</a></li>
       <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'contas:outro_papel' %}">Dar outro papel</a></li>
     {% endif %}
+    {% if atalhos.categorias %}
+      <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'catalogo:categorias' %}">Categorias</a></li>
+    {% endif %}
     {% for vinculo in atalhos.perfis %}
       <li><a class="btn btn-primary h-auto w-full py-4" href="{% url 'contas:perfil' vinculo.pk %}">Meu perfil de {{ vinculo.get_papel_display|lower }}</a></li>
+      {% if vinculo.papel == "artesao" %}
+        <li><a class="btn btn-primary h-auto w-full py-4" href="{% url 'catalogo:portfolio' vinculo.pk %}">Meus portfólios</a></li>
+      {% endif %}
     {% endfor %}
     <li><a class="btn btn-outline h-auto w-full py-4" href="{% url 'contas:senha' %}">Trocar senha</a></li>
   </ul>
