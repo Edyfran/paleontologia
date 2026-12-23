@@ -73,7 +73,7 @@ Origem: decidido
 #### Scenario: Logos de realização e apoio
 
 - **WHEN** um visitante chega ao fim de qualquer página pública
-- **THEN** a parte "Realização e apoio" mostra, nesta ordem, as logos do Governo da Paraíba (Secretaria de Estado da Ciência, Tecnologia, Inovação e Ensino Superior), da FapesQ-PB, do Instituto Federal da Paraíba (Campus Sousa), da UFPB, da UEPB e da UFCG
+- **THEN** a parte "Realização e apoio" mostra, nesta ordem, as logos do Governo da Paraíba (Secretaria de Estado da Ciência, Tecnologia, Inovação e Ensino Superior), da FapesQ-PB, do Instituto Federal do Sertão Paraibano (Campus Sousa), da UFPB, da UEPB e da UFCG
 - **AND** cada logo tem as cores originais, fica sobre fundo claro e tem o nome da instituição como texto alternativo
 
 ### Requirement: Só links que funcionam

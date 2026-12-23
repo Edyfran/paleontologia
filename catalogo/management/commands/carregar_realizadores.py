@@ -19,7 +19,7 @@ REALIZADORES = (
         "Inovação e Ensino Superior",
     ),
     ("fapesq", "FapesQ-PB"),
-    ("ifpb", "Instituto Federal da Paraíba - Campus Sousa"),
+    ("if-sertao", "Instituto Federal do Sertão Paraibano - Campus Sousa"),
     ("ufpb", "UFPB - Universidade Federal da Paraíba"),
     ("uepb", "UEPB - Universidade Estadual da Paraíba"),
     ("ufcg", "UFCG - Universidade Federal de Campina Grande"),

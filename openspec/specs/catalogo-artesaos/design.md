@@ -252,7 +252,7 @@ Medidas em pixels do CSS, em folhas de 1440 por 810, do canto superior esquerdo.
 
 ### Comandos de carga
 
-- **`carregar_realizadores`** cadastra as seis instituições do catálogo, com os logos de `realizadores/`, só se ainda não houver nenhum realizador. São dados de verdade e podem ir ao ar. A equipe não vem no código, porque são nomes de pessoas: cadastra-se pelo painel.
+- **`carregar_realizadores`** cadastra as seis instituições do catálogo, com os logos de `realizadores/` (a do instituto federal é a do Sertão Paraibano, Campus Sousa, e não a do catálogo de referência), só se ainda não houver nenhum realizador. São dados de verdade e podem ir ao ar. A equipe não vem no código, porque são nomes de pessoas: cadastra-se pelo painel.
 - **`carregar_exemplos` e `apagar_exemplos`** estão em `dados-ficticios`: contas, senha, proteção e o que cada um apaga. Do catálogo, o primeiro cria as categorias abaixo que faltarem, com dois artesãos em cada, já aprovados, com foto e três fotos de produtos. As categorias ficam quando os exemplos são apagados.
 
 | Categoria | Cor | Técnicas |
