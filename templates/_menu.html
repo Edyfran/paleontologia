@@ -1,0 +1,6 @@
+{# As seções do portal: menu do computador, do celular e do rodapé. #}
+{% url "catalogo:artesanato" as endereco %}{% include "_menu_item.html" with secao="catalogo" rotulo="Artesanato" %}
+{% url "turismo:locais" as endereco %}{% include "_menu_item.html" with secao="turismo" rotulo="Turismo" %}
+{% url "dinotour:lista" as endereco %}{% include "_menu_item.html" with secao="dinotour" rotulo="Dinotour" %}
+{% url "modelos3d:lista" as endereco %}{% include "_menu_item.html" with secao="modelos3d" rotulo="Modelos 3D" %}
+{% url "acoes:areas" as endereco %}{% include "_menu_item.html" with secao="acoes" rotulo="Ações" %}

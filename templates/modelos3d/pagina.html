@@ -1,17 +1,24 @@
-{% extends "publico.html" %}
+{% extends "interna.html" %}
 {% load static %}
 
 {% block titulo %}{{ modelo.nome }} - Modelos 3D{% endblock %}
 
 {% block scripts %}<script src="{% static 'js/visualizador.js' %}" defer></script>{% endblock %}
 
-{% block publico %}
-  <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ modelo.nome }}</h1>
+{% block migalhas %}
+  <li><a href="{% url 'modelos3d:lista' %}">Modelos 3D</a></li>
+  <li><span aria-current="page">{{ modelo.nome }}</span></li>
+{% endblock %}
 
+{% block classe_titulo %}{% if modelo.nome|length > 40 %}cab-titulo-longo{% endif %}{% endblock %}
+
+{% block titulo_pagina %}{{ modelo.nome }}{% endblock %}
+
+{% block publico %}
   <noscript><p class="alert alert-warning">Para ver o modelo em 3D, ative o JavaScript. O download funciona sem ele.</p></noscript>
   {# Só aparece quando o visualizador roda. #}
   <div id="visualizador" class="flex flex-col gap-3" data-modelo="{{ leve }}" data-nome="Modelo 3D: {{ modelo.nome }}" hidden>
-    <div data-quadro class="relative aspect-square w-full overflow-hidden rounded-box border border-base-300 bg-base-200 sm:aspect-4/3">
+    <div data-quadro class="relative aspect-square w-full overflow-hidden rounded-seixo border-2 border-folhelho bg-osso-claro sm:aspect-4/3">
       <p role="status" data-estado class="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center">Carregando o modelo 3D…</p>
     </div>
     <div role="group" aria-label="Controles do modelo" class="flex flex-wrap gap-2">
@@ -24,7 +31,7 @@
     <p class="text-sm">Arraste para girar e use a roda do mouse ou dois dedos para aproximar. No celular, arraste o dedo para os lados para girar; para cima ou para baixo, a página rola.</p>
   </div>
 
-  {% if modelo.descricao %}<div class="wrap-anywhere">{{ modelo.descricao|linebreaks }}</div>{% endif %}
+  {% if modelo.descricao %}<div class="prosa">{{ modelo.descricao|linebreaks }}</div>{% endif %}
   <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 wrap-anywhere">
     <dt class="font-bold">Autor</dt>
     <dd>{{ modelo.autor }}</dd>

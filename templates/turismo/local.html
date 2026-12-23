@@ -1,14 +1,21 @@
-{% extends "publico.html" %}
+{% extends "interna.html" %}
 
 {% block titulo %}{{ local.nome }} - Turismo{% endblock %}
 
+{% block migalhas %}
+  <li><a href="{% url 'turismo:locais' %}">Turismo</a></li>
+  <li><span aria-current="page">{{ local.nome }}</span></li>
+{% endblock %}
+
+{% block classe_titulo %}{% if local.nome|length > 40 %}cab-titulo-longo{% endif %}{% endblock %}
+
+{% block titulo_pagina %}{{ local.nome }}{% endblock %}
+
+{% block intro %}<p class="selo mt-4">{{ local.get_tipo_display }}</p>{% endblock %}
+
 {% block publico %}
   {% include "turismo/_abas.html" %}
-  <div>
-    <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">{{ local.nome }}</h1>
-    <p class="text-sm font-bold text-secondary">{{ local.get_tipo_display }}</p>
-  </div>
-  {% if local.descricao %}<div class="wrap-anywhere">{{ local.descricao|linebreaks }}</div>{% endif %}
+  {% if local.descricao %}<div class="prosa">{{ local.descricao|linebreaks }}</div>{% endif %}
   {% if local.sitio %}
     <div><a class="btn btn-primary" href="{% url 'dinotour:sitio' local.sitio.slug %}">Passeio 360</a></div>
   {% endif %}

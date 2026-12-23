@@ -1,0 +1,6 @@
+{# Borda irregular entre duas faixas. Parâmetros: de, para e veio (cores) e forma (1 a 3). #}
+<div class="divisor" style="background:{{ de }}" aria-hidden="true"><svg viewBox="0 0 1440 80" preserveAspectRatio="none" focusable="false">
+{% if forma == 1 %}<path d="M0 34 C120 22 210 40 330 30 S560 12 700 26 S930 44 1060 28 S1300 14 1440 26 V80 H0Z" fill="{{ veio }}"/><path d="M0 44 C140 34 240 50 360 42 S590 24 720 36 S950 54 1080 40 S1310 26 1440 36 V80 H0Z" fill="{{ para }}"/>
+{% elif forma == 2 %}<path d="M0 22 C180 36 300 18 470 26 S760 44 900 30 S1180 12 1440 30 V80 H0Z" fill="{{ veio }}"/><path d="M0 34 C190 48 320 30 480 38 S770 54 910 42 S1190 26 1440 42 V80 H0Z" fill="{{ para }}"/>
+{% else %}<path d="M0 30 L160 24 L300 34 L470 20 L640 30 L800 18 L980 32 L1150 22 L1300 30 L1440 20 V80 H0Z" fill="{{ veio }}"/><path d="M0 40 L150 34 L310 44 L480 32 L650 42 L810 30 L990 44 L1160 34 L1310 42 L1440 32 V80 H0Z" fill="{{ para }}"/>
+{% endif %}</svg></div>
