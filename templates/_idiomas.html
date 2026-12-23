@@ -1,0 +1,8 @@
+{# Escolha de idioma. `idioma` vem das páginas que dizem que a tradução não está pronta. #}
+{% url "paginas:inicio" as pt %}{% url "paginas:en" as en %}{% url "paginas:es" as es %}
+<div class="idiomas" role="group" aria-label="Idioma / Language">
+  {% include "_icone.html" with nome="tour" classe="h-4 w-4 opacity-70" only %}
+  <a href="{{ pt }}" lang="pt-BR" hreflang="pt-BR" title="Português"{% if not idioma %} aria-current="true"{% endif %}><span aria-hidden="true">PT</span><span class="sr-only">Português</span></a>
+  <a href="{{ en }}" lang="en" hreflang="en" title="English"{% if idioma == "en" %} aria-current="true"{% endif %}><span aria-hidden="true">EN</span><span class="sr-only">English</span></a>
+  <a href="{{ es }}" lang="es" hreflang="es" title="Español"{% if idioma == "es" %} aria-current="true"{% endif %}><span aria-hidden="true">ES</span><span class="sr-only">Español</span></a>
+</div>

@@ -107,6 +107,7 @@ O agendamento é passo da instalação no servidor, e ainda não está feito.
 ### Visual e JavaScript
 
 - `npm run build` em `frontend/` gera `css/portal.css`, as fontes, o HTMX e quatro arquivos: `visualizador.js` (modelos 3D), `borrao.js` (ações), `panorama.js` e `envio.js` (Dinotour). Cada um é carregado só na tela que usa. Nada vem de CDN.
+- **HTMX:** o molde `base.html` não o carrega. A tela que usar um atributo `hx-` põe `js/htmx.min.js` no próprio bloco `scripts`. Em 2026-12-23 nenhuma tela usa, e todas são HTML comum.
 - O build lê `src/styles/tema.css`, e os desenhos saem de `src/lib/desenhos.ts` e `public/icones/pegada.webp`. **Os três são do site em Astro.** Para tirar o Astro do repositório, mude esses arquivos de lugar antes.
 
 ### Segurança das respostas

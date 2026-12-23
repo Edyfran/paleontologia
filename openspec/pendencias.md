@@ -2,17 +2,6 @@
 
 O que ficou em aberto nas capacidades de `openspec/specs/`. **Nada aqui é requisito**: não implemente sem a resposta de uma pessoa. As mudanças em andamento têm as pendências no próprio `proposal.md`.
 
-## Código e especificação não batem
-
-Achados em 2026-12-23, na comparação do código com a especificação. Falta decidir qual dos dois muda.
-
-| Onde | A especificação diz | O código faz |
-| --- | --- | --- |
-| `registro-atividades`, "Alteração fora das aprovações" | o log mostra **qual** número do infográfico mudou | grava só "Números do infográfico" |
-| `acoes`, "Detecção de rostos" | a tela de borrar abre se achar um rosto | abre sempre, por causa da confirmação em cada foto; o texto do requisito é que ficou para trás |
-| `base-portal` | HTMX faz parte do portal | toda página carrega o arquivo, e nenhuma tela o usa |
-| `login-permissoes`, "Entrada no painel" | a pessoa vê as partes que o papel permite | o menu está certo, mas a tela inicial do painel não tem botão para Dinotour, Registros nem Equipe e realizadores |
-
 ## Feito sem confirmação por escrito
 
 A origem destes requisitos é "ligação", e a regra do projeto pede confirmação antes do código. O código já existe:

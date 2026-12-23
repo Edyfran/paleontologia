@@ -75,7 +75,7 @@ Todas as áreas usam estas regras. O que é de cada área está na capacidade de
 O molde do painel e dos formulários está em `padrao-visual`.
 
 - **Entrar:** coluna estreita no centro, sem o cabeçalho do site. "Entrar no painel", nome de usuário, senha, botão "Entrar", "Esqueceu a senha? Fale com quem fez o seu cadastro." e "Voltar ao site". Senha errada, conta que não existe e conta desativada dão a mesma mensagem: "Usuário ou senha incorretos. Confira e tente de novo."
-- **Início do painel:** "Olá, <nome>" e uma grade de botões, um por atalho permitido. Os de quem administra vêm primeiro: "Aprovações (N esperando)", "Pessoas cadastradas", "Cadastrar pessoa" e "Dar outro papel". O menu tem também Dinotour, Registros e Equipe e realizadores, que não têm botão aqui (ver `openspec/pendencias.md`).
+- **Início do painel:** "Olá, <nome>" e uma grade de botões, um por atalho permitido. Os de quem administra vêm primeiro: "Aprovações (N esperando)", "Pessoas cadastradas", "Cadastrar pessoa" e "Dar outro papel". Depois vêm os outros itens do menu. "Cadastrar pessoa" e "Dar outro papel" são os únicos que o menu não tem.
 - **Pessoas:** em cima, "Cadastrar pessoa" e "Dar outro papel". Um cartão por pessoa, em ordem de nome, com o nome de usuário, os avisos "Conta desativada" e "Ainda não trocou a senha", os papéis e os botões "Permissões" e "Redefinir senha", se permitidos. "Tirar papel" abre a confirmação ali mesmo e avisa que o que espera aprovação será recusado.
 - **Cadastrar pessoa:** nome, sobrenome, nome de usuário, senha provisória, papel e seção. Papel e seção só oferecem o que quem cadastra pode dar.
 - **Trocar senha:** senha atual, nova e repetida. Com senha provisória, a tela avisa e o menu some.

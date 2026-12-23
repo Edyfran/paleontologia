@@ -1,5 +1,6 @@
 """Mudança add-login-permissoes: requisito "Entrada no painel" e senha provisória."""
 
+import re
 from html.parser import HTMLParser
 from urllib.parse import urlencode, urlsplit
 
@@ -98,6 +99,36 @@ def test_entrada_credenciais_corretas_ve_so_o_que_pode(
     assert {e for e in links if e.startswith("/painel/perfil/")} == proprios
     assert f"/painel/perfil/{vinculo_de(outro, 'artesaos').pk}/" not in links
     assert not [e for e in links if e.endswith("/permissoes/") and nome != "portal"]
+
+
+@pytest.mark.parametrize(
+    "nome",
+    [
+        "portal",
+        "adm_artesaos",
+        "adm_turismo",
+        "adm_dinotour",
+        "adm_reflorestamento",
+        "adm_biblioteca-3d",
+        "artesao",
+        "guia",
+        "com_infografico",
+        "com_modelos_3d",
+        "sem_papel",
+    ],
+)
+def test_inicio_tem_um_botao_para_cada_item_do_menu(client, nome):
+    """Entrada no painel, "Início do painel": o mesmo que o menu, nem mais nem menos."""
+    client.force_login(personagem(nome))
+
+    pagina = client.get("/painel/").content.decode()
+
+    menu = re.search(r"<nav\b.*?</nav>", pagina, re.DOTALL)[0]
+    conteudo = re.search(r"<main\b.*?</main>", pagina, re.DOTALL)[0]
+    botoes = set(Pagina(conteudo).links)
+    do_menu = set(Pagina(menu).links) - {"/painel/"}
+    # Os dois são atalhos para telas que se abrem a partir de Pessoas.
+    assert botoes - {"/painel/pessoas/nova/", "/painel/pessoas/papel/"} == do_menu
 
 
 @pytest.mark.parametrize("caso", ["senha_errada", "usuario_inexistente", "inativo"])

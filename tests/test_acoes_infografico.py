@@ -21,7 +21,10 @@ from django.test import Client
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("senhas_rapidas")]
 
 REFLORESTAMENTO = "/acoes/reflorestamento/"
-LOG = ("alterou", "Números do infográfico", "", "reflorestamento")
+
+
+def no_log(detalhe):
+    return ("alterou", "Números do infográfico", detalhe, "reflorestamento")
 
 
 @pytest.fixture
@@ -113,7 +116,7 @@ def test_linha_errada_nao_grava_nada(adm, par):
 
     assert resposta.status_code == 200 and tem_erro(resposta)
     assert numeros() == [("1", "antes")]
-    assert itens_do_log() == [LOG]
+    assert itens_do_log() == [no_log("antes")]
 
 
 def test_oito_no_limite_e_a_nona_nao_entra(adm):
@@ -129,11 +132,69 @@ def test_log_so_se_mudou(adm):
     """Infográfico (design: log em `reflorestamento`, se mudaram)."""
     gravar(adm, linhas(("1", "mudas")))
     gravar(adm, linhas(("1", "mudas")))
-    assert itens_do_log() == [LOG]
+    assert itens_do_log() == [no_log("mudas")]
 
     gravar(adm, linhas(("2", "mudas")))
 
-    assert itens_do_log() == [LOG, LOG]
+    assert itens_do_log() == [no_log("mudas"), no_log("mudas")]
+
+
+@pytest.mark.parametrize(
+    ("depois", "detalhe"),
+    [
+        ([("1", "mudas"), ("9", "escolas")], "escolas"),
+        ([("1", "mudas"), ("2", "escolas"), ("3", "viveiros")], "viveiros"),
+        ([("1", "mudas")], "escolas"),
+        ([("1", "mudas"), ("2", "nascentes")], "nascentes; escolas"),
+        ([("2", "escolas"), ("1", "mudas")], "ordem"),
+        ([], "mudas; escolas"),
+    ],
+    ids=["valor", "novo", "tirado", "rótulo", "ordem", "todos tirados"],
+)
+def test_log_diz_qual_numero_mudou(adm, depois, detalhe):
+    """Registro de quem fez o quê, "Alteração fora das aprovações": qual número."""
+    gravar(adm, linhas(("1", "mudas"), ("2", "escolas")))
+
+    gravar(adm, linhas(*depois))
+
+    assert itens_do_log()[1:] == [no_log(detalhe)]
+
+
+def test_log_de_linha_repetida_que_sai(adm):
+    """Registro, "Alteração fora das aprovações": tirar uma repetida não é ordem."""
+    gravar(adm, linhas(("1", "mudas"), ("1", "mudas")))
+
+    gravar(adm, linhas(("1", "mudas")))
+
+    assert itens_do_log()[1:] == [no_log("mudas")]
+
+
+def test_log_com_rotulos_longos_cita_todos(adm):
+    """Registro, "Alteração fora das aprovações": nenhum número some no corte."""
+    antes = [("1", f"antigo {n} " + "a" * 71) for n in range(8)]
+    depois = [("1", f"novo {n} " + "b" * 73) for n in range(8)]
+    gravar(adm, linhas(*antes))
+
+    gravar(adm, linhas(*depois))
+
+    detalhe = itens_do_log()[1][2]
+    assert len(detalhe) <= 255
+    for n in range(8):
+        assert f"antigo {n}" in detalhe and f"novo {n}" in detalhe
+
+
+def test_quem_ve_o_log_le_qual_numero_mudou(adm):
+    """Registro de quem fez o quê, "Alteração fora das aprovações": na tela."""
+    gravar(adm, linhas(("1", "mudas"), ("2", "escolas")))
+    gravar(adm, linhas(("1", "mudas"), ("9", "escolas")))
+    client = Client()
+    client.force_login(personagem("adm_reflorestamento"))
+
+    visivel = texto_visivel(client.get("/painel/registros/"))
+
+    # O mais novo vem primeiro: vai do primeiro item até o seguinte.
+    primeiro = visivel.split("Números do infográfico")[1]
+    assert "escolas" in primeiro and "mudas" not in primeiro
 
 
 def test_texto_digitado_nao_vira_html(adm):

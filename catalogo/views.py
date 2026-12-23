@@ -316,7 +316,7 @@ def artesanato_categoria(request, slug):
                 "portfolio": portfolio,
                 "foto": publico.foto_de(portfolio),
                 "produtos": publico.imagens_de(portfolio),
-                "whatsapp": perfil.whatsapp and publico.whatsapp(perfil.whatsapp),
+                "contato": publico.colunas_do_contato(perfil),
             }
         )
     return render(
