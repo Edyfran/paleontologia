@@ -9,7 +9,9 @@ export DJANGO_CSRF_TRUSTED_ORIGINS="https://$RENDER_EXTERNAL_HOSTNAME"
 python manage.py recomecar_do_zero
 python manage.py migrate --noinput
 python manage.py collectstatic --noinput --clear
-mkdir -p media/temporarios
+# O banco recomeçou: nenhum arquivo enviado antes tem dono.
+rm -rf media/*
+mkdir media/temporarios
 
 # Ao mesmo tempo que o portal, para ele abrir logo. A senha das contas de teste
 # sai no log do serviço.

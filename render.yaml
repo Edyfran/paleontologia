@@ -35,8 +35,8 @@ services:
       # Os dados e as contas de teste, criados na subida.
       - key: PORTAL_EXEMPLOS
         value: "1"
-      # Não há Nginx: o Django entrega o CSS e o JavaScript.
-      - key: PORTAL_ESTATICOS
+      # Não há Nginx: o Django entrega o CSS e limita os envios.
+      - key: PORTAL_RENDER
         value: "1"
       # Deixa a subida apagar o banco inteiro. Nunca ligue em outro portal.
       - key: PORTAL_DESCARTAVEL
