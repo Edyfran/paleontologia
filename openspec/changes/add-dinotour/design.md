@@ -26,7 +26,7 @@ Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos
 - **`Sitio`**: `nome` (até 120), `slug` (único, gerado na criação, não muda ao renomear), `descricao` (até 5.000, opcional), `latitude`, `longitude`, `ocultar_coordenadas` (falso por padrão) e `versao`, iguais aos do `Local`.
 - **`Midia`**: `id` UUID, `sitio`, `tipo` (`video360`, `foto360`, `foto`), `titulo` (até 120, obrigatório, porque é também o texto para quem não enxerga), `arquivo` (só nas fotos), `largura`, `altura`, `criado_em`. Aparecem na ordem de envio. Até 40 por sítio.
 - **`Versao`** (de um vídeo): `id` UUID, `midia`, `classe`, `arquivo`, `largura`, `altura`, `codec`, `bytes`, `duracao` (segundos), `tem_local`. Única por mídia e classe.
-- **`Envio`** (vídeo em andamento): `id` UUID, `midia` (um por mídia), `quem`, `tamanho`, `recebido`, `criado_em`, `atualizado_em`.
+- **`Envio`** (vídeo em andamento): `id` UUID, `midia` (um por mídia), `quem`, `tamanho`, `marca`, `recebido`, `criado_em`, `atualizado_em`.
 - `turismo.Local` ganha `sitio` (opcional; fica vazio se o sítio for excluído). **Só o local do tipo `sitio` pode ter essa ligação**, decisão do usuário em 2026-12-23: o formulário recusa a ligação em outro tipo, também ao mudar o tipo de um local já ligado, e o banco tem a mesma regra. Um sítio pode ter mais de um local.
 
 ### Versões de um vídeo
@@ -59,13 +59,13 @@ Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos
 
 Um vídeo 8K de 2 minutos tem mais de 1 GB. Em um pedido só, qualquer queda perderia tudo. Por isso o navegador o manda em partes de 8 MB (`js/envio.js`), e o envio de vídeo exige JavaScript, o que a tela avisa. O resto do cadastro funciona sem.
 
-1. `POST /painel/dinotour/midias/<uuid>/envio/` com `tamanho` (bytes) começa, ou retoma: se já há um envio desta mídia, da mesma pessoa e do mesmo tamanho, continua de onde parou; se for diferente, o antigo é apagado e começa outro. Se for de outra pessoa e tiver começado ou recebido algo nos últimos 10 minutos, responde 409.
+1. `POST /painel/dinotour/midias/<uuid>/envio/` com `tamanho` (bytes) e `marca` (até 100 caracteres, opcional; o navegador manda a data de modificação do arquivo) começa, ou retoma: se já há um envio desta mídia, da mesma pessoa, do mesmo tamanho e com a mesma marca, continua de onde parou; se for diferente, o antigo é apagado e começa outro. Se for de outra pessoa e tiver começado ou recebido algo nos últimos 10 minutos, responde 409.
 2. `POST /painel/dinotour/envios/<uuid>/?inicio=<n>`, com a parte no corpo (`application/octet-stream`, até 8 MB). `inicio` precisa ser igual ao `recebido`, senão responde 409 com o `recebido` certo, e o navegador continua dali. Duas partes ao mesmo tempo: uma entra, a outra recebe 409. O que passar do tamanho combinado é recusado. Só quem começou o envio manda partes.
 3. Na última parte, o servidor confere o vídeo. Se valer, o arquivo é movido para `media/dinotour/` com nome sorteado, a `Versao` é criada e o envio some. Se não, o envio e o arquivo são apagados, e a resposta é 400 com o motivo.
 4. `POST /painel/dinotour/envios/<uuid>/cancelar/` apaga tudo. Pode ser feito por qualquer pessoa que administre o Dinotour.
 
 - **Respostas em JSON:** `{"envio": "<uuid>", "recebido": n, "parte": 8388608}` no começo, `{"recebido": n, "pronto": false}` a cada parte, `{"recebido": n, "pronto": true, "classe": "8k"}` no fim e `{"erro": "..."}` nas recusas.
-- **Limites:** até 2 GiB por arquivo, e o disco precisa ficar com 10 GB livres depois dele; senão, 400 com o motivo já no passo 1. Até 3 envios abertos por pessoa.
+- **Limites:** até 2 GiB por arquivo, e o disco precisa ficar com 10 GB livres depois dele e do que falta nos outros envios abertos; senão, 400 com o motivo já no passo 1. Até 3 envios abertos por pessoa.
 - O arquivo em andamento fica em `media/dinotour-envios/<uuid>.parte`, que o Nginx não alcança.
 - Envio parado há mais de 24 horas é apagado, linha e arquivo, ao começar outro envio e por `apagar_arquivos_sobrando`, que cuida também dos arquivos sem linha nas duas pastas.
 - **Nginx:** `/painel/dinotour/` aceita 41 MB, com os limites de pedidos do envio de imagens. `/painel/dinotour/envios/` aceita 9 MB, sem limite de pedidos por minuto (são muitas partes), com até 5 conexões por endereço e espera de 90 segundos.
@@ -81,6 +81,7 @@ Um vídeo 8K de 2 minutos tem mais de 1 GB. Em um pedido só, qualquer queda per
 ### Coordenadas ocultas
 
 - O sítio tem as coordenadas **escondidas** se a opção dele estiver ligada ou se algum local ligado a ele as ocultar. O local, se a opção dele estiver ligada ou se o sítio dele as tiver escondidas, inclusive por causa de outro local. Senão, uma página mostraria o que a outra esconde. A regra fica em uma função só, usada pelas duas páginas, e o painel avisa quando a causa é o outro cadastro.
+- **Desfazer a ligação nunca mostra o que estava escondido.** Ao excluir o sítio ou o local, ou ao tirar ou trocar a ligação, se as coordenadas estavam escondidas, a opção de ocultar é ligada em cada lado que fica, com registro e um aviso na tela. Quem quiser mostrá-las desliga a opção de propósito.
 - **O vídeo é publicado como veio e pode trazer a localização gravada.** Enquanto o sítio tiver as coordenadas escondidas, a versão com `tem_local` não aparece na página nem é entregue (404), e o painel diz por quê. As fotos são regravadas sem metadados.
 - Páginas, fotos e vídeos saem com `Cache-Control: no-cache`, para a mudança valer no pedido seguinte.
 

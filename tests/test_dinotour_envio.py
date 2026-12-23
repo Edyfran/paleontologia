@@ -20,6 +20,7 @@ from conftest import (
     consertar_o_log,
     criar_sitio,
     criar_video,
+    efetivando,
     em_paralelo,
     enviar_video,
     itens_do_log,
@@ -333,6 +334,33 @@ def test_disco_precisa_ficar_com_10_gb_livres(adm, video, disco, midia):
 
     disco.livre = tamanho + 11 * GIB
     assert iniciar(adm, video, tamanho)["recebido"] == 0
+
+
+def test_disco_conta_os_outros_envios_abertos(adm, video, disco):
+    """Envio (design: 10 GB livres também depois do que falta nos outros)."""
+    iniciar(adm, criar_video(video.sitio, "Outro"), GIB)
+    disco.livre = GIB + 11 * 10**9
+    assert recusa(comecar_envio(adm, video, GIB), 400).strip()
+    disco.livre = 2 * GIB + 11 * 10**9
+    assert iniciar(adm, video, GIB)["recebido"] == 0
+
+
+def test_outro_arquivo_do_mesmo_tamanho_comeca_de_novo(adm, video, midia):
+    """Envio que continua (design: só retoma com a mesma marca)."""
+
+    def comecar(marca):
+        with efetivando():
+            dados = {"tamanho": 5000, "marca": marca}
+            return adm.post(url_de_comecar(video), dados)
+
+    envio = comecar("1700000000000").json()["envio"]
+    mandar_parte(adm, envio, 0, b"a" * 100)
+    assert comecar("1700000000000").json()["recebido"] == 100
+
+    novo = comecar("1800000000000").json()
+    assert novo["envio"] != envio and novo["recebido"] == 0
+    assert not arquivo_do_envio(midia, envio).exists()
+    assert comecar("x" * 101).status_code == 400
 
 
 def test_ate_3_envios_abertos(adm, video):

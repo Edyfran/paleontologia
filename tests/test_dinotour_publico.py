@@ -629,6 +629,62 @@ def test_excluir_o_sitio_deixa_o_local(midia):
     assert "Passeio 360" not in texto_visivel(ler(pagina_do_local(local)))
 
 
+def escondido(item):
+    item.refresh_from_db()
+    return item.ocultar_coordenadas
+
+
+@pytest.mark.parametrize("onde", ["sitio", "local"])
+def test_excluir_o_sitio_nao_mostra_o_que_estava_escondido(midia, onde):
+    """Opção de ocultar (design: desfazer a ligação nunca mostra)."""
+    sitio = criar_sitio(ocultar_coordenadas=onde == "sitio")
+    local = criar_local("A", sitio=sitio)
+    criar_local("B", sitio=sitio, ocultar_coordenadas=onde == "local")
+    livre = criar_local("C", sitio=criar_sitio("Outro"))
+    no_dinotour(entrar("adm_dinotour"), f"{sitio.pk}/excluir/")
+
+    assert escondido(local) and not escondido(livre)
+    assert not VAZAMENTO.search(ler(pagina_do_local(local)).content.decode())
+    linhas = [i for i in itens_do_log() if i[1] == "Local A"]
+    assert linhas == [("alterou", "Local A", "ocultar coordenadas: sim", "turismo")]
+
+
+def test_excluir_o_local_que_escondia_o_sitio():
+    """Opção de ocultar (design: desfazer a ligação nunca mostra)."""
+    sitio = criar_sitio()
+    local = criar_local(sitio=sitio, ocultar_coordenadas=True)
+    with efetivando():
+        entrar("adm_turismo").post(f"{LOCAIS}{local.pk}/excluir/")
+
+    assert escondido(sitio)
+    assert not VAZAMENTO.search(ler(pagina_do_sitio(sitio)).content.decode())
+    (linha,) = [i for i in itens_do_log() if i[3] == "dinotour"]
+    assert (linha[0], linha[2]) == ("alterou", "ocultar coordenadas: sim")
+
+
+@pytest.mark.parametrize("escondia", ["sitio", "local", "outro_local"])
+@pytest.mark.parametrize("troca", [False, True])
+def test_tirar_a_ligacao_nao_mostra_o_que_estava_escondido(escondia, troca):
+    """Opção de ocultar (design: ao tirar ou trocar a ligação)."""
+    sitio = criar_sitio(ocultar_coordenadas=escondia == "sitio")
+    local = criar_local(sitio=sitio, ocultar_coordenadas=escondia == "local")
+    criar_local("B", sitio=sitio, ocultar_coordenadas=escondia == "outro_local")
+    campos = {"ocultar_coordenadas": "on"} if escondia == "local" else {}
+    novo = criar_sitio("Outro").pk if troca else ""
+    resposta = salvar_local(entrar("adm_turismo"), local, sitio=novo, **campos)
+
+    assert resposta.status_code == 302
+    assert escondido(local) and escondido(sitio)
+
+
+def test_tirar_a_ligacao_com_tudo_a_mostra():
+    """Opção de ocultar: sem nada escondido, a opção não é ligada."""
+    sitio = criar_sitio()
+    local = criar_local(sitio=sitio)
+    salvar_local(entrar("adm_turismo"), local, sitio="")
+    assert not escondido(local) and not escondido(sitio)
+
+
 def test_painel_do_dinotour_exige_login_na_lista():
     """Sítios cadastráveis: o painel não é página pública."""
     assert Client().get(PAINEL_DINOTOUR).status_code == 302
