@@ -1,0 +1,17 @@
+{
+  "name": "portal-paleontologico-frente",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tailwindcss -i src/portal.css -o dist/css/portal.css --minify && node copiar.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
+    "@fontsource-variable/big-shoulders-display": "5.3.1",
+    "@tailwindcss/cli": "4.3.5",
+    "daisyui": "5.8.3",
+    "htmx.org": "2.0.11",
+    "tailwindcss": "4.3.5"
+  }
+}
