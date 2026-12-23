@@ -546,10 +546,11 @@ def preparar_acao(nome):
         antiga = senha_nova()
         quem = autor("sem_papel", senha=antiga)
         return quem, SENHA, troca_de_senha(antiga, senha_nova())
-    if nome in ("enviar", "enviar_de_novo"):
+    if nome in ("primeiro_envio", "enviar", "enviar_de_novo"):
         quem = autor("artesao")
         vinculo = vinculo_de(quem, "artesaos")
-        perfil_de(vinculo, **ANTES)
+        if nome != "primeiro_envio":
+            perfil_de(vinculo, **ANTES)
         if nome == "enviar_de_novo":
             enviar_perfil(quem)
         novo = {**DEPOIS, "apresentacao": "Outra versão"}
@@ -567,6 +568,7 @@ def preparar_acao(nome):
         "tirar_papel_com_envio",
         "permissoes",
         "senha",
+        "primeiro_envio",
         "enviar",
         "enviar_de_novo",
         "aprovar",
