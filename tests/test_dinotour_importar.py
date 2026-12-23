@@ -467,6 +467,25 @@ def test_lugar_escondido_no_turismo(original, latitude, oculto, esperado):
     assert ("-37.20202" in pagina) is not esperado
 
 
+@pytest.mark.parametrize("com_local", [False, True])
+def test_lugar_de_outro_sitio_escondido(original, com_local):
+    """Importação, "Lugar com as coordenadas ocultas": o sítio, ou o local ligado."""
+    longe = {"latitude": "-7.5"} if com_local else {"latitude": "-7.101010"}
+    outro = criar_sitio(
+        "Outro nome", longitude="-37.202020", ocultar_coordenadas=True, **longe
+    )
+    if com_local:
+        criar_local(
+            "Local ligado", latitude="-7.101010", longitude="-37.202020", sitio=outro
+        )
+    original.gravar(linha("Lugar Vizinho"))
+
+    saida = importar(original)
+
+    assert sitios().get(nome="Lugar Vizinho").ocultar_coordenadas
+    assert "ocult" in saida.lower()
+
+
 def test_app_db_que_e_atalho(original, tmp_path, midia):
     """Importação (design: `app.db` que é um atalho é recusado)."""
     original.gravar(linha("Lugar"))

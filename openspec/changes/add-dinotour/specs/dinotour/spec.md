@@ -240,5 +240,5 @@ Origem: decidido (os vídeos entram depois, pelo painel)
 
 #### Scenario: Lugar com as coordenadas ocultas
 
-- **WHEN** o turismo tem um local com as coordenadas ocultas no mesmo lugar de um sítio a importar
+- **WHEN** o portal já tem um local ou um sítio com as coordenadas ocultas no mesmo lugar de um sítio a importar
 - **THEN** o sítio entra com as coordenadas ocultas
