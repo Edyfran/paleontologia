@@ -412,6 +412,20 @@ def test_logos_cabem_na_folha(midia, montados, quantas, tamanho):
         assert medidas[0][0] == pytest.approx(291, abs=1)
 
 
+def test_logo_que_sumiu_do_disco(montados):
+    """Equipe e realizadores (design: sem a imagem, o nome no lugar da logo; o PDF
+    sai mesmo assim).
+    """
+    artesao_no_site(categoria_com_cor())
+    credito("realizador", "Logo perdida", imagem="catalogo-creditos/sumiu.jpg")
+
+    atualizar_pdfs()
+
+    folha = ultima_folha(montados["html"][-1])
+    assert "Logo perdida" in texto_de(folha)
+    assert "<img" not in folha
+
+
 def test_logo_sem_quadro_branco(midia):
     """Equipe e realizadores, "Final do catálogo": o branco da logo vira o fundo."""
     import io
