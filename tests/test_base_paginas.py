@@ -4,9 +4,11 @@ import re
 import secrets
 from html.parser import HTMLParser
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 import pytest
+from django.db import InterfaceError, OperationalError
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -141,3 +143,13 @@ def test_verificacao_de_saude_banco_fora_do_ar(iniciar_portal, porta_fechada, fa
         "failed to resolve",
     ]
     assert [p for p in proibidos if p in resto] == []
+
+
+@pytest.mark.parametrize("erro", [OperationalError, InterfaceError])
+def test_verificacao_de_saude_conexao_que_cai(client, erro):
+    """Requisito "Verificação de saúde", cenário "Banco fora do ar": queda no pedido."""
+    with patch("django.db.connection.cursor", side_effect=erro("segredo-do-banco")):
+        resposta = client.get("/saude/")
+
+    assert resposta.status_code == 503
+    assert "segredo-do-banco" not in resposta.content.decode()
