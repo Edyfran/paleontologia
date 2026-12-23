@@ -87,6 +87,12 @@ Origem: escolha do coordenador do projeto
 - **WHEN** alguém usou uma conta de teste para mudar algo e depois apaga os exemplos
 - **THEN** o registro de atividades continua inteiro
 - **AND** a conta fica sem papel, sem senha e desativada
+- **AND** carregar os exemplos de novo a devolve, com papel e outra senha
+
+#### Scenario: Conta desativada por uma pessoa
+
+- **WHEN** uma pessoa desativou uma conta de teste pelo painel e alguém carrega os exemplos de novo
+- **THEN** a conta continua desativada
 
 ### Requirement: Fora de produção
 

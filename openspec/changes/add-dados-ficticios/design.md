@@ -37,19 +37,20 @@ Tudo publicado, com "Exemplo" no nome e slug fixo começando por `exemplo-`. A g
 | --- | --- |
 | `teste-administrador` | administrador do portal |
 | `teste-admin-<slug>`, uma por seção | administrador da seção |
-| `teste-artesao` | artesão, com perfil e um portfólio vazio na primeira categoria do catálogo |
+| `teste-artesao` | artesão, com perfil e um portfólio vazio na categoria Têxtil, a primeira da lista do código |
 | `teste-guia` | guia, com perfil |
 | `teste-modelos-3d` | cuida da biblioteca 3D |
 | `teste-infografico` | edita os números do infográfico |
 
 - **Senha:** uma só para todas, sorteada a cada execução com `secrets.token_urlsafe(12)`, gravada só como hash e escrita na saída, no fim, depois que a transação termina. Rodar de novo sorteia outra e encerra as sessões abertas. Não pede troca na primeira entrada.
 - **Reconhecer a conta:** nome exato **e** e-mail `<nome>@exemplos.invalid`, que nenhuma tela do portal grava. Conta com o nome e outro e-mail é de alguém: aviso, e nada muda.
+- **Conta de exemplo** (`exemplo-catalogo-…` e `exemplo-guia-…`): nome exato e sem senha utilizável, como já era nos artesãos.
 - `teste-artesao` e `teste-guia` não aparecem no site enquanto os envios deles não forem aprovados.
 
 ### Rodar de novo
 
 - O que existe, pelo slug ou nome de usuário, fica como está, mesmo editado. Só o que falta é criado, e um sítio, ação ou roteiro que já existe não recebe mídia nem ponto.
-- Conta de exemplo ou de teste desativada por `apagar_exemplos` volta a valer, com papel e conteúdo. Vale também para os dez artesãos e os dois guias. Se quem a desativou foi uma pessoa, ela ainda tem papel, e fica desativada.
+- Conta de exemplo ou de teste desativada por `apagar_exemplos` volta a valer, com papel e conteúdo. Vale também para os dez artesãos e os dois guias. Se quem a desativou foi uma pessoa, ela ainda tem papel ou permissão, e fica desativada.
 - Papel que falta em uma conta de teste ativa é devolvido.
 - Tudo em uma transação. Se falhar, os arquivos já gravados são apagados.
 - Uma execução por vez, com trava no banco.
