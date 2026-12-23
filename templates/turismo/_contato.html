@@ -1,0 +1,7 @@
+{% if guia.telefone %}<p>Telefone: <a class="link" href="{{ guia.ligacao }}">{{ guia.telefone }}</a></p>{% endif %}
+{% if guia.redes %}
+  <p>Redes e site:</p>
+  <ul class="list-disc pl-6">
+    {% for rede in guia.redes %}<li><a class="link" href="{{ rede }}" target="_blank" rel="noopener noreferrer nofollow">{{ rede }}</a></li>{% endfor %}
+  </ul>
+{% endif %}

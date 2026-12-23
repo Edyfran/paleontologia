@@ -25,7 +25,7 @@ Depende de `add-login-permissoes`, onde está a aprovação dos roteiros. O link
 
 ## Pendente
 
-- Telefone, endereço e redes do guia: o que é público?
+Nenhum.
 
 ## Escolhas de projeto
 

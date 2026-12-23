@@ -16,6 +16,9 @@ def _comparacao(envio):
     linhas = []
     for campo in alvo.CAMPOS_ENVIO if alvo else ():
         atual = getattr(alvo, campo)
+        if campo not in envio.dados and not atual:
+            # Não foi enviado e não tem valor, como o endereço no perfil do guia.
+            continue
         proposto = envio.dados.get(campo, atual)
         linha = {
             "rotulo": alvo._meta.get_field(campo).verbose_name,

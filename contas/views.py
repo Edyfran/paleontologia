@@ -236,16 +236,20 @@ def perfil(request, pk):
     pendente = None
     if publicado:
         pendente = Envio.pendentes.do_alvo(publicado).filter(autor=request.user).first()
-    atual = {campo: getattr(publicado, campo, "") for campo in Perfil.CAMPOS_ENVIO}
+    conteudo = {campo: getattr(publicado, campo, "") for campo in Perfil.CAMPOS_ENVIO}
+    if pendente:
+        # O envio de antes do contato público não traz os campos novos.
+        conteudo |= pendente.dados
+    conteudo["redes"] = "\n".join(conteudo["redes"])
     form = forms.EdicaoDePerfil(
         request.POST if request.method == "POST" else None,
-        initial=pendente.dados if pendente else atual,
+        initial=conteudo,
+        papel=vinculo.papel,
     )
     if form.is_valid():
         try:
             with transaction.atomic():
-                alvo, _ = Perfil.objects.get_or_create(vinculo=vinculo)
-                aprovacao.enviar(request.user, alvo, vinculo.secao, form.cleaned_data)
+                servicos.enviar_perfil(vinculo, request.user, form.cleaned_data)
         except (IntegrityError, aprovacao.AlvoInexistente):
             messages.error(request, "Este papel foi retirado. Nada foi enviado.")
             return redirect("contas:painel")

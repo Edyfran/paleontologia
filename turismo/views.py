@@ -85,7 +85,7 @@ def _guias_no_site():
             vinculo__usuario__is_active=True,
             nome_publico__gt="",
         )
-        .only("nome_publico", "apresentacao", "vinculo_id")
+        .only("nome_publico", "apresentacao", "telefone", "redes", "vinculo_id")
         .order_by(Lower("nome_publico"), "pk")
     )
 
