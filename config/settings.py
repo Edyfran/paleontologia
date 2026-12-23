@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "turismo",
     "acoes",
     "dinotour",
+    "exemplos",
 ]
 
 MIDDLEWARE = [

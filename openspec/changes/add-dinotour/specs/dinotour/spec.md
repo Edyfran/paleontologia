@@ -141,3 +141,94 @@ Origem: decidido
 - **WHEN** a opção de ocultar está ligada e um visitante abre a página
 - **THEN** a página não mostra as coordenadas, o ponto no mapa nem o botão de rota
 - **AND** as coordenadas não aparecem no código da página nem em outra resposta pública do portal, inclusive dentro de um vídeo ou de uma foto
+
+### Requirement: Mapa como tela inicial
+
+O Dinotour DEVE (MUST) abrir em um mapa com um marcador para cada sítio de coordenadas públicas, ajustado para caber todos eles.
+
+Origem: decidido (usar o código do Dinotour original e adaptar só o necessário)
+
+#### Scenario: Abrir o Dinotour
+
+- **WHEN** um visitante abre o Dinotour
+- **THEN** ele vê o mapa com os sítios, e o nome de cada um aparece ao apontar o marcador
+
+#### Scenario: Sítio oculto
+
+- **WHEN** um sítio tem as coordenadas ocultas
+- **THEN** ele não aparece no mapa nem nos dados que a página recebe
+- **AND** o visitante ainda o encontra na lista de sítios
+
+### Requirement: Marcador por situação
+
+O marcador do sítio sem vídeo e sem foto 360 DEVE (MUST) ser vermelho, diferente dos demais.
+
+Origem: decidido
+
+#### Scenario: Sítio sem mídia 360
+
+- **WHEN** um sítio só tem foto normal ou não tem mídia
+- **THEN** o marcador dele é vermelho
+- **AND** a diferença também é dita em texto, para quem não distingue a cor
+
+### Requirement: Cartão no mapa
+
+O marcador DEVE (MUST) abrir, no próprio mapa, um cartão com foto, nome, descrição, rota e entrada para os vídeos e as fotos 360 do sítio.
+
+Origem: decidido
+
+#### Scenario: Abrir o cartão
+
+- **WHEN** o visitante escolhe um marcador
+- **THEN** o cartão mostra a foto, a descrição e o botão de rota
+- **AND** o botão "Entrar em 360°" só aparece se houver foto 360, e o do vídeo, se houver vídeo pronto
+
+### Requirement: Foto 360 em óculos de realidade virtual
+
+O visitante com óculos de realidade virtual DEVE (MUST) poder abrir uma foto 360 dentro deles.
+
+Origem: decidido (os vídeos em óculos ficam em outra mudança)
+
+#### Scenario: Com óculos
+
+- **WHEN** o visitante abre uma foto 360 em um aparelho com realidade virtual, por HTTPS
+- **THEN** a tela oferece a entrada em realidade virtual
+
+#### Scenario: Sem óculos
+
+- **WHEN** o aparelho não tem realidade virtual
+- **THEN** a foto 360 continua abrindo na tela, sem botão que não funciona
+
+### Requirement: Cadastro em uma tela
+
+O painel do Dinotour DEVE (MUST) reunir em uma tela o formulário de sítio novo, com foto e foto 360, e a tabela dos sítios com o que cada um tem.
+
+Origem: decidido
+
+#### Scenario: Sítio novo com fotos
+
+- **WHEN** o administrador preenche nome, descrição e coordenadas, escolhe uma foto e uma foto 360 e salva
+- **THEN** o sítio é publicado com as duas
+
+#### Scenario: Tabela
+
+- **WHEN** o administrador abre o painel do Dinotour
+- **THEN** a tabela diz, para cada sítio, se há foto, foto 360 e vídeo, e dá acesso a editar e excluir
+
+### Requirement: Importação do Dinotour original
+
+O portal DEVE (MUST) ter um comando que importa os 26 sítios do Dinotour original, com descrição, coordenadas, fotos e foto 360, sem os vídeos.
+
+Origem: decidido (os vídeos entram depois, pelo painel)
+
+#### Scenario: Primeira importação
+
+- **WHEN** alguém roda o comando com uma cópia do Dinotour original
+- **THEN** os 26 sítios aparecem no portal com as fotos que tinham
+- **AND** nenhum endereço do YouTube é importado
+
+#### Scenario: Rodar de novo
+
+- **WHEN** alguém roda o comando outra vez
+- **THEN** nada é duplicado
+- **AND** o que foi mudado no painel não é desfeito

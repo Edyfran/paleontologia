@@ -16,6 +16,7 @@ Django com templates no servidor, PostgreSQL, Tailwind com daisyUI, HTMX e o mí
 - O que fazer está em `openspec/`. Leia o `proposal.md` e o `spec.md` da mudança antes de começar.
 - Cada requisito tem uma linha `Origem:`. "ligação" quer dizer que falta confirmar: não comece o código antes disso.
 - O que está em "Pendente" ou "Sugestões sem resposta" não é requisito. Não implemente e não escolha sozinho: pergunte na issue.
+- Toda decisão ou mudança pedida atualiza a especificação antes do código, no mesmo PR.
 - Uma funcionalidade só está pronta quando todo cenário tem teste e todos os testes passam.
 
 ## Fluxo de uma issue

@@ -2,7 +2,7 @@
 
 ## Context
 
-Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos pelo Nginx (`config.comum.entregar`), slug livre (`config.comum.gravar_com_slug`) e a seção `dinotour` já existem. O `turismo.Local` já tem coordenadas que dá para ocultar, e esta mudança segue as mesmas regras. Cobre a issue #10 e os cenários "Com link" e "Sem link" de `add-turismo`.
+Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos pelo Nginx (`config.comum.entregar`), slug livre (`config.comum.gravar_com_slug`) e a seção `dinotour` já existem. O `turismo.Local` já tem coordenadas que dá para ocultar, e esta mudança segue as mesmas regras. Cobre a issue #10 e os cenários "Com link" e "Sem link" de `add-turismo`. O mapa, o cartão, a realidade virtual nas fotos, o cadastro em uma tela e a importação são da issue #32: o desenho deles entra aqui antes do código dela.
 
 ## Goals / Non-Goals
 
@@ -11,8 +11,8 @@ Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos
 **Non-Goals:**
 
 - Converter vídeo, tirar quadro de vídeo ou reescrever o arquivo.
-- Mapa dos sítios e óculos de realidade virtual, que vêm em issues próprias, e girar movendo o celular.
-- Trazer os dados do Dinotour antigo e redirecionar o endereço dele.
+- Vídeos em óculos de realidade virtual (issue #33) e girar movendo o celular.
+- Redirecionar o endereço do Dinotour antigo.
 - Vídeo ou foto em 3D (estereoscópico) ou que não cubra a esfera inteira.
 
 ## Decisions
