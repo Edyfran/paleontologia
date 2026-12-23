@@ -29,6 +29,7 @@ Só páginas públicas. O painel não muda. As páginas do Dinotour e do catálo
 
 - A página inicial não mostra "Últimas ações": o portal não tem página que misture as áreas (`add-acoes`). No lugar, há um cartão por área.
 - O rodapé não diz que o site nunca mostra a localização dos sítios, porque as coordenadas passaram a ser públicas.
+- As contas de Instagram dos grupos da UFPB e da UFCG vieram do site em Astro. O formulário de contato, que não existe no portal, não veio.
 - Ficam de fora as partes que ainda não existem no portal: subprojetos, agenda, "o que vem por aí", contato e a escolha de idioma.
 
 ## Pendente
