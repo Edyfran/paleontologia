@@ -1,0 +1,13 @@
+schema: spec-driven
+
+context: |
+  Language: Português (Brasil)
+  All artifacts must be written in Português (Brasil).
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Escreva o verbo em português seguido da palavra em inglês: "DEVE (MUST)".
+  Todo requisito traz uma linha "Origem:" (decidido, ligação, implícito).
+  Sugestão sem resposta e ponto em aberto ficam no proposal.md, nunca em spec.md.
+
+rules:
+  proposal:
+    - No máximo uma página
