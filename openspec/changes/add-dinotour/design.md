@@ -1,0 +1,130 @@
+# Design
+
+## Context
+
+Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos pelo Nginx (`config.comum.entregar`), slug livre (`config.comum.gravar_com_slug`) e a seção `dinotour` já existem. O `turismo.Local` já tem coordenadas que dá para ocultar, e esta mudança segue as mesmas regras. Cobre a issue #10 e os cenários "Com link" e "Sem link" de `add-turismo`.
+
+## Goals / Non-Goals
+
+**Goals:** sítios com vídeos 360, fotos 360 e fotos normais, envio de vídeo grande que sobrevive a uma queda de conexão, conferência da metadata 360, visão que gira dentro do portal e ligação do local do turismo com o sítio.
+
+**Non-Goals:**
+
+- Converter vídeo, tirar quadro de vídeo ou reescrever o arquivo.
+- Mapa dentro do portal, óculos de realidade virtual e girar movendo o celular.
+- Trazer os dados do Dinotour antigo e redirecionar o endereço dele.
+- Vídeo ou foto em 3D (estereoscópico) ou que não cubra a esfera inteira.
+
+## Decisions
+
+### Quem pode
+
+`contas.permissoes.pode_administrar_dinotour(usuario)`: quem administra a seção `dinotour`, o que inclui o administrador do portal. Publicação direta, sem aprovação.
+
+### Dados (app `dinotour`)
+
+- **`Sitio`**: `nome` (até 120), `slug` (único, gerado na criação, não muda ao renomear), `descricao` (até 5.000, opcional), `latitude`, `longitude`, `ocultar_coordenadas` (falso por padrão) e `versao`, iguais aos do `Local`.
+- **`Midia`**: `id` UUID, `sitio`, `tipo` (`video360`, `foto360`, `foto`), `titulo` (até 120, obrigatório, porque é também o texto para quem não enxerga), `arquivo` (só nas fotos), `largura`, `altura`, `criado_em`. Aparecem na ordem de envio. Até 40 por sítio.
+- **`Versao`** (de um vídeo): `id` UUID, `midia`, `classe`, `arquivo`, `largura`, `altura`, `codec`, `bytes`, `duracao` (segundos), `tem_local`. Única por mídia e classe.
+- **`Envio`** (vídeo em andamento): `id` UUID, `midia` (um por mídia), `quem`, `tamanho`, `recebido`, `criado_em`, `atualizado_em`.
+- `turismo.Local` ganha `sitio` (opcional; fica vazio se o sítio for excluído). Um sítio pode ter mais de um local.
+
+### Versões de um vídeo
+
+**Escolha do coordenador em 2026-12-23, aberta a mudança pelo usuário:** além do 8K, cada vídeo aceita uma versão 4K e uma leve, opcionais. A classe não é escolhida por quem envia. O servidor a tira da largura:
+
+| `classe` | Nome na tela | Largura |
+| --- | --- | --- |
+| `8k` | 8K | 7000 px ou mais |
+| `4k` | 4K | de 3000 a 6999 px |
+| `leve` | Leve | menos de 3000 px |
+
+- Um vídeo aparece no site quando tem pelo menos uma versão pronta, seja qual for. Enviar uma classe que já existe é recusado, com o aviso para excluir a anterior.
+- O painel mostra quais classes faltam e lembra que, só com 8K, parte dos aparelhos não toca o vídeo.
+
+### Vídeo aceito
+
+`dinotour.mp4.conferir(caminho)` lê só a estrutura do arquivo, em Python, sem abrir a imagem. Devolve `largura`, `altura`, `codec`, `duracao` e `tem_local`, ou levanta `ValidationError` com o motivo.
+
+- **MP4** com índice (`moov`) e dados (`mdat`), exatamente uma faixa de vídeo, em H.264 (`avc1`, `avc3`), H.265 (`hvc1`, `hev1`), VP9 (`vp09`) ou AV1 (`av01`). Largura de até 8192 px. Arquivo cortado, com caixa de tamanho impossível ou com bytes soltos no fim é recusado.
+- **Metadata 360 na faixa de vídeo**, em um dos dois formatos do Google:
+  - V2: caixa `sv3d` na descrição da faixa, com `proj` contendo `equi`, sem corte (os quatro limites iguais a 0). Cubo (`cbmp`) e malha (`mshp`) são recusados.
+  - V1: caixa `uuid` `ffcc8263-f855-4a93-8814-587a02521fdd` dentro de `trak`, com `Spherical` igual a `true` e `ProjectionType` igual a `equirectangular`. O XML é lido por texto, sem abrir entidades.
+- **3D recusado:** `st3d` diferente de 0, ou `StereoMode` do V1 diferente de `mono`.
+- **`tem_local`:** verdadeiro se o arquivo traz localização: `©xyz`, `loci`, `com.apple.quicktime.location`, `GPSLatitude`, ou faixa `camm` ou `gpmd`.
+- **Limites da leitura:** `moov` de até 64 MB, até 10 níveis e 10.000 caixas. Nada é lido inteiro para a memória além do `moov`.
+- O arquivo publicado é, byte a byte, o enviado.
+
+### Envio do vídeo, em partes
+
+Um vídeo 8K de 2 minutos tem mais de 1 GB. Em um pedido só, qualquer queda perderia tudo. Por isso o navegador o manda em partes de 8 MB (`js/envio.js`), e o envio de vídeo exige JavaScript, o que a tela avisa. O resto do cadastro funciona sem.
+
+1. `POST /painel/dinotour/midias/<uuid>/envio/` com `tamanho` (bytes) começa, ou retoma: se já há um envio desta mídia, da mesma pessoa e do mesmo tamanho, continua de onde parou; se for diferente, o antigo é apagado e começa outro. Se for de outra pessoa e tiver recebido algo nos últimos 10 minutos, responde 409.
+2. `POST /painel/dinotour/envios/<uuid>/?inicio=<n>`, com a parte no corpo (`application/octet-stream`, até 8 MB). `inicio` precisa ser igual ao `recebido`, senão responde 409 com o `recebido` certo, e o navegador continua dali. Duas partes ao mesmo tempo: uma entra, a outra recebe 409. O que passar do tamanho combinado é recusado. Só quem começou o envio manda partes.
+3. Na última parte, o servidor confere o vídeo. Se valer, o arquivo é movido para `media/dinotour/` com nome sorteado, a `Versao` é criada e o envio some. Se não, o envio e o arquivo são apagados, e a resposta é 400 com o motivo.
+4. `POST /painel/dinotour/envios/<uuid>/cancelar/` apaga tudo.
+
+- **Respostas em JSON:** `{"envio": "<uuid>", "recebido": n, "parte": 8388608}` no começo, `{"recebido": n, "pronto": false}` a cada parte, `{"recebido": n, "pronto": true, "classe": "8k"}` no fim e `{"erro": "..."}` nas recusas.
+- **Limites:** até 2 GiB por arquivo, e o disco precisa ficar com 10 GB livres depois dele; senão, 400 com o motivo já no passo 1. Até 3 envios abertos por pessoa.
+- O arquivo em andamento fica em `media/dinotour-envios/<uuid>.parte`, que o Nginx não alcança.
+- Envio parado há mais de 24 horas é apagado, linha e arquivo, ao começar outro envio e por `apagar_arquivos_sobrando`, que cuida também dos arquivos sem linha nas duas pastas.
+- **Nginx:** `/painel/dinotour/` aceita 41 MB, com os limites de pedidos do envio de imagens. `/painel/dinotour/envios/` aceita 9 MB, sem limite de pedidos por minuto (são muitas partes), com até 5 conexões por endereço e espera de 90 segundos.
+
+### Fotos
+
+- **Normal:** `catalogo.imagens.processar`, como nas outras telas (10 MB, 2000 px, sem metadados).
+- **360:** `catalogo.imagens.processar_360(arquivo)`, no mesmo processo separado e com a mesma vez. Aceita até 40 MB e 80 megapixels, em JPEG. Antes de regravar, exige no XMP do arquivo `GPano:ProjectionType` igual a `equirectangular`, proporção de 2 para 1 (com 1% de folga) e, se houver medidas de corte, a esfera inteira. Sem isso, recusa e explica. Guarda um JPEG de até 6000 px de largura, sem metadados.
+- Quem envia escolhe o tipo. A foto "normal" com metadata 360 é aceita e mostrada como comum.
+- Uma foto por envio, com o título.
+- **Borrão de rosto só existe nas ações.** O formulário das fotos e o dos vídeos lembram de não publicar rosto de criança.
+
+### Coordenadas ocultas
+
+- O sítio tem as coordenadas **escondidas** se a opção dele estiver ligada ou se algum local ligado a ele as ocultar. O local, se a opção dele estiver ligada ou se o sítio dele as ocultar. Senão, uma página mostraria o que a outra esconde. A regra fica em uma função só, usada pelas duas páginas, e o painel avisa quando a causa é o outro cadastro.
+- **O vídeo é publicado como veio e pode trazer a localização gravada.** Enquanto o sítio tiver as coordenadas escondidas, a versão com `tem_local` não aparece na página nem é entregue (404), e o painel diz por quê. As fotos são regravadas sem metadados.
+- Páginas, fotos e vídeos saem com `Cache-Control: no-cache`, para a mudança valer no pedido seguinte.
+
+### Telas
+
+| Endereço | Uso | Quem |
+| --- | --- | --- |
+| `/dinotour/` | sítios em ordem alfabética, 24 por página (`?page=`), com a primeira foto normal | todos |
+| `/dinotour/<slug>/` | descrição, coordenadas, rota, vídeos, fotos 360 e fotos | todos |
+| `/dinotour/fotos/<uuid>.jpg` | foto normal ou 360 | todos |
+| `/dinotour/videos/<uuid da versão>.mp4` | uma versão de um vídeo | todos |
+| `/painel/dinotour/` | lista para administrar | `pode_administrar_dinotour`, como as demais |
+| `/painel/dinotour/novo/` e `/painel/dinotour/<id>/` | formulário (`nome`, `descricao`, `coordenadas`, `ocultar_coordenadas`, `versao`) e, na edição, as mídias | |
+| `/painel/dinotour/<id>/excluir/` | exclui o sítio com tudo dele, só por POST | |
+| `/painel/dinotour/<id>/fotos/` | recebe uma foto (`titulo`, `tipo`, `foto`), só por POST | |
+| `/painel/dinotour/<id>/videos/` | cria o vídeo, ainda sem arquivo (`titulo`), só por POST | |
+| `/painel/dinotour/midias/<uuid>/` | muda o título; no vídeo, versões e envio | |
+| `/painel/dinotour/midias/<uuid>/excluir/` e `/painel/dinotour/versoes/<uuid>/excluir/` | só por POST | |
+
+- As telas públicas só aceitam GET e HEAD. O sítio aparece no site assim que é criado, mesmo sem mídia. O vídeo sem versão pronta não aparece.
+- Formulário do sítio com `versao` antiga volta com o aviso e nada é gravado, como no local.
+- **Entrega:** o Nginx entrega fotos e vídeos por `X-Accel-Redirect` para `/_enviados/dinotour/`, endereço interno que só alcança `media/dinotour/`, com pedido de trecho (`Range`), que o vídeo exige, `nosniff` e até 40 ao mesmo tempo por endereço de rede. Sem o Nginx, o Django entrega o arquivo inteiro.
+- Menu público e página inicial: "Dinotour". Menu do painel: "Dinotour" para quem pode.
+- **Local do turismo:** o formulário ganha `sitio` (opcional), e a página do local, o botão "Passeio 360". Sem sítio, nada aparece.
+
+### Visão 360
+
+- `three`, que já está no portal, em `js/panorama.js`, carregado só na página do sítio. Não é preciso outra biblioteca. Nada vem de outro site.
+- **Nada pesado é baixado antes do toque:** cada mídia 360 mostra o título e um botão "Abrir em 360". Só uma fica aberta por vez.
+- Gira com mouse, dedo e setas do teclado, e tem botões para girar, aproximar, afastar e tela cheia. No celular, a página continua rolável fora da imagem.
+- **Vídeo:** tocar e pausar, posição, som e "Qualidade", com as classes que existem. Trocar a qualidade mantém a posição e a direção do olhar.
+- **Qualidade inicial:** `leve` em tela de até 768 px ou com economia de dados, `4k` nas outras. Se ela faltar, a mais próxima, primeiro para baixo. **8K só abre sozinho se for a única.** Classe que o aparelho diz não tocar, ou maior que a textura que ele aceita, fica marcada e não é escolhida.
+- Se nada servir, um aviso toma o lugar do vídeo. Se a rede não acompanhar, o aviso sugere uma qualidade menor.
+- Foto 360 maior que a textura do aparelho é reduzida no navegador.
+- Sem JavaScript ou WebGL, aparece um aviso, e a página continua legível.
+
+### Log
+
+Na seção `dinotour`, com `item` igual a `Sítio <nome>`: `criou`, `alterou` (nomes dos campos, com `ocultar coordenadas: sim`, sem os valores das coordenadas) e `excluiu`. As mídias entram como `alterou` do sítio, com `detalhe` `vídeo criado: <título>`, `vídeo enviado: <título> (8K)`, `versão excluída: <título> (8K)`, `foto enviada: <título>`, `foto 360 enviada: <título>`, `título alterado: <título novo>`, `mídia excluída: <título>`. No turismo, ligar ou desligar o sítio entra como o campo `sítio do Dinotour`.
+
+## Risks / Trade-offs
+
+- **Banda.** A 80 Mbps por vídeo, taxa suposta, 20 pessoas em 8K pedem 1,6 Gbps. As versões menores reduzem isso, mas só se forem enviadas.
+- H.265 não toca em todo navegador, e o portal não converte. Recomendar H.264 na versão leve.
+- A localização no vídeo é procurada pelas marcas conhecidas. Uma câmera pode gravá-la de outro jeito.
+- Os vídeos ocupam o disco: a estimativa é de até 230 GB com 32 sítios. As cópias de segurança precisam contar com isso.
+- A metadata prova que o arquivo se declara 360, não que a imagem o seja.
