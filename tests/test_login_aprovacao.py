@@ -200,7 +200,8 @@ def test_campos_de_envio_do_perfil():
     """Artesão edita só o que é dele (design: `CAMPOS_ENVIO` do perfil)."""
     from contas.models import Perfil
 
-    assert set(Perfil.CAMPOS_ENVIO) == {"nome_publico", "apresentacao"}
+    contato = {"telefone", "endereco", "redes"}
+    assert set(Perfil.CAMPOS_ENVIO) == {"nome_publico", "apresentacao"} | contato
 
 
 @pytest.mark.parametrize("campo", ["vinculo", "vinculo_id", "id", "inexistente"])

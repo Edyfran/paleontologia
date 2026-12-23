@@ -12,7 +12,6 @@ Login, papéis, aprovação, log e a parte pública já existem. O guia é um `c
 
 - Link para o Dinotour: entra com `add-dinotour` (#10), porque os sítios de lá ainda não existem. Os cenários "Com link" e "Sem link" são testados lá.
 - Mapa dentro do portal e fotos de locais e roteiros.
-- Telefone e redes do guia, até se decidir o que é público.
 - Roteiro criado por quem não é guia.
 
 ## Decisions
@@ -39,6 +38,8 @@ Login, papéis, aprovação, log e a parte pública já existem. O guia é um `c
 - **Só administradores cadastram locais, por enquanto.** É escolha de projeto. A regra fica em uma função só, `contas.permissoes.pode_cadastrar_local(usuario)`, usada por todas as telas e pelo menu. Para liberar aos guias, muda-se essa função e o cadastro deles passa pela aprovação, como o roteiro.
 - **Marcar que faz não passa por aprovação** porque nenhum texto novo aparece: só o nome público do guia, que já foi aprovado. Quem cria o roteiro começa marcado e pode desmarcar.
 - **Guia no site:** aparece só com o papel de guia, nome público aprovado e conta ativa. Sem isso, a marcação fica guardada, e `/painel/roteiros/` avisa o guia de que falta o perfil, com a ligação para preenchê-lo.
+
+- **Contato do guia:** telefone e redes do perfil aprovado (campos em `add-catalogo-artesaos`) aparecem na lista de guias e na página do roteiro. O telefone é uma ligação `tel:+55...`, e cada rede, uma ligação em outra aba com `rel="noopener noreferrer nofollow"`. O endereço nunca aparece nas páginas do turismo.
 
 ### Coordenadas
 
@@ -97,6 +98,6 @@ Na seção `turismo`:
 
 ## Risks / Trade-offs
 
-- Sem telefone nem redes, o visitante vê quem faz o roteiro, mas não consegue falar com o guia pelo portal.
+- O telefone publicado pode ser copiado por robôs. Tirar o telefone do site passa pela aprovação, como qualquer mudança do perfil.
 - A quilometragem é digitada e pode estar errada. Quem aprova confere.
 - As coordenadas ocultas continuam no banco e nas cópias de segurança. Quem já as viu enquanto eram públicas continua com elas.

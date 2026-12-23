@@ -22,6 +22,27 @@ Origem: decidido
 - **WHEN** um artesão tenta criar uma categoria
 - **THEN** o portal recusa
 
+### Requirement: Contato público do artesão
+
+O perfil do artesão DEVE (MUST) aceitar telefone, endereço e redes, que são públicos depois de aprovados.
+
+Origem: decidido
+
+#### Scenario: Contato enviado
+
+- **WHEN** um artesão preenche telefone, endereço e redes e o envio é aprovado
+- **THEN** o perfil aprovado passa a ter os três
+
+#### Scenario: Aviso no formulário
+
+- **WHEN** um artesão abre o formulário do perfil
+- **THEN** ele lê que o que preencher aparece no site para qualquer pessoa
+
+#### Scenario: Sem contato
+
+- **WHEN** um artesão deixa os três em branco
+- **THEN** o envio é aceito
+
 ### Requirement: Um portfólio por categoria
 
 Um artesão DEVE (MUST) poder ter vários portfólios, no máximo um em cada categoria.

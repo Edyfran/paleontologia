@@ -109,6 +109,22 @@ Origem: ligação
 - **WHEN** um guia marca que faz o roteiro criado por outro
 - **THEN** a página do roteiro lista os dois guias
 
+### Requirement: Contato do guia
+
+O portal DEVE (MUST) mostrar o telefone e as redes que o guia preencheu, depois de aprovados.
+
+Origem: interpretação de 2026-12-23 da decisão sobre o artesão, aberta a mudança
+
+#### Scenario: Falar com o guia
+
+- **WHEN** o visitante abre a página de um roteiro feito por um guia com telefone aprovado
+- **THEN** ele vê o telefone e as redes do guia
+
+#### Scenario: Guia sem contato
+
+- **WHEN** o guia não preencheu telefone nem redes
+- **THEN** a página mostra só o nome dele
+
 ### Requirement: Opção de ocultar as coordenadas
 
 Cada local DEVE (MUST) ter uma opção para ocultar as coordenadas, desligada por padrão.

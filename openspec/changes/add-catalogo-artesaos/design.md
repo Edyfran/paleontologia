@@ -10,7 +10,7 @@ Esta mudança sai em duas issues: o cadastro e o painel (#5), descritos aqui, e 
 
 **Goals:** categorias, portfólios e imagens cadastrados pelo painel, com aprovação e log.
 
-**Non-Goals:** página pública, PDF e qualquer endereço público de imagem (#6). Telefone, endereço e redes do artesão não entram até se decidir o que é público. Excluir categoria ou portfólio não foi pedido.
+**Non-Goals:** página pública, PDF e qualquer endereço público de imagem (#6). Excluir categoria ou portfólio não foi pedido.
 
 ## Decisions
 
@@ -21,6 +21,17 @@ Esta mudança sai em duas issues: o cadastro e o painel (#5), descritos aqui, e 
 - **`links`**: lista JSON de até 5 endereços `http` ou `https`, de até 300 caracteres cada.
 - **`imagens`**: lista JSON de até 12 itens `{"id", "descricao", "principal"}`, na ordem de exibição. Se há imagens, exatamente uma é a principal.
 - **`Arquivo`** (`id` UUID, `portfolio`, `arquivo`, `criado_em`): o arquivo de uma imagem. O nome no disco é sorteado, e o nome original não é guardado.
+
+### Contato público (`contas.Perfil`)
+
+Telefone, endereço e redes são públicos, por decisão de 2026-12-23. O perfil do guia usa os mesmos campos, menos o endereço.
+
+- **`telefone`** (até 20): brasileiro, com DDD, 10 ou 11 dígitos, com ou sem `+55` ou `0` na frente, escrito com espaços, parênteses, ponto ou hífen. É gravado como `(83) 99999-0000` ou `(83) 3333-0000`.
+- **`endereco`** (até 200): só no perfil de artesão. No de guia, o campo não aparece, e um envio com ele é recusado.
+- **`redes`**: lista JSON de até 5 endereços `http` ou `https`, de até 300 caracteres, com a mesma regra dos links do portfólio. No formulário, um por linha.
+- Os três são opcionais e passam pela aprovação junto com o nome e a apresentação: `CAMPOS_ENVIO = ("nome_publico", "apresentacao", "telefone", "endereco", "redes")`. Um envio pendente de antes desta mudança, sem os campos novos, continua valendo e não mexe neles.
+- **O formulário avisa** que tudo o que for preenchido aparece no site para qualquer pessoa. No endereço, lembra que quem trabalha em casa estaria publicando onde mora.
+- O contato do artesão aparece na página do catálogo (#6). Até lá, fica só no painel.
 
 ### Aprovação
 
