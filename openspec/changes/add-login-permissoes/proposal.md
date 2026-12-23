@@ -27,7 +27,7 @@ Vem antes de todas as outras mudanças. As demais especificações não repetem 
 
 ## Pendente
 
-- Confirmar que o próprio artesão edita o cadastro, em vez de pedir a alteração à administração.
+Nada pendente.
 
 ## Sugestões sem resposta
 

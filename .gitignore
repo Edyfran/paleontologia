@@ -6,3 +6,17 @@ fotos-originais/*
 telas/
 .DS_Store
 .netlify/
+
+# Portal em Django
+.env*
+!.env.exemplo
+*.sqlite3
+*.dump
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+/media/
+/staticfiles/
+.pytest_cache/
+.ruff_cache/

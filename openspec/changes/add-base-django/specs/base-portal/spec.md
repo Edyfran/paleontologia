@@ -1,0 +1,105 @@
+# Spec Delta
+
+## Purpose
+
+Dá ao portal um projeto que roda igual no desenvolvimento, nos testes e no servidor, sem segredos no repositório.
+
+## ADDED Requirements
+
+### Requirement: Página inicial
+
+O portal DEVE (MUST) responder na raiz com uma página em português do Brasil.
+
+Origem: implícito
+
+#### Scenario: Visita à raiz
+
+- **WHEN** um visitante abre `/`
+- **THEN** a página abre com sucesso, com o idioma `pt-BR` e o nome do portal
+
+#### Scenario: Sem arquivos de terceiros
+
+- **WHEN** um visitante abre `/`
+- **THEN** nenhum estilo, script ou fonte vem de outro domínio
+
+### Requirement: Verificação de saúde
+
+O portal DEVE (MUST) informar em `/saude/` se está funcionando e se alcança o banco.
+
+Origem: implícito
+
+#### Scenario: Banco no ar
+
+- **WHEN** o banco responde e alguém abre `/saude/`
+- **THEN** a resposta tem código 200
+
+#### Scenario: Banco fora do ar
+
+- **WHEN** o banco não responde e alguém abre `/saude/`
+- **THEN** a resposta tem código 503
+- **AND** a resposta não mostra endereço, usuário nem mensagem de erro do banco
+
+### Requirement: Configuração por ambiente
+
+O portal DEVE (MUST) ler segredos e endereços de variáveis de ambiente e não DEVE (MUST) iniciar sem os obrigatórios.
+
+Origem: implícito
+
+#### Scenario: Falta a chave secreta
+
+- **WHEN** o portal inicia sem `DJANGO_SECRET_KEY`
+- **THEN** ele não inicia e diz qual variável falta
+
+#### Scenario: Falta a senha do banco
+
+- **WHEN** o portal inicia sem `POSTGRES_PASSWORD`
+- **THEN** ele não inicia e diz qual variável falta
+
+#### Scenario: Modo de depuração
+
+- **WHEN** o portal inicia sem `DJANGO_DEBUG`
+- **THEN** o modo de depuração fica desligado
+
+### Requirement: Nenhuma conta pronta
+
+O portal DEVE (MUST) começar sem nenhum usuário cadastrado.
+
+Origem: implícito
+
+#### Scenario: Banco novo
+
+- **WHEN** as migrações rodam em um banco vazio
+- **THEN** não existe nenhum usuário
+
+### Requirement: Usuário próprio do portal
+
+O portal DEVE (MUST) usar um modelo de usuário próprio desde a primeira migração.
+
+Origem: implícito
+
+#### Scenario: Modelo ativo
+
+- **WHEN** o projeto carrega
+- **THEN** o modelo de usuário em uso é `contas.Usuario`
+
+#### Scenario: Migrações em dia
+
+- **WHEN** alguém verifica as migrações
+- **THEN** nenhuma mudança de modelo está sem migração
+
+### Requirement: Três contêineres
+
+O portal DEVE (MUST) subir com banco, Django e Nginx pelo Docker Compose, e somente o Nginx DEVE (MUST) ficar acessível de fora.
+
+Origem: implícito
+
+#### Scenario: Serviços
+
+- **WHEN** alguém lê a configuração do Compose
+- **THEN** existem exatamente os serviços `banco`, `web` e `nginx`
+- **AND** só o `nginx` publica porta
+
+#### Scenario: Dados preservados
+
+- **WHEN** os contêineres são recriados
+- **THEN** banco e arquivos enviados continuam, porque ficam em volumes
