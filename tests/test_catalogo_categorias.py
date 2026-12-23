@@ -11,9 +11,14 @@ from conftest import (
     RAIZ,
     VARIAS_CONEXOES,
     artesao_com_portfolio,
+    artesao_no_site,
+    atualizar_pdfs,
     categoria,
+    categoria_com_cor,
     consertar_o_log,
+    efetivando,
     em_paralelo,
+    formulario_com,
     itens_do_log,
     pede_login,
     personagem,
@@ -57,7 +62,7 @@ def test_categoria_nova(client, quem):
     entrar_como(client, quem)
     assert client.get(NOVA).status_code == 200
 
-    resposta = client.post(NOVA, {"nome": "Xilogravura"})
+    resposta = client.post(NOVA, {"nome": "Xilogravura", "cor": "ocre"})
 
     assert resposta.status_code == 302
     assert nomes() == ["Xilogravura"]
@@ -138,7 +143,8 @@ def test_categoria_nome_recusado(client, onde, nome):
     outra = categoria("Tecido")
     entrar_como(client)
 
-    resposta = client.post(NOVA if onde == "nova" else renomear(outra), {"nome": nome})
+    endereco = NOVA if onde == "nova" else renomear(outra)
+    resposta = client.post(endereco, {"nome": nome, "cor": "ocre"})
 
     assert resposta.status_code == 200
     assert nomes() == ["Crochê", "Tecido"]
@@ -152,7 +158,7 @@ def test_categoria_nomes_no_limite_e_slugs_diferentes(client):
     entrar_como(client)
 
     for nome in ("Crochê", "Croche", "3D", "y" * 60):
-        assert client.post(NOVA, {"nome": nome}).status_code == 302, nome
+        assert client.post(NOVA, {"nome": nome, "cor": "ocre"}).status_code == 302, nome
 
     slugs = list(Categoria.objects.values_list("slug", flat=True))
     assert len(set(slugs)) == 4
@@ -162,15 +168,19 @@ def test_categoria_nomes_no_limite_e_slugs_diferentes(client):
 def test_categoria_renomear_mantem_o_slug_e_registra(client):
     """Categorias cadastráveis (design: `slug` não muda; log de criar e renomear)."""
     entrar_como(client)
-    client.post(NOVA, {"nome": "Croche"})
+    client.post(NOVA, {"nome": "Croche", "cor": "verde"})
 
     from catalogo.models import Categoria
 
     cat = Categoria.objects.get()
     slug = cat.slug
     assert client.get(renomear(cat)).status_code == 200
-    assert client.post(renomear(cat), {"nome": "Croche"}).status_code == 302
-    assert client.post(renomear(cat), {"nome": "Crochê fino"}).status_code == 302
+    assert (
+        client.post(renomear(cat), {"nome": "Croche", "cor": "verde"}).status_code
+        == 302
+    )
+    novo = {"nome": "Crochê fino", "cor": "verde"}
+    assert client.post(renomear(cat), novo).status_code == 302
 
     cat.refresh_from_db()
     assert (cat.nome, cat.slug) == ("Crochê fino", slug)
@@ -184,7 +194,12 @@ def test_categoria_inexistente(client):
     """Categorias cadastráveis (design: renomear pelo id)."""
     entrar_como(client)
 
-    assert client.post("/painel/categorias/999999/", {"nome": "A"}).status_code == 404
+    assert (
+        client.post(
+            "/painel/categorias/999999/", {"nome": "A", "cor": "ocre"}
+        ).status_code
+        == 404
+    )
 
 
 def test_categorias_em_ordem_alfabetica(client):
@@ -206,8 +221,8 @@ def test_falha_do_log_desfaz(acao):
     client = Client(raise_request_exception=False)
     usuario = entrar_como(client, "artesao" if acao == "portfolio" else "portal")
     endereco, dados = {
-        "criar": (NOVA, {"nome": "Tecido"}),
-        "renomear": (renomear(cat), {"nome": "Tecido"}),
+        "criar": (NOVA, {"nome": "Tecido", "cor": "ocre"}),
+        "renomear": (renomear(cat), {"nome": "Tecido", "cor": "ocre"}),
         "portfolio": (None, {"categoria": cat.slug}),
     }[acao]
     if acao == "portfolio":
@@ -231,10 +246,9 @@ def test_categoria_criada_duas_vezes_ao_mesmo_tempo():
         client = Client(raise_request_exception=False)
         client.force_login(personagem("portal"))
         clientes.append(client)
+    tecido = {"nome": "Tecido", "cor": "ocre"}
     try:
-        codigos = em_paralelo(
-            lambda c: c.post(NOVA, {"nome": "Tecido"}).status_code, clientes, 4
-        )
+        codigos = em_paralelo(lambda c: c.post(NOVA, tecido).status_code, clientes, 4)
     finally:
         consertar_o_log()
 
@@ -289,8 +303,8 @@ def test_app_entra_na_imagem_e_pillow_com_versao_fixa():
     )
 
 
-def test_nginx_aceita_32_mb_so_no_portfolio():
-    """Imagem enviada com segurança (design: corpo de 32 MB só no portfólio)."""
+def test_nginx_aceita_42_mb_no_portfolio_e_11_no_catalogo():
+    """Imagem enviada com segurança (design: 42 MB no portfólio, 11 nos créditos)."""
     texto = re.sub(r"#.*", "", ler("docker/nginx.conf"))
     blocos = dict(re.findall(r"location\s+([^{]+?)\s*\{([^{}]*)\}", texto))
     fora = re.sub(r"location\s+[^{]+\{[^{}]*\}", "", texto)
@@ -306,14 +320,112 @@ def test_nginx_aceita_32_mb_so_no_portfolio():
     assert "/painel/portfolio/" in maiores
     assert set(maiores) <= {
         "/painel/portfolio/",
+        "/painel/catalogo/",
         "/painel/modelos/",
         "/painel/acoes/",
         "/painel/dinotour/",
         "/painel/dinotour/envios/",
     }
     bloco = maiores["/painel/portfolio/"]
-    assert re.search(r"client_max_body_size\s+32[mM]\s*;", bloco)
-    assert "proxy_pass" in bloco
-    for cabecalho in ("Host", "X-Real-IP", "X-Forwarded-For", "X-Forwarded-Proto"):
-        regra = rf"proxy_set_header\s+{cabecalho}\s"
-        assert re.search(regra, bloco) or re.search(regra, fora), cabecalho
+    assert re.search(r"client_max_body_size\s+42[mM]\s*;", bloco)
+    creditos = maiores["/painel/catalogo/"]
+    assert re.search(r"client_max_body_size\s+11[mM]\s*;", creditos)
+    for regra in ("limit_req", "limit_req_status", "limit_conn", "limit_conn_status"):
+        assert re.search(rf"\b{regra}\s", creditos), regra
+    for trecho in (bloco, creditos):
+        assert "proxy_pass" in trecho
+        for cabecalho in ("Host", "X-Real-IP", "X-Forwarded-For", "X-Forwarded-Proto"):
+            regra = rf"proxy_set_header\s+{cabecalho}\s"
+            assert re.search(regra, trecho) or re.search(regra, fora), cabecalho
+
+
+def test_nginx_nao_limita_a_imagem_do_credito():
+    """Equipe e realizadores (design: a lista mostra a imagem várias vezes)."""
+    texto = re.sub(r"#.*", "", ler("docker/nginx.conf"))
+    blocos = re.findall(r"location\s+~\*?\s+(\S+)\s*\{([^{}]*)\}", texto)
+    da_imagem = [
+        corpo
+        for regra, corpo in blocos
+        if re.search(regra, "/painel/catalogo/7/imagem.jpg")
+    ]
+
+    assert len(da_imagem) == 1
+    assert "proxy_pass" in da_imagem[0]
+    for diretiva in ("limit_req", "limit_conn", "client_max_body_size"):
+        assert diretiva not in da_imagem[0], diretiva
+
+
+# Técnicas da categoria.
+
+TECNICAS = "Crochê, Macramê"
+
+
+def tecnicas_de(nome):
+    from catalogo.models import Categoria
+
+    return Categoria.objects.get(nome=nome).tecnicas
+
+
+@pytest.fixture
+def adm(client):
+    client.force_login(personagem("adm_artesaos"))
+    return client
+
+
+def test_criar_com_tecnicas_e_abrir_com_elas(adm):
+    """Abertura da categoria no PDF (design: campo no criar e no editar)."""
+    from catalogo.models import Categoria
+
+    resposta = adm.post(
+        "/painel/categorias/nova/",
+        {"nome": "Têxtil", "cor": "azul", "tecnicas": TECNICAS},
+    )
+
+    assert resposta.status_code == 302
+    assert tecnicas_de("Têxtil") == TECNICAS
+    tela = f"/painel/categorias/{Categoria.objects.get().pk}/"
+    assert formulario_com(adm.get(tela), "tecnicas")["campos"]["tecnicas"] == TECNICAS
+
+
+@pytest.mark.parametrize(
+    "valor, aceita", [("", True), ("t" * 200, True), ("t" * 201, False)]
+)
+def test_tecnicas_ate_200_e_opcionais(adm, valor, aceita):
+    """Abertura da categoria no PDF (design: até 200, opcional)."""
+    cat = categoria_com_cor("Têxtil", "azul")
+    cat.tecnicas = TECNICAS
+    cat.save()
+
+    resposta = adm.post(
+        f"/painel/categorias/{cat.pk}/",
+        {"nome": "Têxtil", "cor": "azul", "tecnicas": valor},
+    )
+
+    assert resposta.status_code == (302 if aceita else 200)
+    assert tecnicas_de("Têxtil") == (valor if aceita else TECNICAS)
+
+
+@pytest.mark.usefixtures("midia")
+@pytest.mark.parametrize("cor", ["azul", "verde"])
+def test_mudar_tecnicas_vai_para_o_log_sem_o_texto(adm, pedidos_de_pdf, cor):
+    """Abertura da categoria no PDF (design: o log diz `técnicas`, sem o texto)."""
+    cat = categoria_com_cor("Têxtil", "azul")
+    artesao_no_site(cat)
+    atualizar_pdfs()
+    pedidos_de_pdf.clear()
+
+    with efetivando():
+        adm.post(
+            f"/painel/categorias/{cat.pk}/",
+            {"nome": "Têxtil", "cor": cor, "tecnicas": TECNICAS},
+        )
+
+    ((acao, item, detalhe, secao),) = itens_do_log()
+    assert (acao, item, secao) == ("alterou", "Categoria Têxtil", "artesaos")
+    assert "técnicas" in detalhe
+    assert "Macramê" not in detalhe
+    if cor == "azul":
+        assert detalhe == "técnicas"
+    else:
+        assert "cor: verde" in detalhe
+    assert pedidos_de_pdf, "o PDF precisa ser refeito"

@@ -65,8 +65,9 @@ def test_compose_e_nginx_da_entrega():
     assert str(servicos["web"]["environment"]["PORTAL_NGINX_ENTREGA"]) == "1"
     assert "enviados:/vol/enviados:ro" in servicos["nginx"]["volumes"]
     nginx = re.sub(r"#.*", "", (RAIZ / "docker" / "nginx.conf").read_text())
-    # Só os modelos, as fotos prontas das ações e as mídias do Dinotour: imagem
-    # pendente, foto por confirmar e envio pela metade não passam por aqui.
+    # Só os modelos, as fotos prontas das ações, as mídias do Dinotour e as imagens
+    # e PDFs do catálogo (que o Django confere antes): foto por confirmar e envio
+    # pela metade não passam por aqui.
     (bloco,) = re.findall(r"location /_enviados/modelos/ \{([^{}]*)\}", nginx)
     pastas = re.findall(r"/vol/enviados[^;\s]*", nginx)
     assert len(pastas) == len(set(pastas))
@@ -74,6 +75,8 @@ def test_compose_e_nginx_da_entrega():
         "/vol/enviados/modelos/",
         "/vol/enviados/acoes/",
         "/vol/enviados/dinotour/",
+        "/vol/enviados/portfolios/",
+        "/vol/enviados/catalogo/",
     }
     assert "internal;" in bloco
     assert "alias /vol/enviados/modelos/;" in bloco

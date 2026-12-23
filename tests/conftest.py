@@ -5,13 +5,18 @@ Actions). Nenhuma senha ou chave fica escrita aqui.
 """
 
 import html
+import importlib
+import importlib.util
 import io
+import itertools
 import os
 import re
 import secrets
 import socket
 import subprocess
 import sys
+import time
+import zlib
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -74,6 +79,20 @@ def porta_fechada():
     with socket.socket() as reserva:
         reserva.bind(("127.0.0.1", 0))
         yield str(reserva.getsockname()[1])
+
+
+@pytest.fixture(autouse=True)
+def pedidos_de_pdf(monkeypatch):
+    """Nenhum teste inicia o processo real que gera os PDFs: ele abriria o banco
+    errado. Devolve a lista das vezes em que o portal o teria iniciado.
+    """
+    pedidos = []
+    if importlib.util.find_spec("catalogo.pdf"):
+        pdf = importlib.import_module("catalogo.pdf")
+        monkeypatch.setattr(
+            pdf, "iniciar_processo", lambda *a, **k: pedidos.append((a, k))
+        )
+    return pedidos
 
 
 # Apoio aos testes de login, papéis e aprovação. Os módulos do código novo são
@@ -336,11 +355,13 @@ def tela_do_portfolio(portfolio):
 
 
 def enviar_portfolio(client, portfolio, descricao="Peças novas", links="", **campos):
-    """POST do formulário. `nova_1` vira o campo `nova-1-arquivo`."""
+    """POST do formulário. `nova_1` e `foto` viram os campos `-arquivo`."""
     dados = {"descricao": descricao, "links": links}
     for nome, valor in campos.items():
         if nome.startswith("nova_") and len(nome) == 6:
             nome = f"nova-{nome[-1]}-arquivo"
+        elif nome == "foto":
+            nome = "foto-arquivo"
         dados[nome.replace("_", "-")] = valor
     with efetivando():
         return client.post(tela_do_portfolio(portfolio), dados)
@@ -385,11 +406,21 @@ def arquivos_no_disco(pasta):
     return {caminho for caminho in Path(pasta).rglob("*") if caminho.is_file()}
 
 
+def miniaturas_no_banco():
+    from catalogo.models import Arquivo
+
+    return {
+        Path(a.miniatura.path)
+        for a in Arquivo.objects.all()
+        if getattr(a, "miniatura", None)
+    }
+
+
 def conferir_arquivos(pasta, ids):
-    """No banco e no disco estão exatamente estes arquivos."""
+    """No banco e no disco estão exatamente estes arquivos e as miniaturas deles."""
     no_banco = arquivos_no_banco()
     assert set(no_banco) == set(ids)
-    assert arquivos_no_disco(pasta) == set(no_banco.values())
+    assert arquivos_no_disco(pasta) == set(no_banco.values()) | miniaturas_no_banco()
 
 
 def itens_do_log(antes=0):
@@ -1299,3 +1330,132 @@ def no_dinotour(client, caminho, dados=None, **extra):
     """POST em um endereço do painel, rodando o que ficou para depois do commit."""
     with efetivando():
         return client.post(PAINEL_DINOTOUR + caminho, dados or {}, **extra)
+
+
+# Apoio aos testes da página pública e do PDF do catálogo (issue #6).
+
+CORES = ("terracota", "ocre", "verde", "azul", "roxo")
+
+
+def categoria_com_cor(nome="Crochê", cor="terracota"):
+
+    cat = categoria(nome)
+    cat.cor = cor
+    cat.save()
+    return cat
+
+
+def artesao_no_site(
+    cat,
+    nome="Ana de Exemplo",
+    descricao="Peças de exemplo.",
+    links=(),
+    usuario=None,
+    **perfil,
+):
+    """Artesão com nome público e portfólio aprovado, gravado direto no banco."""
+    usuario = usuario or personagem("artesao")
+    vinculo = vinculo_de(usuario, "artesaos", papel="artesao")
+    perfil_de(vinculo, nome_publico=nome, **perfil)
+    return criar_portfolio(vinculo, cat, descricao=descricao, links=list(links))
+
+
+def _arquivo_no_ar(pasta, portfolio, cor, tamanho):
+    """O arquivo no disco e a linha no banco, sem miniatura."""
+    from catalogo.models import Arquivo
+
+    (Path(pasta) / "portfolios").mkdir(parents=True, exist_ok=True)
+    nome = f"portfolios/{secrets.token_hex(16)}.jpg"
+    (Path(pasta) / nome).write_bytes(bytes_de_imagem(tamanho=tamanho, cor=cor))
+    return Arquivo.objects.create(portfolio=portfolio, arquivo=nome)
+
+
+def imagem_no_ar(pasta, portfolio, cor="red", descricao="", tamanho=(40, 30)):
+    """Foto de produto aprovada gravada direto. Devolve o `Arquivo`.
+
+    Cores diferentes dão arquivos diferentes, que o PDF não junta em um só.
+    """
+    arquivo = _arquivo_no_ar(pasta, portfolio, cor, tamanho)
+    item = {"id": str(arquivo.pk), "descricao": descricao}
+    portfolio.imagens = [*portfolio.imagens, item]
+    portfolio.save(update_fields=["imagens"])
+    return arquivo
+
+
+def foto_no_ar(pasta, portfolio, cor="blue", tamanho=(40, 30)):
+    """Foto do artesão aprovada gravada direto. Devolve o `Arquivo`."""
+    arquivo = _arquivo_no_ar(pasta, portfolio, cor, tamanho)
+    portfolio.foto = str(arquivo.pk)
+    portfolio.save(update_fields=["foto"])
+    return arquivo
+
+
+def atualizar_pdfs():
+    from catalogo import pdf
+
+    with efetivando():
+        pdf.atualizar()
+
+
+def pdfs_guardados():
+    """{id da categoria (None no completo): (impressão, caminho do arquivo)}."""
+    from catalogo.models import PdfGuardado
+
+    return {
+        p.categoria_id: (p.impressao, Path(p.arquivo.path))
+        for p in PdfGuardado.objects.all()
+    }
+
+
+def _descomprimido(pdf):
+    """O PDF com os blocos comprimidos abertos, onde ficam as folhas."""
+    partes = [pdf]
+    for bloco in re.findall(rb"stream\r?\n(.*?)\r?\nendstream", pdf, re.DOTALL):
+        try:
+            partes.append(zlib.decompressobj().decompress(bloco))
+        except zlib.error:
+            pass
+    return b"".join(partes)
+
+
+def folhas(pdf):
+    return len(re.findall(rb"/Type\s*/Page\b", _descomprimido(pdf)))
+
+
+def larguras_das_imagens(pdf):
+    """A largura de cada imagem (foto) que o PDF guarda, uma por imagem."""
+    padrao = rb"<<(?:(?!endobj).)*?/Subtype\s*/Image(?:(?!endobj|stream).)*"
+    objetos = re.findall(padrao, pdf, re.DOTALL)
+    return [int(re.search(rb"/Width\s+(\d+)", o)[1]) for o in objetos]
+
+
+def textos_de(valor):
+    """Todos os textos de uma estrutura de listas e dicionários, em um só."""
+    if isinstance(valor, dict):
+        return textos_de([*valor.keys(), *valor.values()])
+    if isinstance(valor, list | tuple):
+        return "\n".join(textos_de(v) for v in valor)
+    return "" if valor is None else str(valor)
+
+
+_horas_adiante = itertools.count(1)
+
+
+@pytest.fixture
+def relogio(monkeypatch):
+    """Adianta o relógio: cada teste começa uma hora depois do anterior, para o
+    intervalo de um minuto entre pedidos não passar de um teste para outro.
+    Devolve uma função que adianta mais tantos segundos.
+    """
+    from django.core.cache import cache
+
+    monotonic, agora = time.monotonic, time.time
+    desvio = [next(_horas_adiante) * 3600]
+    monkeypatch.setattr(time, "monotonic", lambda: monotonic() + desvio[0])
+    monkeypatch.setattr(time, "time", lambda: agora() + desvio[0])
+    cache.clear()
+
+    def adiantar(segundos):
+        desvio[0] += segundos
+
+    return adiantar

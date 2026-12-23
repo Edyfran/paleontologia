@@ -85,21 +85,20 @@ def test_imagem_demorada_vira_erro_no_formulario(client, midia, monkeypatch):
     assert arquivos_no_disco(midia) == set()
 
 
-@pytest.mark.parametrize("motivo", ["descrição vazia", "mais de doze"])
+@pytest.mark.parametrize("motivo", ["descrição vazia", "mais de três"])
 def test_formulario_errado_nem_abre_a_imagem(client, monkeypatch, motivo):
     """Imagem enviada com segurança (design: só abre se o resto estiver certo)."""
     from catalogo import imagens
 
     _, croche = artesao_com_portfolio(client)
     campos = {"descricao": ""}
-    if motivo == "mais de doze":
-        for _ in range(4):
-            enviar_portfolio(
-                client, croche, **{f"nova_{n}": arquivo_enviado() for n in (1, 2, 3)}
-            )
-        campos = {}
+    if motivo == "mais de três":
+        enviar_portfolio(
+            client, croche, **{f"nova_{n}": arquivo_enviado() for n in (1, 2, 3)}
+        )
+        campos = {"foto": arquivo_enviado()}
     abertas = []
-    monkeypatch.setattr(imagens, "processar", abertas.append)
+    monkeypatch.setattr(imagens, "processar", lambda *a, **k: abertas.append(a))
 
     resposta = enviar_portfolio(client, croche, nova_1=arquivo_enviado(), **campos)
 

@@ -1,0 +1,9 @@
+{% extends "publico.html" %}
+
+{% block titulo %}Catálogo sendo atualizado{% endblock %}
+
+{% block publico %}
+  <h1 class="font-display text-titulo-3 font-extrabold">O PDF está sendo atualizado</h1>
+  <p>O catálogo mudou há pouco, e o arquivo novo ainda está sendo feito. Tente de novo em um minuto.</p>
+  <p><a class="link" href="{% url 'catalogo:artesanato' %}">Voltar para o artesanato</a></p>
+{% endblock %}

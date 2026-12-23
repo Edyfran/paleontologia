@@ -6,6 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils.http import content_disposition_header
@@ -46,6 +47,11 @@ class CampoDeCoordenadas(forms.CharField):
         if abs(latitude) > 90 or abs(longitude) > 180:
             raise erro
         return tuple(v.quantize(_CASAS, ROUND_HALF_UP) for v in (latitude, longitude))
+
+
+def pagina(request, itens, por_pagina, parametro="page"):
+    """A página pedida no endereço. Número inválido cai na primeira ou na última."""
+    return Paginator(itens, por_pagina).get_page(request.GET.get(parametro))
 
 
 def mudancas_para_o_log(item, campos):

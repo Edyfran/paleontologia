@@ -1,7 +1,8 @@
 """Regrava uma imagem em JPEG. Roda em um processo separado, com limites.
 
 Lê a imagem na entrada padrão e escreve o JPEG na saída padrão. Com o argumento
-`360`, trata de uma foto panorâmica. Se recusar, sai com um dos códigos abaixo.
+`360`, trata de uma foto panorâmica. Com `miniatura`, escreve o tamanho do JPEG em
+4 bytes, o JPEG e a miniatura dele. Se recusar, sai com um dos códigos abaixo.
 Não depende do Django, para começar depressa.
 """
 
@@ -21,6 +22,7 @@ PIXELS_OUTROS = 25_000_000
 # Cada varredura refaz a imagem inteira. Uma foto progressiva tem cerca de 10.
 VARREDURAS_MAXIMAS = 30
 LADO_MAXIMO = 2000
+LADO_DA_MINIATURA = 640
 PIXELS_360 = 80_000_000
 LADO_MAXIMO_360 = 6000
 SEGUNDOS_DE_CPU_360 = 30
@@ -77,9 +79,20 @@ def regravar(imagem, lado=LADO_MAXIMO):
     # Imagem nova: nenhum metadado da original vai junto.
     saida = Image.new("RGB", imagem.size, "white")
     saida.paste(_em_srgb(imagem, perfil), mask=transparencia)
+    return _jpeg(saida)
+
+
+def _jpeg(imagem):
     destino = io.BytesIO()
-    saida.save(destino, "JPEG", quality=85)
+    imagem.save(destino, "JPEG", quality=85)
     return destino.getvalue()
+
+
+def com_miniatura(jpeg):
+    """Recebe o JPEG já regravado, que não tem metadados."""
+    with Image.open(io.BytesIO(jpeg)) as imagem:
+        imagem.thumbnail((LADO_DA_MINIATURA, LADO_DA_MINIATURA))
+        return len(jpeg).to_bytes(4, "big") + jpeg + _jpeg(imagem)
 
 
 def abrir_360(dados):
@@ -134,6 +147,8 @@ def main():
     limitar(SEGUNDOS_DE_CPU_360 if panoramica else SEGUNDOS_DE_CPU)
     try:
         saida = (abrir_360 if panoramica else abrir)(sys.stdin.buffer.read())
+        if sys.argv[1:] == ["miniatura"]:
+            saida = com_miniatura(saida)
     except Recusada as recusa:
         return recusa.args[0]
     except Image.DecompressionBombError:

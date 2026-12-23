@@ -47,9 +47,51 @@ Se um processo morrer no meio de um envio, pode sobrar arquivo. Este comando apa
 docker compose exec -T web python manage.py apagar_arquivos_sobrando
 ```
 
+## Catálogo público e PDFs
+
+As páginas ficam em `/artesanato/`. Os PDFs são montados pelo WeasyPrint (precisa da biblioteca Pango, já instalada na imagem Docker) e guardados em `media/catalogo/`. As imagens da equipe e dos realizadores ficam em `media/catalogo-creditos/`. O Nginx só entrega `catalogo/` e `portfolios/` depois que o Django confere o pedido.
+
+Quando o que é público muda, o portal inicia sozinho, em outro processo, o comando abaixo, que refaz só os PDFs desatualizados. Enquanto um PDF não está em dia, o download responde que ele está sendo atualizado. O PDF completo de 100 artesãos com 4 fotos cada levou cerca de 20 segundos e 300 MB de memória em um teste: reserve essa folga, que cresce com o catálogo. Para rodar à mão:
+
+```sh
+docker compose exec -T web python manage.py gerar_catalogos
+```
+
+A fonte é a JetBrains Mono, em `catalogo/fontes/` (licença OFL). As artes, tiradas do catálogo de referência com autorização, ficam em `catalogo/static/catalogo/` e servem ao PDF e às páginas. O estilo do PDF está em `templates/catalogo/pdf/`. Ao mudar o desenho ou uma arte, suba `VERSAO` em `catalogo/pdf.py`, para os PDFs serem refeitos.
+
+### Realizadores
+
+Cadastra as seis instituições do catálogo, com os logos. São dados de verdade e podem ir ao ar. Só grava se ainda não houver nenhum realizador:
+
+```sh
+docker compose exec -T web python manage.py carregar_realizadores
+```
+
+A equipe não vem no código: cadastre-a no painel, em "Equipe e realizadores".
+
+### Artesãos de exemplo
+
+**Só em um portal de teste.** O comando cria as cinco categorias do catálogo que faltarem e dez artesãos inventados, dois em cada, já publicados, com fotos desenhadas pelo próprio comando. As contas não têm senha.
+
+1. No `.env`, ponha `PORTAL_EXEMPLOS=1`.
+2. Recrie o contêiner do portal, para ele ler a variável, e carregue:
+
+```sh
+docker compose up -d web
+docker compose exec -T web python manage.py carregar_exemplos
+```
+
+Para apagar (as categorias ficam, e os cadastros de verdade não são tocados):
+
+```sh
+docker compose exec -T web python manage.py apagar_exemplos
+```
+
+Depois, deixe `PORTAL_EXEMPLOS` vazio no `.env` e rode `docker compose up -d web` de novo.
+
 ## Modelos 3D
 
-O STL enviado (até 100 MB) e a versão leve (até 100 mil triângulos) ficam em `media/modelos/`, no mesmo volume das imagens. O servidor converte um modelo por vez, em um processo separado, que no pior caso usa cerca de 2 GB de memória: reserve essa folga no servidor. O comando acima apaga também as sobras desta pasta.
+O STL enviado (até 100 MB) e a versão leve (até 100 mil triângulos) ficam em `media/modelos/`, no mesmo volume das imagens. O servidor converte um modelo por vez, em um processo separado, que no pior caso usa cerca de 2 GB de memória: reserve essa folga no servidor. O `apagar_arquivos_sobrando` apaga também as sobras desta pasta.
 
 ## Fotos das ações e borrão de rostos
 
@@ -113,7 +155,7 @@ Trocar uma senha no `.env` depois da primeira subida não troca a senha no banco
 
 ## Rodar os testes
 
-Precisa de Python 3.13 e de um PostgreSQL 18 ao alcance, com um usuário que possa criar bancos.
+Precisa de Python 3.13, da biblioteca Pango (no Debian e no Ubuntu, `libpango-1.0-0`, `libpangoft2-1.0-0` e `libharfbuzz-subset0`) e de um PostgreSQL 18 ao alcance, com um usuário que possa criar bancos.
 
 ```sh
 python -m venv .venv

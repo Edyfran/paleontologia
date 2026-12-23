@@ -2,7 +2,6 @@
   {% for imagem in valor %}
     <li class="flex min-w-0 flex-col gap-1">
       <img class="aspect-square w-full rounded-box object-contain" src="{% url 'catalogo:imagem' imagem.id %}" alt="{{ imagem.descricao|default:'Imagem sem descrição' }}">
-      {% if imagem.principal %}<span class="badge badge-neutral">Principal</span>{% endif %}
       <p class="text-sm wrap-anywhere">{{ imagem.descricao|default:"Sem descrição" }}</p>
     </li>
   {% empty %}

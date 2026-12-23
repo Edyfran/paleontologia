@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand
 
 from acoes import servicos as acoes
 from acoes.models import PRONTAS, RASCUNHO, Foto
-from catalogo.models import Arquivo
+from catalogo.models import Arquivo, Credito, PdfGuardado
 from dinotour import servicos as dinotour
 from dinotour.models import ENVIOS, PRONTOS, Envio, Midia, Versao
 from modelos3d.models import Modelo
@@ -33,7 +33,7 @@ class Command(BaseCommand):
         dinotour.apagar_parados()
         raiz = Path(settings.MEDIA_ROOT)
         pastas = ("portfolios", "modelos", "temporarios", PRONTAS, RASCUNHO)
-        pastas += (PRONTOS, ENVIOS)
+        pastas += (PRONTOS, ENVIOS, "catalogo", "catalogo-creditos")
         limite = time.time() - UM_DIA
         antigos = [
             caminho
@@ -44,7 +44,11 @@ class Command(BaseCommand):
             if not caminho.is_dir() and _modificado_em(caminho) < limite
         ]
         # O banco é lido depois da pasta: um envio recente já tem a sua linha.
-        em_uso = set(Arquivo.objects.values_list("arquivo", flat=True))
+        em_uso = set()
+        for nomes in Arquivo.objects.values_list("arquivo", "miniatura"):
+            em_uso.update(nomes)
+        em_uso.update(Credito.objects.values_list("imagem", flat=True))
+        em_uso.update(PdfGuardado.objects.values_list("arquivo", flat=True))
         for nomes in Modelo.objects.values_list("original", "leve"):
             em_uso.update(nomes)
         em_uso.update(Foto.objects.values_list("arquivo", flat=True))

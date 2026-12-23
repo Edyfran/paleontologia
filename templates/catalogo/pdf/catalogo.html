@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Catálogo digital - Artesanato de Sousa{% if not completo %} - {{ categorias.0.nome }}{% endif %}</title>
+  <style>{% include "catalogo/pdf/estilo.css" %}</style>
+</head>
+<body>
+  <section class="capa">
+    <img class="logo" src="catalogo:branco/vale-dos-dinossauros.png" alt="Vale dos Dinossauros, Sousa - PB, Brasil">
+    <h1>Catálogo digital <br>Artesanato de Sousa</h1>
+  </section>
+
+  {% if completo %}
+    {% for folha in indice %}
+      <section class="indice">
+        <ul>
+          {% for c in folha %}
+            <li><a href="#categoria-{{ c.id }}"><img src="catalogo:arte/pegada-{{ c.cor }}.png" alt="Pegada de dinossauro"><span>{{ c.nome }}</span></a></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  {% endif %}
+
+  {% for c in categorias %}
+    <section class="abertura" id="categoria-{{ c.id }}">
+      <img class="pegada" src="catalogo:arte/pegada-{{ c.cor }}.png" alt="Pegada de dinossauro">
+      <div class="titulo">
+        <h2{% if c.nome|length > 30 %} class="longo"{% endif %}>{{ c.nome }}</h2>
+        <hr>
+        {% if c.tecnicas %}<p class="tecnicas">{{ c.tecnicas }}</p>{% endif %}
+        <p class="quantos">{{ c.artesaos|length }} {{ c.artesaos|length|pluralize:"artesão,artesãos" }} neste capítulo · Sousa · PB</p>
+      </div>
+    </section>
+    {% for a in c.artesaos %}
+      <article class="ficha {{ a.letra }}{% if a.apertada %} apertada{% endif %}">
+        <div class="quadro foto">
+          {% if a.foto %}
+            <img class="retrato" src="{{ a.foto.url }}" alt="{{ a.foto.alt }}">
+          {% else %}
+            <img class="sem-foto" src="catalogo:moldura/pegada-{{ c.cor }}.png" alt="Pegada de dinossauro">
+          {% endif %}
+        </div>
+        <div class="texto">
+          <h3 class="{{ a.corpo_do_nome }}">{{ a.nome }}</h3>
+          <div class="categoria">
+            <img src="catalogo:arte/pegada-{{ c.cor }}.png" alt="Pegada de dinossauro">
+            <div class="etiqueta"><p>{{ c.nome }}</p></div>
+          </div>
+          <div class="descricao">{{ a.descricao|linebreaks }}</div>
+          {% if a.produtos %}
+            <div class="produtos">
+              {% for p in a.produtos %}<div class="quadro"><img src="{{ p.url }}" alt="{{ p.alt }}"></div>{% endfor %}
+            </div>
+          {% endif %}
+          {% if a.itens %}
+            {% if a.em_lista %}
+              <div class="contato em-lista">
+                {% for i in a.itens %}{% include "catalogo/pdf/_contato.html" %}{% endfor %}
+              </div>
+            {% else %}
+              <div class="contato em-colunas">
+                {% for coluna in a.colunas %}
+                  <div class="coluna">
+                    {% for i in coluna %}{% include "catalogo/pdf/_contato.html" %}{% endfor %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  {% endfor %}
+
+  {% for folha in equipe %}
+    <section class="equipe">
+      <h2>Quem desenvolveu este livro</h2>
+      <hr>
+      <ul>
+        {% for p in folha %}
+          <li class="borda-{% cycle 'terracota' 'ocre' 'verde' 'azul' 'roxo' %}{% if p.nome|length > 45 %} longo{% endif %}">
+            <div class="circulo">{% if p.url %}<img src="{{ p.url }}" alt="{{ p.nome }}">{% endif %}</div>
+            <p>{{ p.nome }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+      <img class="logo" src="catalogo:arte/vale-dos-dinossauros.png" alt="Vale dos Dinossauros">
+    </section>
+  {% endfor %}
+
+  {% for folha in realizadores %}
+    <section class="realizadores">
+      <h2>Realizadores</h2>
+      <p class="chamada">Quem acreditou e tornou este catálogo possível</p>
+      <hr>
+      <ul>
+        {% for p in folha %}
+          <li>{% if p.url %}<div class="marca"><img src="{{ p.url }}" alt="{{ p.nome }}"></div>{% endif %}<p>{{ p.nome }}</p></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+</body>
+</html>

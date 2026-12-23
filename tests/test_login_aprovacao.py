@@ -88,6 +88,7 @@ def test_artesao_edita_o_proprio_envio_a_espera(client, nome, slug):
     contato = {"telefone": "", "redes": []}
     if slug == "artesaos":
         contato |= {"endereco": "", "publicar_endereco": False}
+        contato |= {"email_publico": "", "whatsapp": "", "cidade": ""}
     assert envio.dados == DEPOIS | contato
     assert envio.criado_em is not None
     assert envio.decidido_por is None
@@ -194,6 +195,7 @@ def test_perfil_campo_a_mais_nao_passa(client):
     for envio in modelo_envio().objects.all():
         assert envio.situacao == "pendente"
         contato = {"telefone", "endereco", "publicar_endereco", "redes"}
+        contato |= {"email_publico", "whatsapp", "cidade"}
         assert set(envio.dados) == set(DEPOIS) | contato
         assert envio.alvo == perfil
     perfil.refresh_from_db()
@@ -206,6 +208,7 @@ def test_campos_de_envio_do_perfil():
     from contas.models import Perfil
 
     contato = {"telefone", "endereco", "publicar_endereco", "redes"}
+    contato |= {"email_publico", "whatsapp", "cidade"}
     assert set(Perfil.CAMPOS_ENVIO) == {"nome_publico", "apresentacao"} | contato
 
 
