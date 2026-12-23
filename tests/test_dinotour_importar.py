@@ -13,8 +13,10 @@ from pathlib import Path
 import pytest
 from conftest import (
     DINOTOUR,
+    RAIZ,
     arquivos_no_disco,
     bytes_de_imagem,
+    criar_local,
     criar_pessoa,
     criar_sitio,
     efetivando,
@@ -339,6 +341,7 @@ def test_saida(original):
 
     assert "3" in saida and "2" in saida
     assert "foto" in saida.lower() and "acento" in saida.lower()
+    assert "já estão públicos" in saida
 
 
 # Rodar de novo.
@@ -411,21 +414,93 @@ def test_cadastrado_a_mao_fica_como_esta(original, midia):
     assert retrato(midia) == antes
 
 
-def test_excluido_no_painel_volta_com_aviso(original):
-    """Importação (design: o excluído volta, e o comando avisa)."""
+@pytest.mark.parametrize("como", ["direto", "renomeado antes", "log antigo"])
+def test_excluido_no_painel_nao_volta(original, midia, como):
+    """Importação, "Rodar de novo": o sítio excluído não volta, e a saída avisa."""
     from dinotour import servicos
+    from registro.models import Registro
 
-    original.gravar(linha("Lugar Apagado"), linha("Lugar Mantido"))
+    foto = original.foto("apagada.jpg")
+    original.gravar(linha("Lugar Apagado", photo_filename=foto), linha("Lugar Mantido"))
     importar(original)
     quem = criar_pessoa("adm", ("administrador", "dinotour"))
+    apagado = sitios().get(nome="Lugar Apagado")
+    if como == "renomeado antes":
+        sitios().filter(pk=apagado.pk).update(nome="Outro nome")
     with efetivando():
-        servicos.excluir_sitio(sitios().get(nome="Lugar Apagado").pk, quem)
+        servicos.excluir_sitio(apagado.pk, quem)
+    if como == "log antigo":
+        Registro.objects.update(detalhe="")
 
     saida = importar(original)
 
-    assert sorted(s.nome for s in sitios()) == ["Lugar Apagado", "Lugar Mantido"]
+    assert [s.nome for s in sitios()] == ["Lugar Mantido"]
+    assert arquivos_no_disco(midia) == set()
     assert "Lugar Apagado" in saida and "exclu" in saida.lower()
     assert "Lugar Mantido" not in saida
+
+
+@pytest.mark.parametrize(
+    "latitude, oculto, esperado",
+    [
+        ("-7.101500", True, True),
+        ("-7.103000", True, False),
+        ("-7.101010", False, False),
+    ],
+)
+def test_lugar_escondido_no_turismo(original, latitude, oculto, esperado):
+    """Importação, "Lugar com as coordenadas ocultas"."""
+    criar_local(
+        "Local do turismo",
+        latitude=latitude,
+        longitude="-37.202020",
+        ocultar_coordenadas=oculto,
+    )
+    original.gravar(linha("Lugar Vizinho"))
+
+    saida = importar(original)
+
+    sitio = sitios().get()
+    assert sitio.ocultar_coordenadas is esperado
+    assert ("ocult" in saida.lower()) is esperado
+    pagina = Client().get(DINOTOUR).content.decode()
+    assert ("-37.20202" in pagina) is not esperado
+
+
+def test_app_db_que_e_atalho(original, tmp_path, midia):
+    """Importação (design: `app.db` que é um atalho é recusado)."""
+    original.gravar(linha("Lugar"))
+    banco = original.pasta / "app.db"
+    banco.rename(tmp_path / "fora.db")
+    banco.symlink_to(tmp_path / "fora.db")
+
+    with pytest.raises(CommandError):
+        importar(original)
+
+    assert not sitios().exists()
+
+
+@pytest.mark.parametrize("coluna", ["photo_filename", "image_vr_filename"])
+def test_foto_passa_pelo_processo_separado(original, monkeypatch, coluna):
+    """Importação (design: mesmo processo separado e mesmos limites do painel)."""
+    from catalogo import imagens
+
+    chamadas = []
+    rodar = imagens.subprocess.run
+
+    def espiar(*args, **kwargs):
+        chamadas.append(kwargs)
+        return rodar(*args, **kwargs)
+
+    monkeypatch.setattr(imagens.subprocess, "run", espiar)
+    gravar = original.foto if coluna == "photo_filename" else original.volta
+    original.gravar(linha("Lugar", **{coluna: gravar("a.jpg")}))
+
+    importar(original)
+
+    assert midias().count() == 1
+    assert len(chamadas) == 1
+    assert chamadas[0]["env"] == {} and chamadas[0]["timeout"]
 
 
 # Segurança da execução.
@@ -520,3 +595,8 @@ def test_sem_uma_coluna(original, midia, coluna):
     """Importação (design: sem uma coluna, recusa com o motivo)."""
     original.gravar(linha("Lugar A"), sem=coluna)
     recusar(original, midia, coluna)
+
+
+def test_banco_copiado_nao_entra_no_repositorio():
+    """Importação (design: os dados do original não entram neste repositório)."""
+    assert "*.db" in (RAIZ / ".gitignore").read_text(encoding="utf-8").split()

@@ -236,4 +236,9 @@ Origem: decidido (os vídeos entram depois, pelo painel)
 
 - **WHEN** alguém roda o comando outra vez
 - **THEN** nada é duplicado
-- **AND** o que foi mudado no painel não é desfeito
+- **AND** o que foi mudado no painel não é desfeito, e o sítio excluído não volta
+
+#### Scenario: Lugar com as coordenadas ocultas
+
+- **WHEN** o turismo tem um local com as coordenadas ocultas no mesmo lugar de um sítio a importar
+- **THEN** o sítio entra com as coordenadas ocultas
