@@ -87,17 +87,17 @@ Este guia é para quem alimenta o conteúdo. Entre em `/entrar/` com o nome de u
 | Papel | O que pode |
 | --- | --- |
 | Administrador do portal | tudo, em todas as áreas |
-| Administrador de seção | tudo na seção dele: Artesãos, Turismo, Dinotour, Reflorestamento, Educação ou Biblioteca 3D |
+| Administrador de seção | cuida da seção dele: Artesãos, Turismo, Dinotour, Reflorestamento, Educação ou Biblioteca 3D. Só o administrador do portal cria outro administrador |
 | Artesão | os próprios dados e portfólios, com aprovação |
 | Guia | os próprios dados e roteiros, com aprovação |
 
-O administrador do portal também pode liberar para uma pessoa, em **Permissões**, só os modelos 3D ou só os números do infográfico.
+O administrador do portal também pode liberar para uma pessoa, em **Permissões**, só os modelos 3D ou os números do infográfico. Quem administra o Reflorestamento também precisa dessa permissão para mudar os números.
 
 ### O que vai ao ar na hora e o que espera aprovação
 
-- **Espera aprovação:** tudo o que o artesão ou o guia envia. O site continua com a versão anterior até alguém aprovar.
+- **Espera aprovação:** tudo o que o artesão ou o guia envia. O site continua com a versão anterior até alguém aprovar. Duas coisas valem na hora: tirar o próprio endereço do site e marcar "Eu faço" em um roteiro.
 - **Vai ao ar na hora:** locais, sítios do Dinotour e modelos 3D.
-- **Vai ao ar quando você publica:** as ações.
+- **Vai ao ar quando você publica:** as ações. Depois disso, texto alterado e foto conferida entram no site na hora.
 
 ### Antes de publicar uma foto
 
@@ -115,11 +115,11 @@ O administrador do portal também pode liberar para uma pessoa, em **Permissões
 
 **Cadastrar um local de turismo.** Em **Locais**, "Novo local". Copie as coordenadas do Google Maps. Elas são públicas, a não ser que você marque a opção de ocultar. Se o local for um sítio do Dinotour, ligue os dois.
 
-**Criar um roteiro.** É o guia quem cria, em **Roteiros**, com 2 a 20 locais já cadastrados, na ordem da visita. Qualquer guia pode marcar "Eu faço" em um roteiro publicado.
+**Criar um roteiro.** O guia primeiro preenche "Meu perfil de guia": o telefone e as redes dele ficam públicos. É ele quem cria, em **Roteiros**, com 2 a 20 locais já cadastrados, na ordem da visita. Qualquer guia pode marcar "Eu faço" em um roteiro publicado.
 
-**Cadastrar um sítio no Dinotour.** Em **Dinotour**, preencha "Adicionar novo sítio". A foto e a foto 360 são opcionais. Para enviar vídeos e mais fotos, toque em "Editar" na tabela. O vídeo precisa ser MP4 em 360 graus, com a metadata 360, de até 2 GB. Deixe a página aberta até o envio terminar.
+**Cadastrar um sítio no Dinotour.** Em **Dinotour**, preencha "Adicionar novo sítio". As coordenadas são públicas, a não ser que você marque a opção de ocultar. A foto e a foto 360 são opcionais. Para enviar vídeos e mais fotos, toque em "Editar" na tabela. O vídeo precisa ser MP4 em 360 graus, com a metadata 360, de até 2 GB. Deixe a página aberta até o envio terminar.
 
-**Publicar uma ação.** Em **Ações**, "Nova ação". Ela começa fora do site. Envie até 3 fotos por vez e confira os rostos de cada uma: os que o portal achou já vêm marcados para borrar, e o pincel cobre os que faltaram. **O portal erra**, então olhe a foto inteira. Depois toque em "Publicar". Foto sem conferir é apagada em 24 horas.
+**Publicar uma ação.** Em **Ações**, "Nova ação". Ela começa fora do site. Envie até 3 fotos por vez e confira os rostos de cada uma: os que o portal achou já vêm marcados para borrar, e o pincel cobre os que faltaram. **O portal erra**, então olhe a foto inteira. Depois toque em "Publicar". Foto sem conferir não aparece no site e é apagada depois de 24 horas.
 
 **Mudar os números do reflorestamento.** Em **Infográfico**, até 8 números com rótulo.
 
