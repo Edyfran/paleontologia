@@ -1,4 +1,4 @@
-# Etapa 1: monta o CSS, as fontes e o HTMX.
+# Etapa 1: monta o CSS, as fontes, o HTMX e o visualizador 3D.
 FROM node:22-alpine AS frente
 WORKDIR /montagem/frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -23,6 +23,7 @@ COPY aprovacao aprovacao
 COPY paginas paginas
 COPY registro registro
 COPY catalogo catalogo
+COPY modelos3d modelos3d
 COPY templates templates
 COPY docker docker
 COPY --from=frente /montagem/frontend/dist frontend/dist

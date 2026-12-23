@@ -47,6 +47,10 @@ Se um processo morrer no meio de um envio, pode sobrar arquivo. Este comando apa
 docker compose exec -T web python manage.py apagar_arquivos_sobrando
 ```
 
+## Modelos 3D
+
+O STL enviado (até 100 MB) e a versão leve (até 100 mil triângulos) ficam em `media/modelos/`, no mesmo volume das imagens. O servidor converte um modelo por vez, em um processo separado, que no pior caso usa cerca de 2 GB de memória: reserve essa folga no servidor. O comando acima apaga também as sobras desta pasta.
+
 ## Usuários do banco
 
 Na primeira subida, com o volume vazio, o banco tem duas contas:
