@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from aprovacao.models import Envio
-from exemplos import acoes, contas, dinotour, modelos3d, turismo
+from exemplos import acoes, contas, dinotour, equipe, modelos3d, turismo
 from exemplos.comum import travar_execucao
 
 
@@ -30,6 +30,7 @@ class Command(BaseCommand):
         turismo.manter_ocultos(ocultos)
         total_de_acoes, numeros = acoes.apagar()
         modelos = modelos3d.apagar()
+        pessoas_da_equipe = equipe.apagar()
         if conferir := contas.pessoas_a_conferir(pessoas):
             avisar(
                 "Contas de teste cadastraram estas pessoas ou mudaram o acesso delas. "
@@ -44,6 +45,7 @@ class Command(BaseCommand):
             "Ações apagadas": total_de_acoes,
             "Números do infográfico apagados": numeros,
             "Modelos 3D apagados": modelos,
+            "Pessoas da equipe do catálogo apagadas": pessoas_da_equipe,
             "Contas apagadas": apagadas,
             "Contas desativadas, por estarem em um registro": desativadas,
         }

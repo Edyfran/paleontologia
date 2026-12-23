@@ -162,11 +162,13 @@ def test_recomeco_subida_na_ordem():
         if not linha.lstrip().startswith("#")
     ]
     passos = re.findall(
-        r"recomecar_do_zero|migrate|carregar_exemplos|exec gunicorn", "\n".join(linhas)
+        r"recomecar_do_zero|migrate|carregar_\w+|exec gunicorn",
+        "\n".join(linhas),
     )
     assert passos == [
         "recomecar_do_zero",
         "migrate",
+        "carregar_realizadores",
         "carregar_exemplos",
         "exec gunicorn",
     ]

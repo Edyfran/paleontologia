@@ -66,7 +66,7 @@ Roda sempre, com ou sem `PORTAL_EXEMPLOS`. Em uma transação, nesta ordem:
 3. Locais de exemplo que nenhum roteiro nem envio pendente de roteiro usa. O usado fica, e a saída diz o nome e o motivo.
 4. Sítios do Dinotour de exemplo, com as mídias. Fica, com aviso, o que tiver um local que não é de exemplo, ou que ficou no passo 3, ligado a ele: excluí-lo tiraria o passeio de um cadastro de verdade.
    Um sítio que só um local apagado escondia passa a ter a opção de ocultar ligada, como em `dinotour`.
-5. Ações, modelos 3D e números de exemplo.
+5. Ações, modelos 3D, números e equipe do catálogo de exemplo. A equipe é reconhecida pelo grupo e pelo nome exato.
 6. Contas. Uma conta citada no log ou em outro registro protegido (foto confirmada, envio decidido) não é apagada: perde papéis, permissões, senha e acesso.
 
 - **Só pelos nomes e slugs da lista do código**, nunca pelo começo do nome. Um cadastro de verdade chamado "Exemplo de alguma coisa" não é tocado.

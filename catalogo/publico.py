@@ -47,6 +47,8 @@ def contato(rotulo, valor):
     item = {"rotulo": rotulo, "texto": valor, "icone": ICONES[rotulo], "link": ""}
     if rotulo == "WhatsApp":
         item["link"] = whatsapp(valor)
+    elif rotulo == "Telefone":
+        item["link"] = ligacao(valor)
     elif rotulo == "E-mail":
         item["link"] = "mailto:" + quote(valor, safe="@")
     elif rotulo == "Redes e site":
@@ -68,13 +70,10 @@ def colunas_do_contato(perfil):
         [("Telefone", perfil.telefone), ("E-mail", perfil.email_publico)],
         [("Cidade", perfil.cidade), ("Endereço", perfil.endereco_publico)],
     )
-    prontas = []
-    for coluna in colunas:
-        itens = [contato(rotulo, valor) for rotulo, valor in coluna if valor]
-        for item in itens:
-            if item["rotulo"] == "Telefone":
-                item["link"] = perfil.ligacao
-        prontas.append(itens)
+    prontas = [
+        [contato(rotulo, valor) for rotulo, valor in coluna if valor]
+        for coluna in colunas
+    ]
     return [itens for itens in prontas if itens]
 
 

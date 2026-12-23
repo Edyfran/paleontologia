@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from exemplos import acoes, artesaos, contas, dinotour, modelos3d, turismo
+from exemplos import acoes, artesaos, contas, dinotour, equipe, modelos3d, turismo
 from exemplos.comum import Arquivos, travar_execucao
 
 

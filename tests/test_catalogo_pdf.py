@@ -351,6 +351,147 @@ def test_equipe_e_realizadores_no_pdf(midia):
         assert larguras_das_imagens(pdf).count(FOTO) == 1
 
 
+def ultima_folha(pagina):
+    """O HTML da folha dos realizadores."""
+    return pagina.split('class="realizadores"')[-1]
+
+
+def test_final_do_catalogo(midia, montados):
+    """Equipe e realizadores, "Final do catálogo": a equipe com nome, depois as
+    logos em linha, sem o nome escrito embaixo.
+    """
+    artesao_no_site(categoria_com_cor())
+    (midia / "catalogo-creditos").mkdir(parents=True)
+    for nome in ("pessoa", "logo"):
+        (midia / "catalogo-creditos" / f"{nome}.jpg").write_bytes(
+            bytes_de_imagem(tamanho=(FOTO, 30))
+        )
+    credito("equipe", "Pessoa da equipe", imagem="catalogo-creditos/pessoa.jpg")
+    credito("realizador", "Com logo", imagem="catalogo-creditos/logo.jpg")
+    credito("realizador", "Sem logo", ordem=2)
+
+    atualizar_pdfs()
+
+    pagina = montados["html"][-1]
+    texto = texto_de(pagina)
+    assert texto.index("Pessoa da equipe") < texto.index("Realizadores")
+    folha = ultima_folha(pagina)
+    assert 'alt="Com logo"' in folha
+    assert "Com logo" not in texto_de(folha)
+    assert "Sem logo" in texto_de(folha)
+
+
+@pytest.mark.parametrize("quantas, tamanho", [(1, (600, 423)), (6, (900, 300))])
+def test_logos_cabem_na_folha(midia, montados, quantas, tamanho):
+    """Equipe e realizadores, "Final do catálogo" (design: até 291 por 225 cada, até
+    1300 na linha, sem mudar a proporção).
+    """
+    artesao_no_site(categoria_com_cor())
+    (midia / "catalogo-creditos").mkdir(parents=True)
+    (midia / "catalogo-creditos" / "logo.jpg").write_bytes(
+        bytes_de_imagem(tamanho=tamanho)
+    )
+    for n in range(quantas):
+        credito("realizador", f"Logo {n}", imagem="catalogo-creditos/logo.jpg")
+
+    atualizar_pdfs()
+
+    medidas = [
+        (float(largura), float(altura))
+        for largura, altura in re.findall(
+            r"width: ?([\d.]+)px; ?height: ?([\d.]+)px",
+            ultima_folha(montados["html"][-1]),
+        )
+    ]
+    assert len(medidas) == quantas
+    assert sum(m[0] for m in medidas) + 28 * (quantas - 1) <= 1301
+    for largura, altura in medidas:
+        assert largura <= 291 and altura <= 225
+        assert largura / altura == pytest.approx(tamanho[0] / tamanho[1], rel=0.02)
+    if quantas == 1:
+        assert medidas[0][0] == pytest.approx(291, abs=1)
+
+
+def test_logo_que_sumiu_do_disco(montados):
+    """Equipe e realizadores (design: sem a imagem, o nome no lugar da logo; o PDF
+    sai mesmo assim).
+    """
+    artesao_no_site(categoria_com_cor())
+    credito("realizador", "Logo perdida", imagem="catalogo-creditos/sumiu.jpg")
+
+    atualizar_pdfs()
+
+    folha = ultima_folha(montados["html"][-1])
+    assert "Logo perdida" in texto_de(folha)
+    assert "<img" not in folha
+
+
+def test_logo_sem_quadro_branco(midia):
+    """Equipe e realizadores, "Final do catálogo": o branco da logo vira o fundo."""
+    import io
+
+    from PIL import Image
+
+    from catalogo import montagem
+
+    (midia / "catalogo-creditos").mkdir(parents=True)
+    (midia / "catalogo-creditos" / "logo.jpg").write_bytes(
+        bytes_de_imagem(tamanho=(40, 40), cor="white")
+    )
+
+    corpo, tipo = montagem._logo("catalogo-creditos/logo.jpg", 500)
+
+    assert tipo == "image/jpeg"
+    with Image.open(io.BytesIO(corpo)) as logo:
+        ponto = logo.convert("RGB").getpixel((20, 20))
+    assert ponto == pytest.approx((0xE9, 0xE2, 0xD0), abs=2)
+
+
+def test_indice_com_links(montados):
+    """Índice com links no PDF: "Do índice à categoria", "Volta ao índice" e "PDF
+    de uma categoria".
+    """
+    croche, tecido = categoria_com_cor(), categoria_com_cor("Tecido", "azul")
+    artesao_no_site(croche)
+    artesao_no_site(tecido, nome="Outra pessoa")
+
+    pdfs = gerados()
+
+    completo = next(p for p in montados["html"] if 'class="indice"' in p)
+    for cat in (croche, tecido):
+        assert completo.count(f'href="#categoria-{cat.pk}"') == 1
+        assert completo.count(f'id="categoria-{cat.pk}"') == 1
+        assert f"/Dest (categoria-{cat.pk})".encode() in _descomprimido(pdfs[None])
+    # Duas aberturas e duas fichas.
+    assert completo.count('id="indice"') == 1
+    assert completo.count('href="#indice"') == 4
+    assert _descomprimido(pdfs[None]).count(b"/Dest (indice)") >= 4
+    for pagina in montados["html"]:
+        if pagina is not completo:
+            assert "#indice" not in pagina
+
+
+def test_contatos_com_link():
+    """Índice com links no PDF, "Contatos": os quatro abrem o endereço certo."""
+    artesao_no_site(
+        categoria_com_cor(),
+        telefone="(83) 3333-0000",
+        whatsapp="(83) 98888-0000",
+        email_publico="atelie@example.org",
+        redes=["https://example.org/atelie"],
+    )
+
+    for pdf in gerados().values():
+        conteudo = _descomprimido(pdf)
+        for link in (
+            b"tel:+558333330000",
+            b"https://wa.me/5583988880000",
+            b"mailto:atelie@example.org",
+            b"https://example.org/atelie",
+        ):
+            assert b"/URI (" + link + b")" in conteudo, link
+
+
 def test_email_do_pdf_nao_leva_parametros():
     """Ficha do artesão no PDF: o endereço não escolhe cópia nem mensagem."""
     cat = categoria_com_cor()
@@ -423,7 +564,14 @@ ARTES = [
     *(f"pegada-{cor}.png" for cor in CORES),
     *(
         f"realizadores/{nome}.png"
-        for nome in ("fapesq", "governo-da-paraiba", "ifpb", "uepb", "ufcg", "ufpb")
+        for nome in (
+            "fapesq",
+            "governo-da-paraiba",
+            "if-sertao",
+            "uepb",
+            "ufcg",
+            "ufpb",
+        )
     ),
 ]
 
@@ -459,7 +607,7 @@ def test_pango_na_imagem_e_na_verificacao():
     assert re.search(r"^weasyprint==\d", requisitos, re.MULTILINE | re.IGNORECASE)
 
 
-@pytest.mark.parametrize("pasta", ["portfolios", "catalogo"])
+@pytest.mark.parametrize("pasta", ["portfolios", "catalogo", "catalogo-creditos"])
 def test_nginx_entrega_so_por_dentro(pasta):
     """PDF pronto para baixar (design: `location` internos)."""
     nginx = re.sub(r"#.*", "", (RAIZ / "docker" / "nginx.conf").read_text())
@@ -470,5 +618,4 @@ def test_nginx_entrega_so_por_dentro(pasta):
     assert "internal;" in bloco
     assert f"alias /vol/enviados/{pasta}/;" in bloco
     assert "nosniff" in bloco
-    assert "catalogo-creditos" not in nginx
     assert not re.search(r"/vol/enviados/?;", nginx)
