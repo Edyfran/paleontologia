@@ -160,6 +160,29 @@ def test_log_diz_qual_numero_mudou(adm, depois, detalhe):
     assert itens_do_log()[1:] == [no_log(detalhe)]
 
 
+def test_log_de_linha_repetida_que_sai(adm):
+    """Registro, "Alteração fora das aprovações": tirar uma repetida não é ordem."""
+    gravar(adm, linhas(("1", "mudas"), ("1", "mudas")))
+
+    gravar(adm, linhas(("1", "mudas")))
+
+    assert itens_do_log()[1:] == [no_log("mudas")]
+
+
+def test_log_com_rotulos_longos_cita_todos(adm):
+    """Registro, "Alteração fora das aprovações": nenhum número some no corte."""
+    antes = [("1", f"antigo {n} " + "a" * 71) for n in range(8)]
+    depois = [("1", f"novo {n} " + "b" * 73) for n in range(8)]
+    gravar(adm, linhas(*antes))
+
+    gravar(adm, linhas(*depois))
+
+    detalhe = itens_do_log()[1][2]
+    assert len(detalhe) <= 255
+    for n in range(8):
+        assert f"antigo {n}" in detalhe and f"novo {n}" in detalhe
+
+
 def test_quem_ve_o_log_le_qual_numero_mudou(adm):
     """Registro de quem fez o quê, "Alteração fora das aprovações": na tela."""
     gravar(adm, linhas(("1", "mudas"), ("2", "escolas")))
