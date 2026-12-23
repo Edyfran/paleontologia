@@ -33,7 +33,7 @@ O registro vale para o painel inteiro. A tabela abaixo cobre pessoas e aprovaç�
 - **Sem edição:** não há endereço para alterar ou apagar, e o modelo não é registrado em nenhum admin.
 - **Guarda:** nada é apagado antes de um ano. O comando `python manage.py apagar_registros_antigos` apaga os que têm mais de 366 dias (para um ano bissexto não perder um dia) e diz quantos foram. Ele não roda sozinho: agendar é passo da instalação no servidor.
 
-- **Números do infográfico:** o detalhe traz os rótulos dos números que mudaram, entraram ou saíram, ou `ordem` se só a ordem mudou. O valor não é gravado. O rótulo é a forma de dizer qual número foi. É escolha do assistente, aberta a mudança.
+- **Números do infográfico:** o detalhe traz os rótulos dos números que mudaram, entraram ou saíram, ou `ordem` se só a ordem mudou. Se não couberem em 255 letras, cada um é encurtado, para nenhum sumir. O valor não é gravado. O rótulo é a forma de dizer qual número foi. É escolha do assistente, aberta a mudança.
 
 ## Layout da tela
 

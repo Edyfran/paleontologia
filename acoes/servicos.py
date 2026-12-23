@@ -5,6 +5,7 @@ ou exclui trava a ação primeiro, e por isso essas coisas acontecem uma por vez
 """
 
 import time
+from collections import Counter
 from contextlib import suppress
 from datetime import timedelta
 from pathlib import Path
@@ -17,6 +18,7 @@ from django.utils import timezone
 from catalogo import imagens
 from config.comum import gravar_com_slug
 from contas.models import Secao
+from registro.models import Registro
 from registro.servicos import registrar
 
 from . import borrao, rostos
@@ -261,10 +263,18 @@ def confirmar(pk, quem, *, marcados, tracos, descricao):
 
 def _numeros_que_mudaram(antes, depois):
     """Os rótulos, sem os valores: é o rótulo que diz qual número é."""
-    mudaram = [n for n in depois if n not in antes]
-    mudaram += [n for n in antes if n not in depois]
+    novos, velhos = Counter(depois), Counter(antes)
+    mudaram = [*(novos - velhos), *(velhos - novos)]
+    if not mudaram:
+        return "ordem"
     # `dict` tira o rótulo repetido (valor antigo e novo) e guarda a ordem.
-    return "; ".join(dict.fromkeys(rotulo for _, rotulo in mudaram)) or "ordem"
+    rotulos = list(dict.fromkeys(rotulo for _, rotulo in mudaram))
+    # O log corta o que passa do limite: encurta cada um para nenhum sumir.
+    maximo = Registro._meta.get_field("detalhe").max_length
+    if len("; ".join(rotulos)) > maximo:
+        cabem = (maximo + 2) // len(rotulos) - 2
+        rotulos = [r if len(r) <= cabem else r[: cabem - 1] + "…" for r in rotulos]
+    return "; ".join(rotulos)
 
 
 @transaction.atomic
