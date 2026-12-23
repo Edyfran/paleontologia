@@ -37,11 +37,11 @@ def com_varreduras(quantas):
 @pytest.mark.parametrize(
     ("conteudo", "aviso"),
     [
-        (lambda: com_varreduras(500), "Não deu para ler"),
+        (lambda: com_varreduras(40), "Não deu para ler"),
         (lambda: bytes_de_imagem("PNG", (6000, 5000)), "megapixels"),
         (lambda: bytes_de_imagem("WEBP", (6000, 5000)), "megapixels"),
     ],
-    ids=["jpeg com 500 varreduras", "png de 30 MP", "webp de 30 MP"],
+    ids=["jpeg com 40 varreduras", "png de 30 MP", "webp de 30 MP"],
 )
 def test_imagem_que_pesa_demais_e_recusada(client, midia, conteudo, aviso):
     """Imagem enviada com segurança (design: varreduras e megapixels)."""
@@ -146,6 +146,41 @@ def test_nginx_limita_os_pedidos_de_envio():
     bloco = re.search(r"location /painel/portfolio/ \{(.*?)\}", texto, re.DOTALL)[1]
     assert "limit_req " in bloco
     assert "limit_conn " in bloco
+
+
+def test_servidor_ocupado_avisa_e_nao_abre_outra_imagem(client, monkeypatch):
+    """Imagem enviada com segurança (design: uma imagem por vez em cada processo)."""
+    from catalogo import imagens
+
+    monkeypatch.setattr(imagens, "ESPERA", 0.01)
+    _, croche = artesao_com_portfolio(client)
+
+    with imagens.VEZ:
+        ocupado = enviar_portfolio(client, croche, nova_1=arquivo_enviado())
+    depois = enviar_portfolio(client, croche, nova_1=arquivo_enviado())
+
+    assert ocupado.status_code == 200
+    assert "ocupado" in ocupado.content.decode()
+    assert depois.status_code == 302
+
+
+def test_comando_nao_segue_pasta_que_e_link(client, midia):
+    """Imagem enviada com segurança: a limpeza nunca apaga imagem em uso."""
+    _, croche = artesao_com_portfolio(client)
+    com_imagens(client, croche)
+    (em_uso,) = arquivos_no_banco().values()
+    ontem = time.time() - 25 * 3600
+    os.utime(em_uso, (ontem, ontem))
+    (midia / "temporarios").symlink_to(midia / "portfolios")
+
+    call_command("apagar_arquivos_sobrando")
+
+    assert Path(em_uso).exists()
+
+
+def test_portal_atende_durante_um_envio():
+    """Imagem enviada com segurança (design: linhas de execução do Gunicorn)."""
+    assert "--threads" in (RAIZ / "docker" / "entrada.sh").read_text()
 
 
 def test_temporarios_esvaziados_na_subida():
