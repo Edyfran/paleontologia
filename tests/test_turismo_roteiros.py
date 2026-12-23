@@ -543,7 +543,8 @@ def test_lista_do_painel_de_cada_um(locais):
 
     pagina = cliente(personagem("adm_turismo")).get(ROTEIROS).content.decode()
     assert f"{ROTEIROS}{alheio.pk}/excluir/" in pagina
-    assert f"{ROTEIROS}{rascunho.pk}/" not in pagina
+    assert f"{ROTEIROS}{rascunho.pk}/excluir/" in pagina
+    assert f'"{ROTEIROS}{rascunho.pk}/"' not in pagina
 
 
 # Marcar que faz.
