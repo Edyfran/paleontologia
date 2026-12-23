@@ -8,7 +8,10 @@ telas/
 .netlify/
 
 # Portal em Django
-.env
+.env*
+!.env.exemplo
+*.sqlite3
+*.dump
 __pycache__/
 *.py[cod]
 .venv/

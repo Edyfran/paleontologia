@@ -7,7 +7,7 @@
 3. Abra <http://localhost:8080>. `/saude/` responde 200 quando o banco está no ar.
 4. Para parar: `docker compose down`. Os dados ficam nos volumes (`down -v` apaga).
 
-Para acessar por outro endereço, liste-o em `DJANGO_ALLOWED_HOSTS`. A porta muda em `PORTAL_PORTA`.
+O portal só abre na própria máquina, porque ainda não há HTTPS. A porta muda em `PORTAL_PORTA`.
 
 O portal ainda responde só por HTTP. Não publique na internet antes da mudança que trata do HTTPS.
 

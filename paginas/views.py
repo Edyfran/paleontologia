@@ -1,6 +1,6 @@
 import logging
 
-from django.db import DatabaseError, connection
+from django.db import Error, connection
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -21,7 +21,7 @@ def saude(request):
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
-    except DatabaseError as erro:
+    except Error as erro:
         # Só o tipo do erro: a mensagem traz endereço e usuário do banco.
         log.warning("Banco indisponível (%s).", type(erro).__name__)
         return HttpResponse(
