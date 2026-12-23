@@ -10,6 +10,7 @@ from django.utils.text import slugify
 
 from aprovacao import servicos as aprovacao
 from aprovacao.models import Envio
+from config.comum import apagar_depois
 from contas.models import Secao
 from registro.servicos import registrar
 
@@ -20,7 +21,6 @@ from .models import (
     Categoria,
     Credito,
     Portfolio,
-    apagar_depois,
 )
 
 SECAO = "artesaos"

@@ -96,6 +96,6 @@ Só CSS, dentro de `prefers-reduced-motion: no-preference`. Sem suporte do naveg
 
 - A página inicial não mostra "Últimas ações": o portal não tem página que misture as áreas (`acoes`). No lugar, há um cartão por área.
 - O rodapé não diz que o site nunca mostra a localização dos sítios, porque as coordenadas são públicas, salvo as que foram ocultadas (veja `turismo`).
-- O rodapé mostra as seis logos do catálogo de artesãos, por pedido de 2026-12-23, no lugar dos nomes com "logo provisório".
+- O rodapé mostra as seis logos do catálogo de artesãos, por pedido de 2026-12-23, no lugar dos nomes com "logo provisório". A do instituto federal é a do Sertão Paraibano, Campus Sousa, e não a do catálogo de referência.
 - As contas de Instagram dos grupos da UFPB e da UFCG vieram do site em Astro. O formulário de contato não veio.
 - Ficam de fora as partes que ainda não existem no portal: subprojetos, agenda, "o que vem por aí" e contato.

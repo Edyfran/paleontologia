@@ -4,7 +4,7 @@
 
 {% block painel %}
   <h1 class="font-display text-titulo-3 font-extrabold wrap-anywhere">Excluir {{ credito.nome }}?</h1>
-  <p>O nome e a imagem saem do PDF do catálogo. Não dá para desfazer.</p>
+  <p>O nome e a imagem saem do site e do PDF do catálogo. Não dá para desfazer.</p>
   <form method="post" class="flex flex-wrap gap-3">
     {% csrf_token %}
     <button type="submit" class="btn btn-error">Excluir</button>

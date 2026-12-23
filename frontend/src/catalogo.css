@@ -67,6 +67,27 @@
   .indice .morro-ocre { left: 36%; bottom: 0; width: 64%; height: 7.5rem; }
   .indice .morro-terracota { left: 0; bottom: 0; width: 66%; height: 12rem; }
 
+  /* ---------- Equipe e realizadores ---------- */
+  .equipe, .realizadores { padding: 3.5rem 1.25rem; text-align: center; }
+  .equipe { padding-bottom: 8rem; border-top: 2px solid #ddcfb4; }
+  .equipe h2, .realizadores .chamada { padding-bottom: 1.4rem; background: var(--fio) no-repeat 50% 100% / min(100%, 34rem) 3px; color: #57523f; font-size: 1.1875rem; }
+  .equipe ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9rem; margin-block: 1.5rem 2.5rem; }
+  .equipe li { width: calc(50% - 0.45rem); max-width: 13rem; padding: 1.1rem 0.6rem; border-radius: 0.9rem; background: #ded3be url("../catalogo/pagina/moldura-produto.webp") 0 0 / 100% 100%; font-weight: 700; }
+  .circulo { display: block; width: 6.5rem; height: 6.5rem; margin: 0 auto 0.9rem; overflow: hidden; border: 3px solid var(--borda); border-radius: 50%; background: #eae2d1; }
+  .circulo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .equipe .cor-terracota { --borda: #a5533a; }
+  .equipe .cor-ocre { --borda: #d9a441; }
+  .equipe .cor-verde { --borda: #55604a; }
+  .equipe .cor-azul { --borda: #2f6f82; }
+  .equipe .cor-roxo { --borda: #7a3f63; }
+  .equipe-logo { width: 15rem; height: auto; margin-inline: auto; }
+  .equipe .morro-areia { left: 0; bottom: 0; width: 52%; height: 5rem; transform: none; }
+  .equipe .morro-ocre { right: -1.25rem; bottom: 0; width: 52%; height: 4.9rem; transform: scaleX(-1); }
+  .realizadores h2 { margin-bottom: 0.5rem; font-size: clamp(1.5rem, 8vw, 2.4rem); font-weight: 700; text-transform: uppercase; }
+  .realizadores ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1.5rem; align-items: center; max-width: 34rem; margin: 2rem auto 0; font-weight: 700; }
+  /* O branco em volta da logo enviada some no fundo da folha. */
+  .realizadores li img { width: 100%; height: 7rem; object-fit: contain; mix-blend-mode: multiply; }
+
   /* ---------- Abertura da categoria ---------- */
   .catalogo .capitulo { display: block; min-height: 36rem; padding-bottom: 9rem; background-color: #eae2d1; }
   .capitulo .pegada { height: 10.4rem; margin-block: 1.5rem; }
@@ -135,6 +156,22 @@
     .indice .morro-claro { left: calc(-18 * var(--u)); bottom: calc(48 * var(--u)); width: calc(556 * var(--u)); height: calc(764 * var(--u)); }
     .indice .morro-ocre { left: calc(202 * var(--u)); width: calc(607 * var(--u)); height: calc(191 * var(--u)); }
     .indice .morro-terracota { left: calc(-18 * var(--u)); width: calc(581 * var(--u)); height: calc(405 * var(--u)); }
+
+    .equipe, .realizadores { border: 0; }
+    .equipe { padding: calc(201 * var(--u)) calc(44 * var(--u)) calc(70 * var(--u)); }
+    .equipe h2 { padding-bottom: calc(38 * var(--u)); background-size: calc(823 * var(--u)) 3px; font-size: calc(27.6 * var(--u)); }
+    .equipe ul { gap: calc(26 * var(--u)); margin-block: calc(24 * var(--u)) calc(58 * var(--u)); }
+    .equipe li { width: calc(246 * var(--u)); max-width: none; min-height: calc(319 * var(--u)); padding: calc(26 * var(--u)) calc(14 * var(--u)); border-radius: calc(18 * var(--u)); font-size: max(0.875rem, 20 * var(--u)); line-height: 1.35; }
+    .circulo { width: calc(156 * var(--u)); height: calc(156 * var(--u)); margin-bottom: calc(18 * var(--u)); border-width: calc(4 * var(--u)); }
+    .equipe-logo { position: relative; width: calc(347 * var(--u)); }
+    .equipe .morro-areia { left: calc(-46 * var(--u)); bottom: calc(-12 * var(--u)); width: calc(468 * var(--u)); height: calc(150 * var(--u)); }
+    .equipe .morro-ocre { right: calc(-92 * var(--u)); bottom: calc(-3 * var(--u)); width: calc(468 * var(--u)); height: calc(147 * var(--u)); }
+    .realizadores { padding: calc(154 * var(--u)) calc(48 * var(--u)) calc(80 * var(--u)); }
+    .realizadores h2 { margin-bottom: calc(6 * var(--u)); font-size: calc(51 * var(--u)); }
+    .realizadores .chamada { padding-bottom: calc(38 * var(--u)); background-size: calc(823 * var(--u)) 3px; font-size: calc(25.6 * var(--u)); }
+    .realizadores ul { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(28 * var(--u)); max-width: none; margin-top: calc(86 * var(--u)); font-size: max(0.875rem, 20 * var(--u)); }
+    .realizadores li { max-width: calc(291 * var(--u)); }
+    .realizadores li img { width: auto; max-width: 100%; height: calc(210 * var(--u)); }
 
     .catalogo .capitulo { min-height: calc(810 * var(--u)); padding: calc(221 * var(--u)) calc(31 * var(--u)) calc(250 * var(--u)) calc(548 * var(--u)); }
     .capitulo .pegada { position: absolute; left: calc(244 * var(--u)); top: calc(207 * var(--u)); height: calc(268 * var(--u)); margin: 0; }

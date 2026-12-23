@@ -10,7 +10,7 @@ O `contas.Perfil` do guia já passa por aprovação. O catálogo já confere, re
 
 - **`contas.Perfil.foto`**: o `id` (texto) da `FotoDePerfil` aprovada, ou vazio. Nome para leitura: "foto". Entra em `CAMPOS_ENVIO`. Só no perfil de guia: no de artesão o campo não aparece, e um envio com foto é recusado.
 - **`contas.FotoDePerfil`** (`id` UUID, `perfil` com `related_name="fotos"`, `arquivo`, `criado_em`): um JPEG de até 640 px no lado maior, em `media/guias/`, com nome sorteado. Some do banco e do disco com o perfil.
-- O envio do guia sempre traz `foto`: a nova, a atual ou vazio. Um id malformado, de outro perfil ou que não existe é recusado.
+- O envio do guia traz `foto`: a nova, a atual ou, para remover, vazio. A atual é a do envio pendente ou, sem ele, a aprovada. Se não há foto aprovada nem nova, o campo não vai no envio, e a fila não o mostra. Um id malformado, de outro perfil ou que não existe é recusado.
 - Foto que não está no perfil aprovado nem no envio pendente é apagada, do banco e do disco, ao enviar, aprovar ou recusar. Se o envio falhar, o arquivo gravado também sai.
 - `apagar_arquivos_sobrando` cuida também de `media/guias/`.
 

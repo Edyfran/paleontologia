@@ -39,7 +39,7 @@ Toda tela nova do painel que cria, altera, exclui, publica, aprova ou recusa alg
 
 ## Imagens enviadas
 
-Ficam em `media/portfolios/` (no Docker, no volume `enviados`), com nome sorteado. O servidor regrava cada imagem em JPEG, com no máximo 2000 px e sem metadados (a localização do celular some); o original não é guardado. O Nginx não publica a pasta: quem entrega é `/painel/imagens/<id>/`, que confere a permissão. Arquivo que não está no conteúdo aprovado nem em um envio pendente é apagado.
+Ficam em `media/portfolios/` (no Docker, no volume `enviados`), com nome sorteado. O servidor regrava cada imagem em JPEG, com no máximo 2000 px e sem metadados (a localização do celular some); o original não é guardado. O Nginx não publica a pasta: quem entrega é `/painel/imagens/<id>/`, que confere a permissão. Arquivo que não está no conteúdo aprovado nem em um envio pendente é apagado. A foto do guia segue as mesmas regras, em `media/guias/`, com até 640 px.
 
 Se um processo morrer no meio de um envio, pode sobrar arquivo. Este comando apaga as sobras com mais de um dia. **Agende-o no servidor de hora em hora**, por causa das fotos das ações:
 

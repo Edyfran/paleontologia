@@ -17,6 +17,7 @@
     {% for guia in pagina %}
       <li>
         <div class="cartao"><div class="cartao-corpo">
+          {% include "turismo/_foto.html" %}
           <h2 class="cartao-titulo">{{ guia.nome_publico }}</h2>
           {% if guia.apresentacao %}<div>{{ guia.apresentacao|linebreaks }}</div>{% endif %}
           {% include "turismo/_contato.html" %}

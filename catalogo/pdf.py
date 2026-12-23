@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 _ultimo = None
 
 # Mude quando o desenho mudar (template, estilo, artes ou fontes).
-VERSAO = "2"
+VERSAO = "3"
 TRAVA = 0x636174616C6F67  # "catalog"
 ESPERA = 10  # Segundos, para juntar mudanças seguidas em uma geração.
 PRIORIDADE = 15  # A do `nice`: quanto maior, menos o processo atrapalha o portal.

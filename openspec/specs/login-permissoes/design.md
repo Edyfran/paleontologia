@@ -24,7 +24,7 @@ Todas as áreas usam estas regras. O que é de cada área está na capacidade de
   - `pode_redefinir_senha(autor, pessoa)`: em `recuperacao-acesso`
   - `pode_cadastrar_modelo(usuario)`: administrador do portal, da seção `biblioteca-3d` ou `pode_modelos_3d`
 - **Cadastro de pessoas:** quem cadastra define uma senha provisória, e a pessoa é obrigada a trocá-la na primeira entrada (`deve_trocar_senha`). A senha nova precisa ser diferente da provisória. Sem isso, quem cadastra saberia a senha, e o log não provaria quem fez o quê. Para dar outro papel a quem já existe, basta o nome de usuário: a senha e os dados não mudam.
-- **`contas.Perfil`**: um por vínculo de artesão ou guia. Só guarda o que foi aprovado. O guia usa os quatro primeiros campos da tabela; o artesão, todos.
+- **`contas.Perfil`**: um por vínculo de artesão ou guia. Só guarda o que foi aprovado. A tabela diz quem usa cada campo.
 
 | Campo | Limite | Quem |
 | --- | --- | --- |
@@ -37,6 +37,7 @@ Todas as áreas usam estas regras. O que é de cada área está na capacidade de
 | `email_publico` | 254 | artesão |
 | `whatsapp` | 20 | artesão |
 | `cidade` | 80 | artesão |
+| `foto` | uma imagem, regras em `turismo` | guia |
 
   Como cada contato é conferido e aparece no site está em `catalogo-artesaos` e, para o guia, em `turismo`.
 - **App `aprovacao`, modelo `Envio`** (`autor`, `secao`, `alvo` genérico, `dados` em JSON, `situacao`, `criado_em`, `decidido_por`, `decidido_em`). `situacao` é `pendente`, `aprovado` ou `recusado`. O conteúdo proposto fica no envio e só vai para o alvo na aprovação, por isso a versão aprovada continua no ar. Um envio novo do mesmo autor para o mesmo alvo substitui o pendente. Um envio decidido não muda mais.
@@ -79,7 +80,7 @@ O molde do painel e dos formulários está em `padrao-visual`.
 - **Pessoas:** em cima, "Cadastrar pessoa" e "Dar outro papel". Um cartão por pessoa, em ordem de nome, com o nome de usuário, os avisos "Conta desativada" e "Ainda não trocou a senha", os papéis e os botões "Permissões" e "Redefinir senha", se permitidos. "Tirar papel" abre a confirmação ali mesmo e avisa que o que espera aprovação será recusado.
 - **Cadastrar pessoa:** nome, sobrenome, nome de usuário, senha provisória, papel e seção. Papel e seção só oferecem o que quem cadastra pode dar.
 - **Trocar senha:** senha atual, nova e repetida. Com senha provisória, a tela avisa e o menu some.
-- **Meu perfil:** um cartão com o que está aprovado, outro, com borda de aviso, com o que espera aprovação, e o formulário, com o aviso de que tudo o que for preenchido fica público depois de aprovado, menos o endereço sem a opção marcada.
+- **Meu perfil:** um cartão com o que está aprovado, outro, com borda de aviso, com o que espera aprovação, cada um com a sua foto, no caso do guia, e o formulário, com o aviso de que tudo o que for preenchido fica público depois de aprovado, menos o endereço sem a opção marcada.
 - **Aprovações:** um cartão por envio, do mais antigo para o mais novo, com autor, seção e data. Cada campo aparece em dois quadros, "Agora" e "Proposto". O que mudou tem borda. O que não mudou diz "(sem mudança)". Embaixo, "Aprovar" e "Recusar". Se o cadastro foi apagado, só dá para recusar.
 - **Acesso negado (403):** coluna no centro, sem o cabeçalho do site, com "Voltar ao painel".
 

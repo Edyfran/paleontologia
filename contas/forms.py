@@ -10,6 +10,7 @@ from django.core.validators import MaxLengthValidator
 from django.db import transaction
 from django.views.decorators.debug import sensitive_variables
 
+from catalogo import imagens
 from registro.servicos import registrar
 
 from . import bloqueio, contato, permissoes
@@ -33,6 +34,8 @@ class Acessivel:
                 classe = "checkbox"
             elif isinstance(componente, forms.Select):
                 classe = "select w-full"
+            elif isinstance(componente, forms.FileInput):
+                classe = "file-input w-full"
             elif isinstance(componente, forms.Textarea):
                 classe = "textarea min-h-40 w-full"
             else:
@@ -351,9 +354,26 @@ class EdicaoDePerfil(Acessivel, forms.Form):
         max_length=Perfil._meta.get_field("cidade").max_length,
         help_text="Opcional. Aparece no site. Por exemplo: Sousa - PB.",
     )
+    foto = forms.FileField(
+        label="Sua foto",
+        required=False,
+        widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        help_text=(
+            "Opcional. A foto é pública: aparece no site para qualquer pessoa. Envie "
+            "só uma foto sua. JPEG, PNG ou WebP, com até 10 MB. A localização gravada "
+            "pelo celular é apagada."
+        ),
+    )
+    remover_foto = forms.BooleanField(
+        label="Remover a sua foto",
+        required=False,
+        help_text="A foto sai do site depois que aprovarem.",
+    )
 
     field_order = [
         "nome_publico",
+        "foto",
+        "remover_foto",
         "apresentacao",
         "telefone",
         "whatsapp",
@@ -361,8 +381,12 @@ class EdicaoDePerfil(Acessivel, forms.Form):
         "cidade",
     ]
 
-    def __init__(self, *args, papel, **kwargs):
+    def __init__(self, *args, papel, tem_foto=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if papel != Vinculo.Papel.GUIA:
+            del self.fields["foto"]
+        if papel != Vinculo.Papel.GUIA or not tem_foto:
+            del self.fields["remover_foto"]
         if papel != Vinculo.Papel.ARTESAO:
             for campo in (
                 "endereco",
@@ -387,6 +411,13 @@ class EdicaoDePerfil(Acessivel, forms.Form):
             self.add_error(
                 "endereco", "Escreva o endereço ou desmarque a opção de publicar."
             )
+        # Abrir a imagem é caro: só com o resto certo.
+        if dados.get("foto") and not self.errors:
+            try:
+                # A miniatura basta: nenhuma tela mostra a foto grande.
+                _, dados["foto"] = imagens.processar(dados["foto"], miniatura=True)
+            except forms.ValidationError as erro:
+                self.add_error("foto", erro)
         return dados
 
     def clean_redes(self):

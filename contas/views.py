@@ -1,20 +1,21 @@
 from django.contrib import messages
 from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.core.exceptions import PermissionDenied
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from aprovacao import servicos as aprovacao
 from aprovacao.models import Envio
+from config.comum import entregar
 
 from . import forms, permissoes, servicos
 from .acesso import no_painel
-from .models import Perfil, Usuario, Vinculo
+from .models import FotoDePerfil, Perfil, Usuario, Vinculo
 
 
 class Entrar(LoginView):
@@ -243,13 +244,22 @@ def perfil(request, pk):
     conteudo["redes"] = "\n".join(conteudo["redes"])
     form = forms.EdicaoDePerfil(
         request.POST if request.method == "POST" else None,
-        initial=conteudo,
+        request.FILES if request.method == "POST" else None,
+        # Sem a foto: o campo de arquivo devolveria o id dela como se fosse o envio.
+        initial={c: v for c, v in conteudo.items() if c != "foto"},
         papel=vinculo.papel,
+        tem_foto=bool(conteudo["foto"]),
     )
     if form.is_valid():
         try:
-            with transaction.atomic():
-                servicos.enviar_perfil(vinculo, request.user, form.cleaned_data)
+            dados = dict(form.cleaned_data)
+            servicos.enviar_perfil(
+                vinculo,
+                request.user,
+                foto=dados.pop("foto", None),
+                remover_foto=dados.pop("remover_foto", False),
+                dados=dados,
+            )
         except (IntegrityError, aprovacao.AlvoInexistente):
             messages.error(request, "Este papel foi retirado. Nada foi enviado.")
             return redirect("contas:painel")
@@ -268,3 +278,18 @@ def perfil(request, pk):
             "pendente": pendente,
         },
     )
+
+
+@no_painel
+@require_GET
+def foto_de_perfil(request, pk):
+    """A foto do guia, aprovada ou não."""
+    foto = get_object_or_404(
+        FotoDePerfil.objects.select_related("perfil__vinculo__secao"), pk=pk
+    )
+    vinculo = foto.perfil.vinculo
+    if vinculo.usuario_id != request.user.pk and not permissoes.pode_aprovar(
+        request.user, vinculo.secao.slug
+    ):
+        raise PermissionDenied
+    return entregar(foto.arquivo, "image/jpeg")

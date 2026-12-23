@@ -43,8 +43,10 @@ MODELOS = (
     "contas.Usuario",
     "contas.Vinculo",
     "contas.Perfil",
+    "contas.FotoDePerfil",
     "catalogo.Portfolio",
     "catalogo.Arquivo",
+    "catalogo.Credito",
     "aprovacao.Envio",
     "turismo.Local",
     "turismo.Roteiro",
@@ -110,7 +112,9 @@ def no_disco(pasta):
 def arquivos_das_linhas():
     """Os caminhos que o banco aponta, em todas as áreas."""
     campos = (
+        ("contas.FotoDePerfil", ("arquivo",)),
         ("catalogo.Arquivo", ("arquivo", "miniatura")),
+        ("catalogo.Credito", ("imagem",)),
         ("dinotour.Midia", ("arquivo",)),
         ("acoes.Foto", ("arquivo",)),
         ("modelos3d.Modelo", ("original", "leve")),
@@ -244,6 +248,13 @@ def test_portal_vazio_recebe_todas_as_areas(midia, monkeypatch):
     assert modelo("registro.Registro").objects.count() == 0
     assert arquivos_das_linhas() == no_disco(midia)
 
+    # Equipe do catálogo
+    equipe = modelo("catalogo.Credito").objects.all()
+    assert [c.grupo for c in equipe] == ["equipe"] * 5
+    assert len({c.nome for c in equipe}) == 5
+    for pessoa in equipe:
+        assert "Exemplo" in pessoa.nome and pessoa.imagem
+
     # Guias
     for nome in GUIAS:
         guia = conta(nome)
@@ -255,8 +266,15 @@ def test_portal_vazio_recebe_todas_as_areas(midia, monkeypatch):
         assert perfil.telefone.startswith("(83) 90000-")
         assert perfil.redes and all("example.com" in str(r) for r in perfil.redes)
     pagina = texto("/turismo/guias/")
+    fonte = abrir("/turismo/guias/").content.decode()
     for nome in GUIAS:
-        assert conta(nome).vinculos.get().perfil.nome_publico in pagina
+        perfil = conta(nome).vinculos.get().perfil
+        assert perfil.nome_publico in pagina
+        # Foto do guia (mudança add-foto-guia), "Guias com foto".
+        assert perfil.foto
+        endereco = f"/turismo/guias/fotos/{perfil.foto}.jpg"
+        assert f'src="{endereco}"' in fonte
+        entregue(endereco)
 
     # Dinotour
     sitios = sitios_de_exemplo()
@@ -561,6 +579,24 @@ def test_duas_execucoes_ao_mesmo_tempo(midia):
     assert arquivos_das_linhas() == no_disco(midia)
 
 
+@pytest.mark.usefixtures("liberado")
+def test_guia_de_exemplo_que_ja_existe_fica_sem_foto(midia):
+    """Foto dos guias de exemplo, "Guias com foto" (design: o guia que já existe
+    fica como está).
+    """
+    carregar()
+    perfil = conta("exemplo-guia-01").vinculos.get().perfil
+    with efetivando():
+        modelo("contas.FotoDePerfil").objects.get(pk=perfil.foto).delete()
+    modelo("contas.Perfil").objects.filter(pk=perfil.pk).update(foto="")
+
+    carregar()
+
+    perfil.refresh_from_db()
+    assert perfil.foto == ""
+    assert modelo("contas.FotoDePerfil").objects.count() == 1
+
+
 # Contas de teste
 
 # Tela do painel -> quem a abre.
@@ -700,6 +736,8 @@ def conteudo_de_verdade(midia):
     foto_no_banco(midia, acao, pronta=True)
     modelo("acoes.Numero").objects.create(valor="10", rotulo="mudas", ordem=1)
     modelo_pronto(midia, "Exemplo de verdade")
+    for grupo in ("equipe", "realizador"):
+        modelo("catalogo.Credito").objects.create(grupo=grupo, nome="De verdade")
 
 
 @pytest.mark.usefixtures("liberado")
@@ -721,7 +759,7 @@ def test_portal_so_com_exemplos(settings, midia):
 @pytest.mark.usefixtures("liberado")
 def test_conteudo_de_verdade_continua_como_estava(midia):
     """Apagar os exemplos, "Conteúdo de verdade"; o infográfico que já tem número
-    não recebe outros.
+    e a equipe que já tem alguém não recebem outros.
     """
     conteudo_de_verdade(midia)
     antes, arquivos = retrato(), no_disco(midia)
@@ -729,6 +767,7 @@ def test_conteudo_de_verdade_continua_como_estava(midia):
 
     carregar()
     assert modelo("acoes.Numero").objects.count() == 1
+    assert modelo("catalogo.Credito").objects.count() == 2
 
     rodar("apagar_exemplos")
 
@@ -828,6 +867,8 @@ def test_conta_que_ja_fez_algo_fica_sem_acesso_e_volta_ao_carregar(midia):
     rodar("apagar_exemplos")
 
     assert retrato()["registro.Registro"] == log
+    # A foto sai com o perfil, mesmo quando a conta fica (add-foto-guia).
+    assert not modelo("contas.FotoDePerfil").objects.exists()
     usuarios = set(get_user_model().objects.values_list("username", flat=True))
     assert artesao.username in outras
     assert usuarios == {*ficam, *outras}
@@ -860,6 +901,7 @@ def test_conta_que_ja_fez_algo_fica_sem_acesso_e_volta_ao_carregar(midia):
     assert not guia.has_usable_password()
     assert papeis(guia) == [("guia", "turismo")]
     assert "Exemplo" in guia.vinculos.get().perfil.nome_publico
+    assert guia.vinculos.get().perfil.foto
     assert guia.vinculos.get().roteiros.exclude(nome="").count() == 1
 
 

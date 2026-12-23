@@ -77,7 +77,7 @@ Origem: decidido (os dados não precisam durar); escolha do assistente (apagar n
 #### Scenario: Subida
 
 - **WHEN** o portal de teste sobe
-- **THEN** o banco é esvaziado antes das migrações, e os exemplos são carregados depois
+- **THEN** o banco é esvaziado antes das migrações, e os realizadores do catálogo e os exemplos são carregados depois
 
 #### Scenario: Portal que não é descartável
 

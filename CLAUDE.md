@@ -26,7 +26,7 @@ Django com templates no servidor, PostgreSQL, Tailwind com daisyUI, HTMX e o mí
 2. O agente `codigo` continua no mesmo branch e implementa até os testes passarem. Não altera testes.
 3. Se `codigo` achar um teste errado, abre uma issue de contestação e para. Ela bloqueia a issue de código.
 4. O agente `lider-de-teste` julga. Se o teste estiver errado, `testes` corrige e anota o commit novo. Se a dúvida mudar um requisito, quem decide é uma pessoa.
-5. O PR é aberto e o agente `revisor-seguranca` revisa.
+5. O PR é aberto e o agente `revisor-seguranca` revisa. Se o PR muda a aparência de uma tela ou de um PDF, o agente `designer` também revisa.
 6. Uma pessoa faz o merge. Nenhum agente faz merge.
 
 No máximo dois ou três agentes ao mesmo tempo.

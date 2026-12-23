@@ -1,6 +1,7 @@
 """O que mais de um app usa."""
 
 import re
+import uuid
 from decimal import ROUND_HALF_UP, Decimal
 
 from django import forms
@@ -47,6 +48,24 @@ class CampoDeCoordenadas(forms.CharField):
         if abs(latitude) > 90 or abs(longitude) > 180:
             raise erro
         return tuple(v.quantize(_CASAS, ROUND_HALF_UP) for v in (latitude, longitude))
+
+
+def e_id(valor):
+    """Um UUID escrito do jeito que o portal grava."""
+    try:
+        return isinstance(valor, str) and str(uuid.UUID(valor)) == valor
+    except ValueError:
+        return False
+
+
+def apagar_depois(*campos):
+    """Tira os arquivos do disco quando a transação terminar."""
+    for campo in campos:
+        if campo:
+            armazenamento, nome = campo.storage, campo.name
+            transaction.on_commit(
+                lambda a=armazenamento, n=nome: a.delete(n), robust=True
+            )
 
 
 def pagina(request, itens, por_pagina, parametro="page"):

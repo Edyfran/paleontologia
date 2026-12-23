@@ -18,6 +18,11 @@ urlpatterns = [
         views.miniatura_publica,
         name="miniatura_publica",
     ),
+    path(
+        "artesanato/creditos/<int:pk>.jpg",
+        views.credito_publico,
+        name="credito_publico",
+    ),
     path("artesanato/<slug:slug>/", views.artesanato_categoria, name="categoria"),
     path(
         "artesanato/<slug:slug>/catalogo.pdf",

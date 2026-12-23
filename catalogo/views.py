@@ -287,7 +287,7 @@ def imagem_de_credito(request, pk):
     return resposta
 
 
-# Telas públicas. Tudo passa por `publico.publicados()`.
+# Telas públicas. Tudo sobre artesãos passa por `publico.publicados()`.
 
 
 @require_safe
@@ -298,7 +298,18 @@ def artesanato(request):
         .annotate(artesaos=Count("portfolio"))
         .order_by("nome")
     )
-    return render(request, "catalogo/artesanato.html", {"categorias": categorias})
+    creditos = list(Credito.objects.all())
+    return render(
+        request,
+        "catalogo/artesanato.html",
+        {
+            "categorias": categorias,
+            "equipe": [c for c in creditos if c.grupo == Credito.Grupo.EQUIPE],
+            "realizadores": [
+                c for c in creditos if c.grupo == Credito.Grupo.REALIZADOR
+            ],
+        },
+    )
 
 
 @require_safe
@@ -324,6 +335,16 @@ def artesanato_categoria(request, slug):
         "catalogo/artesanato_categoria.html",
         {"categoria": categoria, "pagina": itens, "quadros": quadros},
     )
+
+
+@require_safe
+@sem_copia_velha
+def credito_publico(request, pk):
+    """Equipe e realizadores não passam por aprovação: o cadastrado é público."""
+    credito = get_object_or_404(Credito, pk=pk)
+    if not credito.imagem:
+        raise Http404
+    return entregar(credito.imagem, "image/jpeg")
 
 
 def _imagem_publica(pk):

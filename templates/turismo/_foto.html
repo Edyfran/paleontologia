@@ -1,0 +1,1 @@
+{% if guia.foto %}<img class="aspect-square w-40 max-w-full rounded-box object-cover object-top" src="{% url 'turismo:foto_do_guia' guia.foto %}" alt="Foto de {{ guia.nome_publico }}" loading="lazy">{% endif %}
