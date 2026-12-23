@@ -209,3 +209,61 @@ def pede_login(resposta, endereco):
 def senhas_rapidas(settings):
     """Só para os testes não gastarem tempo calculando senha."""
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
+# Apoio aos testes com várias conexões. Eles esvaziam o banco no fim, inclusive as
+# seções criadas por migração: `serialized_rollback` as devolve a cada um deles.
+
+VARIAS_CONEXOES = pytest.mark.django_db(transaction=True, serialized_rollback=True)
+
+
+def em_paralelo(funcao, argumentos, trabalhadores):
+    """Roda a função em várias threads, cada uma com a sua conexão ao banco."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from django.db import connections
+
+    def uma(argumento):
+        try:
+            return funcao(argumento)
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=trabalhadores) as grupo:
+        return list(grupo.map(uma, argumentos))
+
+
+def com_a_linha_presa(alterar, acao):
+    """Prende uma linha por outra conexão, inicia a ação e só então grava.
+
+    `alterar` recebe o cursor da outra conexão. A ação precisa esperar a trava e
+    conferir o que ficou gravado. Devolve a exceção levantada, ou None.
+    """
+    import threading
+
+    from django.db import connection, connections
+
+    erros = []
+
+    def rodar():
+        try:
+            acao()
+        except Exception as erro:
+            erros.append(erro)
+        finally:
+            connections.close_all()
+
+    outra = connection.copy()
+    linha = threading.Thread(target=rodar)
+    try:
+        outra.set_autocommit(False)
+        with outra.cursor() as cursor:
+            alterar(cursor)
+        linha.start()
+        linha.join(timeout=0.5)
+        outra.commit()
+        linha.join(timeout=20)
+    finally:
+        outra.close()
+    assert not linha.is_alive(), "a ação não terminou"
+    return erros[0] if erros else None
