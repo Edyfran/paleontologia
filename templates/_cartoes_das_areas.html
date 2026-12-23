@@ -1,0 +1,13 @@
+<ul class="grade grade-de-2">
+  {% for area in areas %}
+    <li>
+      <div class="cartao">
+        <div class="cartao-midia">{% include "_ilustracao_da_area.html" with slug=area.slug only %}</div>
+        <div class="cartao-corpo">
+          <{{ nivel }} class="cartao-titulo"><a class="cartao-link" href="{% url 'acoes:lista' area.slug %}">{{ area.nome }}</a></{{ nivel }}>
+          <p class="cartao-texto">Veja o que esta área já fez.</p>
+        </div>
+      </div>
+    </li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,23 @@
+{% extends "publico.html" %}
+
+{% block pagina %}
+  <div class="visual-site">
+    <div class="cab">
+      <div class="container-site">
+        <nav aria-label="Você está em" class="migalhas">
+          <ol>
+            <li><a href="{% url 'paginas:inicio' %}">Início</a></li>
+            {% block migalhas %}{% endblock %}
+          </ol>
+        </nav>
+        <h1 class="titulo-1 cab-titulo {% block classe_titulo %}{% endblock %}">{% block titulo_pagina %}{% endblock %}</h1>
+        {% block intro %}{% endblock %}
+        {% include "desenhos/trilha_titulo.html" %}
+      </div>
+    </div>
+    {% include "_divisor.html" with de="var(--color-arenito)" para="var(--color-osso)" veio="var(--color-arenito-escuro)" forma=3 only %}
+    <div class="container-site miolo">
+      {% block publico %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

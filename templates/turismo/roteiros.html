@@ -1,16 +1,29 @@
-{% extends "publico.html" %}
+{% extends "interna.html" %}
 
 {% block titulo %}Roteiros - Turismo{% endblock %}
 
+{% block migalhas %}
+  <li><a href="{% url 'turismo:locais' %}">Turismo</a></li>
+  <li><span aria-current="page">Roteiros</span></li>
+{% endblock %}
+
+{% block titulo_pagina %}Roteiros{% endblock %}
+
+{% block intro %}<p class="texto-intro mt-4">Caminhos prontos, com os pontos na ordem da visita e as distâncias por estrada.</p>{% endblock %}
+
 {% block publico %}
-  <h1 class="font-display text-titulo-3 font-extrabold">Roteiros</h1>
   {% include "turismo/_abas.html" with aba="roteiros" %}
-  <ul class="grid gap-3 sm:grid-cols-2">
+  <ul class="grade">
     {% for roteiro in pagina %}
-      <li class="min-w-0 rounded-box bg-base-200 p-4 wrap-anywhere">
-        <h2 class="text-lg font-bold"><a class="link" href="{% url 'turismo:roteiro' roteiro.slug %}">{{ roteiro.nome }}</a></h2>
-        <p class="text-sm">{{ roteiro.pontos|length }} pontos, {{ roteiro.total_km|floatformat:"-1" }} km no total</p>
-        {% if roteiro.descricao %}<p class="text-sm">{{ roteiro.descricao|truncatechars:160 }}</p>{% endif %}
+      <li>
+        <div class="cartao">
+          <div class="cartao-corpo">
+            <span class="icone-redondo">{% include "_icone.html" with nome="rota" only %}</span>
+            <h2 class="cartao-titulo"><a class="cartao-link" href="{% url 'turismo:roteiro' roteiro.slug %}">{{ roteiro.nome }}</a></h2>
+            {% if roteiro.descricao %}<p class="cartao-texto">{{ roteiro.descricao|truncatechars:160 }}</p>{% endif %}
+            <p class="meta">{{ roteiro.pontos|length }} pontos, {{ roteiro.total_km|floatformat:"-1" }} km no total</p>
+          </div>
+        </div>
       </li>
     {% empty %}
       <li>Nenhum roteiro publicado ainda. Enquanto isso, veja os <a class="link" href="{% url 'turismo:locais' %}">locais para visitar</a>.</li>

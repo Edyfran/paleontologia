@@ -1,12 +1,18 @@
-{% extends "base.html" %}
+{% extends "interna.html" %}
 
 {% block titulo %}Página não encontrada{% endblock %}
 
-{% block conteudo %}
-  <main class="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-4 px-4 py-10">
-    <h1 class="font-display text-titulo-3 font-extrabold">Página não encontrada</h1>
-    <p>O endereço não existe, ou o item foi removido ou substituído.</p>
-    <p><a class="link" href="{% url 'paginas:inicio' %}">Ir para o início</a></p>
-    <p><a class="link" href="{% url 'contas:painel' %}">Ir para o painel</a></p>
-  </main>
+{% block migalhas %}
+  <li><span aria-current="page">Página não encontrada</span></li>
+{% endblock %}
+
+{% block titulo_pagina %}Página não encontrada{% endblock %}
+
+{% block intro %}<p class="texto-intro mt-4">O endereço não existe, ou o item foi removido ou substituído.</p>{% endblock %}
+
+{% block publico %}
+  <div class="flex flex-wrap gap-3">
+    <a class="btn btn-primary" href="{% url 'paginas:inicio' %}">Ir para o início</a>
+    <a class="btn btn-outline" href="{% url 'contas:painel' %}">Ir para o painel</a>
+  </div>
 {% endblock %}

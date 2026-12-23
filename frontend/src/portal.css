@@ -3,6 +3,7 @@
 @import "@fontsource-variable/big-shoulders-display";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 @import "../../src/styles/tema.css";
+@import "./site.css";
 
 @source "../../templates";
 /* Classes que os formulários recebem em Python (os arquivos forms.py). */
