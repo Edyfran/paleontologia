@@ -88,6 +88,16 @@ gravarNaPagina(
   )}</svg>`,
 );
 
+// Páginas de idioma sem tradução (IdiomaEmBreve.astro).
+gravarNaPagina(
+  'trilha_idioma',
+  `<svg class="w-64" viewBox="0 0 400 240" aria-hidden="true" focusable="false">${comPegada(
+    trilha({ de: [30, 200], para: [370, 40], passos: 5, escala: 1, opacidade: 0.35, afastamento: 18 }),
+    'pegada-idioma',
+    ESTATICO,
+  )}</svg>`,
+);
+
 // Ilustrações dos cartões sem foto (ImagemPlaceholder.astro). Vão em <img>, que
 // não busca outros arquivos: a pegada segue dentro de cada uma.
 const embutida = `data:image/webp;base64,${readFileSync('../public/icones/pegada.webp').toString('base64')}`;
