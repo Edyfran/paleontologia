@@ -11,10 +11,21 @@ class Usuario(AbstractUser):
         "edita os números do infográfico", default=False
     )
     deve_trocar_senha = models.BooleanField("precisa trocar a senha", default=False)
+    # Entra no hash da sessão: aumentar o número encerra todas as sessões abertas.
+    versao_sessao = models.PositiveIntegerField(
+        "versão da sessão", default=0, editable=False
+    )
 
     class Meta(AbstractUser.Meta):
         verbose_name = "usuário"
         verbose_name_plural = "usuários"
+
+    def get_session_auth_hash(self):
+        return f"{self.versao_sessao}:{super().get_session_auth_hash()}"
+
+    def get_session_auth_fallback_hash(self):
+        for antigo in super().get_session_auth_fallback_hash():
+            yield f"{self.versao_sessao}:{antigo}"
 
 
 class Secao(models.Model):

@@ -23,12 +23,16 @@
               <div class="wrap-anywhere">{{ linha.proposto|default:"(vazio)"|linebreaks }}</div>
             </div>
           </section>
+        {% empty %}
+          <p>O cadastro que receberia este conteúdo foi apagado. Só dá para recusar.</p>
         {% endfor %}
         <div class="flex flex-wrap gap-3">
-          <form method="post" action="{% url 'aprovacao:aprovar' envio.pk %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-success">Aprovar</button>
-          </form>
+          {% if linhas %}
+            <form method="post" action="{% url 'aprovacao:aprovar' envio.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success">Aprovar</button>
+            </form>
+          {% endif %}
           <form method="post" action="{% url 'aprovacao:recusar' envio.pk %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-outline btn-error">Recusar</button>

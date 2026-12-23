@@ -10,6 +10,12 @@ from django.core.validators import MaxLengthValidator
 from . import permissoes
 from .models import Perfil, Secao, Usuario, Vinculo
 
+# Quem fez o cadastro ainda conhece a senha provisória e herdaria o poder dado.
+SENHA_PROVISORIA = (
+    "Esta pessoa ainda usa a senha provisória. "
+    "Ela precisa entrar e trocar a senha antes de receber esta permissão."
+)
+
 
 class Acessivel:
     """Põe as classes do daisyUI e liga cada campo à sua mensagem."""
@@ -71,8 +77,13 @@ class TrocaDeSenha(Acessivel, PasswordChangeForm):
         return dados
 
     def save(self, commit=True):
-        self.user.deve_trocar_senha = False
-        return super().save(commit)
+        usuario = super().save(commit=False)
+        usuario.deve_trocar_senha = False
+        if commit:
+            # Só estes campos: gravar a linha toda desfaria uma desativação
+            # feita enquanto a pessoa trocava a senha.
+            usuario.save(update_fields=["password", "deve_trocar_senha"])
+        return usuario
 
 
 class PapelNaSecao(Acessivel, forms.Form):
@@ -174,6 +185,11 @@ class OutroPapel(PapelNaSecao):
             )
             if repetido.exists():
                 self.add_error("papel", "Esta pessoa já tem este papel.")
+            if (
+                pessoa.deve_trocar_senha
+                and dados.get("papel") == Vinculo.Papel.ADMINISTRADOR
+            ):
+                self.add_error("username", SENHA_PROVISORIA)
         return dados
 
 
@@ -197,6 +213,14 @@ class Permissoes(Acessivel, forms.ModelForm):
         if not ativo and self.instance.pk == self.autor.pk:
             raise forms.ValidationError("Você não pode desativar a própria conta.")
         return ativo
+
+    def clean(self):
+        dados = super().clean()
+        if self.instance.deve_trocar_senha:
+            for campo in ("pode_modelos_3d", "pode_infografico"):
+                if dados.get(campo) and campo in self.changed_data:
+                    self.add_error(campo, SENHA_PROVISORIA)
+        return dados
 
 
 class TextoLongo(forms.CharField):

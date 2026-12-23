@@ -146,9 +146,13 @@ def permissoes_da_pessoa(request, pk):
     if not permissoes.administra_portal(request.user):
         raise PermissionDenied
     pessoa = get_object_or_404(Usuario, pk=pk)
-    form = forms.Permissoes(request.user, request.POST or None, instance=pessoa)
+    form = forms.Permissoes(
+        request.user,
+        request.POST if request.method == "POST" else None,
+        instance=pessoa,
+    )
     if form.is_valid():
-        form.instance.save(update_fields=form.Meta.fields)
+        servicos.salvar_permissoes(request.user, pessoa, **form.cleaned_data)
         messages.success(request, f"Permissões de {pessoa.username} salvas.")
         return redirect("contas:pessoas")
     return render(
@@ -190,11 +194,16 @@ def perfil(request, pk):
         pendente = Envio.pendentes.do_alvo(publicado).filter(autor=request.user).first()
     atual = {campo: getattr(publicado, campo, "") for campo in Perfil.CAMPOS_ENVIO}
     form = forms.EdicaoDePerfil(
-        request.POST or None, initial=pendente.dados if pendente else atual
+        request.POST if request.method == "POST" else None,
+        initial=pendente.dados if pendente else atual,
     )
     if form.is_valid():
-        alvo, _ = Perfil.objects.get_or_create(vinculo=vinculo)
-        aprovacao.enviar(request.user, alvo, vinculo.secao, form.cleaned_data)
+        try:
+            alvo, _ = Perfil.objects.get_or_create(vinculo=vinculo)
+            aprovacao.enviar(request.user, alvo, vinculo.secao, form.cleaned_data)
+        except (IntegrityError, aprovacao.AlvoInexistente):
+            messages.error(request, "Este papel foi retirado. Nada foi enviado.")
+            return redirect("contas:painel")
         messages.success(
             request,
             "Enviado para aprovação. O site só muda depois que aprovarem.",

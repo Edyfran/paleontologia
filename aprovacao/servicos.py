@@ -13,6 +13,10 @@ class EnvioJaDecidido(Exception):
     """O envio não está mais pendente: já foi decidido ou substituído."""
 
 
+class AlvoInexistente(Exception):
+    """O registro que receberia o conteúdo foi apagado."""
+
+
 def _conferir_campos(alvo, dados):
     """Só entram os campos que o modelo declara em `CAMPOS_ENVIO`."""
     fora = set(dados) - set(alvo.CAMPOS_ENVIO)
@@ -34,13 +38,17 @@ def enviar(autor, alvo, secao, dados):
     aprova sem querer um texto que não viu.
     """
     _conferir_campos(alvo, dados)
-    _travar(type(alvo), alvo.pk)
+    if _travar(type(alvo), alvo.pk) is None:
+        raise AlvoInexistente
     Envio.pendentes.do_alvo(alvo).filter(autor=autor).delete()
     return Envio.objects.create(autor=autor, secao=secao, alvo=alvo, dados=dict(dados))
 
 
 def _travar_pendente(envio, quem):
-    """Trava o envio e o alvo e confere, no banco, se ainda dá para decidir."""
+    """Trava o envio e o alvo e confere, no banco, se ainda dá para decidir.
+
+    O alvo volta como `None` se foi apagado: aí só dá para recusar.
+    """
     atual = Envio.objects.select_related("secao", "tipo").filter(pk=envio.pk).first()
     if atual is None:
         raise EnvioJaDecidido
@@ -50,7 +58,7 @@ def _travar_pendente(envio, quem):
     travado = (
         Envio.pendentes.select_for_update(of=("self",)).filter(pk=envio.pk).first()
     )
-    if travado is None or alvo is None:
+    if travado is None:
         raise EnvioJaDecidido
     return travado, alvo
 
@@ -65,6 +73,8 @@ def _decidir(envio, quem, situacao):
 @transaction.atomic
 def aprovar(envio, quem):
     travado, alvo = _travar_pendente(envio, quem)
+    if alvo is None:
+        raise EnvioJaDecidido
     _conferir_campos(alvo, travado.dados)
     for nome, valor in travado.dados.items():
         setattr(alvo, nome, valor)

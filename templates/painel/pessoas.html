@@ -17,10 +17,11 @@
           <h2 class="card-title flex-wrap wrap-anywhere">
             {{ linha.pessoa.get_full_name|default:linha.pessoa.username }}
             {% if not linha.pessoa.is_active %}<span class="badge badge-error">Conta desativada</span>{% endif %}
+            {% if linha.pessoa.deve_trocar_senha %}<span class="badge badge-warning">Ainda não trocou a senha</span>{% endif %}
           </h2>
           <p class="text-sm">Nome de usuário: <strong class="wrap-anywhere">{{ linha.pessoa.username }}</strong></p>
           <ul class="flex flex-col gap-2">
-            {% if linha.pessoa.is_superuser %}<li>Administrador do portal</li>{% endif %}
+            {% if portal and linha.pessoa.is_superuser %}<li>Administrador do portal</li>{% endif %}
             {% for vinculo, pode_tirar in linha.vinculos %}
               <li class="flex flex-wrap items-center gap-3">
                 <span>{{ vinculo }}</span>
@@ -29,7 +30,7 @@
                     <summary class="btn btn-sm btn-ghost">Tirar papel<span class="sr-only"> {{ vinculo }} de {{ linha.pessoa.username }}</span></summary>
                     <form method="post" action="{% url 'contas:remover_vinculo' vinculo.pk %}" class="flex flex-wrap items-center gap-2 py-2">
                       {% csrf_token %}
-                      <p class="text-sm">O que estiver esperando aprovação será recusado.{% if vinculo.tem_perfil %} O perfil é apagado.{% endif %}</p>
+                      <p class="text-sm">O que estiver esperando aprovação será recusado.{% if vinculo.tem_perfil %} O perfil sai do site. O histórico do que foi enviado fica guardado.{% endif %}</p>
                       <button type="submit" class="btn btn-sm btn-error">Confirmar retirada</button>
                     </form>
                   </details>
