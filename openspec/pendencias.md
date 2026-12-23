@@ -35,3 +35,4 @@ A origem destes requisitos é "ligação", e a regra do projeto pede confirmaç�
 - Quem recusa um envio escreve o motivo, e o autor vê.
 - Registrar no log as entradas e as tentativas recusadas.
 - Fotos na lista de modelos 3D.
+- Filtro de A a Z no artesanato.

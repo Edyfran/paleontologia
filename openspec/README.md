@@ -19,7 +19,7 @@ Aqui está o que o portal faz e como ele é. A meta é refazer o portal inteiro,
 | 4 | `registro-atividades`: log | `registro/` |
 | 5 | `recuperacao-acesso`: senha e bloqueio | `contas/` |
 | 6 | `changes/add-visual-site`: cabeçalho, rodapé e página inicial | `templates/` |
-| 7 | `changes/add-catalogo-artesaos`: artesanato e PDF | `catalogo/` |
+| 7 | `catalogo-artesaos`: artesanato e PDF | `catalogo/` |
 | 8 | `modelos-3d` | `modelos3d/` |
 | 9 | `dinotour`: mapa e passeio 360 | `dinotour/` |
 | 10 | `turismo`: locais, roteiros e guias | `turismo/` |
