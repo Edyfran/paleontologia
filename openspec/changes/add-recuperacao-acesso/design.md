@@ -16,6 +16,7 @@ O login, os papéis e o log já existem. O portal não envia e-mail. A tela de e
 - **Papel e permissão contra senha provisória:** `dar_papel` e `salvar_permissoes` também travam a pessoa e conferem no banco a regra "senha provisória não acumula poder". Só o cadastro cria um administrador já com senha provisória. Se a regra falhar no serviço, a tela volta com o erro no formulário, sem gravar nada.
 - **Tela `/painel/pessoas/<id>/senha/`:** campo `senha`, com as mesmas regras e a mesma ajuda da senha provisória do cadastro. Sem permissão, 403. Depois de gravar, volta para a lista com a mensagem de entregar a senha somente à própria pessoa. Não se confere se a senha é igual à atual, porque a resposta revelaria a senha da pessoa.
 - **Lista de pessoas:** o botão "Redefinir senha" aparece só para quem pode, sem uma consulta por linha.
+- **Troca em andamento:** se a pessoa estava trocando a própria senha quando ela foi redefinida, vale a redefinição, e a troca responde 403.
 - **Conta desativada** pode ter a senha redefinida, mas continua desativada.
 
 ### Bloqueio

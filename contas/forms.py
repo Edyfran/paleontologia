@@ -157,7 +157,7 @@ def campo_de_senha_provisoria():
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
         help_text=(
             "Pelo menos 8 caracteres, não só números. "
-            "A pessoa troca na primeira vez que entrar."
+            "A pessoa é obrigada a trocar assim que entrar."
         ),
     )
 
