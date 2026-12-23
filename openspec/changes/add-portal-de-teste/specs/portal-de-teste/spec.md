@@ -33,13 +33,40 @@ Origem: implícito
 
 #### Scenario: Ligado
 
-- **WHEN** o portal roda com `PORTAL_ESTATICOS=1` e alguém pede um arquivo de `/static/`
+- **WHEN** o portal roda com `PORTAL_RENDER=1` e alguém pede um arquivo de `/static/`
 - **THEN** o portal o entrega
 
 #### Scenario: Desligado
 
 - **WHEN** o portal roda sem essa variável
 - **THEN** o portal não entrega `/static/`, que é do Nginx
+
+### Requirement: Proteção sem Nginx
+
+No Render, o portal DEVE (MUST) recusar sozinho o corpo grande demais, mandar os cookies só por HTTPS e pedir aos buscadores que não o listem.
+
+Origem: escolha do assistente (achados da revisão de segurança)
+
+#### Scenario: Corpo grande fora do painel
+
+- **WHEN** alguém envia mais de 1 MB para um endereço fora do painel
+- **THEN** o portal responde 413 sem ler o corpo
+
+#### Scenario: Envio grande no painel
+
+- **WHEN** o envio é para o painel
+- **THEN** o limite é de 110 MB, o maior do Nginx
+
+#### Scenario: Buscadores e cookies
+
+- **WHEN** alguém abre o portal de teste
+- **THEN** a resposta pede para não ser listada
+- **AND** os cookies só viajam por HTTPS
+
+#### Scenario: Servidor definitivo sem mudança
+
+- **WHEN** o portal roda sem `PORTAL_RENDER`
+- **THEN** nada disso muda
 
 ### Requirement: Recomeço a cada subida
 

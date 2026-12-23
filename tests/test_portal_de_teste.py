@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
 from django.db import connection
 
-SO_DE_TESTE = ("PORTAL_ESTATICOS", "PORTAL_DESCARTAVEL")
+SO_DE_TESTE = ("PORTAL_RENDER", "PORTAL_DESCARTAVEL")
 
 
 def ler(nome):
@@ -90,7 +90,7 @@ print(json.dumps([resposta.status_code, corpo.decode()]))
     "troca, esperado",
     [
         # Cenário "Ligado"
-        ({"PORTAL_ESTATICOS": "1"}, [200, "a{}"]),
+        ({"PORTAL_RENDER": "1"}, [200, "a{}"]),
         # Cenário "Desligado"
         ({}, [404, ""]),
     ],
@@ -98,6 +98,57 @@ print(json.dumps([resposta.status_code, corpo.decode()]))
 def test_estaticos_sem_nginx(iniciar_portal, troca, esperado):
     """Estáticos sem Nginx, cenários "Ligado" e "Desligado"."""
     processo = iniciar_portal(PEDIR_ESTATICO, **troca)
+
+    assert processo.returncode == 0, processo.stderr
+    assert json.loads(processo.stdout.splitlines()[-1]) == esperado
+
+
+PEDIR_PROTECAO = """
+import json
+from django.conf import settings
+from django.test import Client
+MB = 1024 * 1024
+def enviar(endereco, tamanho):
+    resposta = Client().generic("POST", endereco, b"x", CONTENT_LENGTH=str(tamanho))
+    return resposta.status_code
+print(json.dumps({
+    "fora": [enviar("/entrar/", 2 * MB) == 413, enviar("/en/", MB) == 413],
+    "painel": [enviar("/painel/", n * MB) == 413 for n in (111, 109)],
+    "robos": Client().get("/en/").headers.get("X-Robots-Tag"),
+    "cookies": [settings.SESSION_COOKIE_SECURE, settings.CSRF_COOKIE_SECURE],
+}))
+"""
+
+
+@pytest.mark.parametrize(
+    "troca, esperado",
+    [
+        # Cenários "Corpo grande fora do painel", "Envio grande no painel" e
+        # "Buscadores e cookies"
+        (
+            {"PORTAL_RENDER": "1"},
+            {
+                "fora": [True, False],
+                "painel": [True, False],
+                "robos": "noindex",
+                "cookies": [True, True],
+            },
+        ),
+        # Cenário "Servidor definitivo sem mudança"
+        (
+            {},
+            {
+                "fora": [False, False],
+                "painel": [False, False],
+                "robos": None,
+                "cookies": [False, False],
+            },
+        ),
+    ],
+)
+def test_protecao_sem_nginx(iniciar_portal, troca, esperado):
+    """Proteção sem Nginx, todos os cenários."""
+    processo = iniciar_portal(PEDIR_PROTECAO, **troca)
 
     assert processo.returncode == 0, processo.stderr
     assert json.loads(processo.stdout.splitlines()[-1]) == esperado
