@@ -589,3 +589,168 @@ def test_painel_sem_mudanca_painel_aberto(client, endereco):
     assert MENU not in nomes and MENU_NO_CELULAR not in nomes
     assert list(pagina.todos("footer")) == []
     assert MARCA not in fora_do_miolo(pagina, "header").texto()
+
+
+# Escolha de idioma. Ela pode aparecer duas vezes: na barra e dentro do botão "Menu".
+
+IDIOMAS = [
+    ("PT", "Português", "/"),
+    ("EN", "English", "/en/"),
+    ("ES", "Español", "/es/"),
+]
+
+
+def grupos_de_idioma(cabecalho):
+    return [
+        n
+        for n in cabecalho.todos()
+        if n.attrs.get("role") == "group"
+        and "Idioma" in (n.attrs.get("aria-label") or "")
+    ]
+
+
+def conferir_idiomas(pagina, atual):
+    cabecalho = fora_do_miolo(pagina, "header")
+    grupos = grupos_de_idioma(cabecalho)
+    assert 1 <= len(grupos) <= 2, f"escolhas de idioma no cabeçalho: {len(grupos)}"
+    for grupo in grupos:
+        assert not grupo.esta_dentro_de("nav"), "a escolha de idioma está em um <nav>"
+        assert [href for _, href in grupo.links()] == [e for _, _, e in IDIOMAS]
+        for (texto, _), (sigla, nome, _) in zip(grupo.links(), IDIOMAS, strict=True):
+            assert re.search(rf"\b{sigla}\b", texto), (sigla, texto)
+            assert nome in texto, (nome, texto)
+        marcados = [
+            (n.attrs.get("href"), n.attrs["aria-current"])
+            for n in grupo.todos()
+            if "aria-current" in n.attrs
+        ]
+        assert marcados == [(atual, "true")]
+
+
+@pytest.mark.parametrize("nome", PUBLICAS)
+def test_escolha_de_idioma_pagina_em_portugues(publicado, nome):
+    """Escolha de idioma, "Página em português"."""
+    conferir_idiomas(abrir(publicado[nome]), "/")
+
+
+NAO_ESTA_PRONTA = {
+    "en": r"(\bnot\b|n['’]t\b)( yet)? (ready|available|finished|complete|translated)",
+    "es": r"\bno (está|esta) ((todavía|aún) )?(list[ao]|disponible|terminad[ao]"
+    r"|preparad[ao]|traducid[ao])",
+}
+
+
+@pytest.mark.parametrize("idioma", NAO_ESTA_PRONTA)
+def test_escolha_de_idioma_sem_traducao(idioma):
+    """Escolha de idioma, "Idioma sem tradução"."""
+    pagina = abrir(f"/{idioma}/")
+    conteudo = miolo(pagina)
+
+    trechos = [
+        n for n in (conteudo, *conteudo.todos()) if n.attrs.get("lang") == idioma
+    ]
+    assert trechos, f'não há trecho com lang="{idioma}" no miolo'
+    texto = " ".join(t.texto() for t in trechos).lower()
+    assert re.search(NAO_ESTA_PRONTA[idioma], texto), texto
+    um(pagina.todos("h1"), "<h1>")
+    assert "/" in conteudo.enderecos(), "falta o link para a versão em português"
+    assert not re.search(r"\b20\d\d\b", conteudo.texto()), "promete um ano"
+
+
+@pytest.mark.parametrize("idioma", NAO_ESTA_PRONTA)
+def test_escolha_de_idioma_sem_traducao_marca_o_escolhido(idioma):
+    """Escolha de idioma, "Idioma sem tradução": o escolhido é o atual."""
+    pagina = abrir(f"/{idioma}/")
+
+    conferir_cabecalho(pagina)
+    conferir_rodape(pagina)
+    conferir_idiomas(pagina, f"/{idioma}/")
+
+
+# Largura da janela. O CSS não roda nos testes: confere-se o que está escrito nele.
+
+LARGURA_DO_MENU = re.compile(r"min-width\s*:\s*85rem|\bwidth\s*>=\s*85rem")
+
+
+def menus_da_barra(pagina):
+    """O <nav> aberto na barra e o <details> do botão "Menu"."""
+    cabecalho = fora_do_miolo(pagina, "header")
+    aberto = navegacao(cabecalho, MENU)
+    assert not aberto.esta_dentro_de("details")
+    botao = navegacao(cabecalho, MENU_NO_CELULAR).pai
+    while botao and botao.tag != "details":
+        botao = botao.pai
+    assert botao, 'o menu do botão "Menu" não está em um <details>'
+    return aberto, botao
+
+
+def regras_do_elemento(no):
+    """(propriedade, valor, medidas) das regras de site.css para o elemento.
+
+    `medidas` são os `@media` de largura em volta da regra. As classes vêm do HTML.
+    """
+    classes = (no.attrs.get("class") or "").lower().split()
+    regras = []
+    for propriedade, valor, blocos in declaracoes(folhas_de_estilo()["site.css"]):
+        seletores = blocos[-1].split(",") if blocos else []
+        alvos = [s.split()[-1] for s in seletores if s.split()]
+        if any(
+            re.search(rf"\.{re.escape(c)}(?![\w-])", alvo)
+            for c in classes
+            for alvo in alvos
+        ):
+            medidas = [b for b in blocos if b.startswith("@media") and "width" in b]
+            regras.append((propriedade, valor, medidas))
+    return regras
+
+
+def displays(regras, na_janela_larga):
+    return [
+        valor
+        for propriedade, valor, medidas in regras
+        if propriedade == "display" and bool(medidas) == na_janela_larga
+    ]
+
+
+def conferir_medida(regras):
+    outras = [
+        medida
+        for _, _, medidas in regras
+        for medida in medidas
+        if not LARGURA_DO_MENU.search(medida) or re.search(r"\bnot\b|max-", medida)
+    ]
+    assert outras == [], "regra de menu com outra medida"
+
+
+def test_cabecalho_botao_menu_no_computador():
+    """Cabeçalho das páginas públicas, "Botão "Menu" no computador"."""
+    pagina = abrir("/")
+    cabecalho = fora_do_miolo(pagina, "header")
+    aberto, botao = menus_da_barra(pagina)
+
+    marca = um(
+        (a for a in cabecalho.todos("a") if a.texto() == MARCA), "link com a marca"
+    )
+    assert not marca.esta_dentro_de("details")
+    assert any(not g.esta_dentro_de("details") for g in grupos_de_idioma(cabecalho)), (
+        "a escolha de idioma não aparece na barra"
+    )
+    conferir_menu(navegacao(botao, MENU_NO_CELULAR))
+
+    # Abaixo de 85rem, só o botão: o menu aberto está escondido.
+    regras_do_aberto = regras_do_elemento(aberto)
+    conferir_medida(regras_do_aberto)
+    assert displays(regras_do_aberto, na_janela_larga=False)[-1:] == ["none"]
+    assert "none" not in displays(regras_do_elemento(botao), na_janela_larga=False)
+
+
+def test_cabecalho_janela_larga():
+    """Cabeçalho das páginas públicas, "Janela larga"."""
+    aberto, botao = menus_da_barra(abrir("/"))
+    regras_do_aberto = regras_do_elemento(aberto)
+    regras_do_botao = regras_do_elemento(botao)
+
+    conferir_medida(regras_do_aberto + regras_do_botao)
+    mostra = displays(regras_do_aberto, na_janela_larga=True)
+    assert mostra and mostra[-1] != "none", "o menu não abre na barra"
+    assert displays(regras_do_botao, na_janela_larga=True)[-1:] == ["none"]
