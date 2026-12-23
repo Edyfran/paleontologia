@@ -818,12 +818,19 @@ def test_conta_que_ja_fez_algo_fica_sem_acesso_e_volta_ao_carregar(midia):
     conta("teste-admin-turismo").user_permissions.add(Permission.objects.first())
     log = retrato()["registro.Registro"]
     ficam = [*no_log, confirmou, decidiu]
+    # `foto_no_banco` cria uma pessoa que não é exemplo.
+    outras = {
+        nome
+        for nome in get_user_model().objects.values_list("username", flat=True)
+        if not nome.startswith(("teste-", "exemplo-"))
+    }
 
     rodar("apagar_exemplos")
 
     assert retrato()["registro.Registro"] == log
     usuarios = set(get_user_model().objects.values_list("username", flat=True))
-    assert usuarios == {*ficam, artesao.username}
+    assert artesao.username in outras
+    assert usuarios == {*ficam, *outras}
     for nome in ficam:
         usuario = conta(nome)
         assert not usuario.is_active, nome

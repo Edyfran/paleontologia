@@ -53,6 +53,7 @@ Tudo publicado, com "Exemplo" no nome e slug fixo começando por `exemplo-`. A g
 - Conta de exemplo ou de teste desativada por `apagar_exemplos` volta a valer, com papel e conteúdo. Vale também para os dez artesãos e os dois guias. Se quem a desativou foi uma pessoa, ela ainda tem papel ou permissão, e fica desativada.
 - Papel que falta em uma conta de teste ativa é devolvido.
 - Tudo em uma transação. Se falhar, os arquivos já gravados são apagados.
+- A conta de teste desativada por uma pessoa também recebe a senha nova, para a antiga não voltar a valer se alguém a reativar.
 - Uma execução por vez, com trava no banco.
 
 ### Apagar
@@ -63,6 +64,7 @@ Roda sempre, com ou sem `PORTAL_EXEMPLOS`. Em uma transação, nesta ordem:
 2. Roteiros de exemplo, pelo slug. Roteiro criado por uma conta de teste também sai.
 3. Locais de exemplo que nenhum roteiro nem envio pendente de roteiro usa. O usado fica, e a saída diz o nome e o motivo.
 4. Sítios do Dinotour de exemplo, com as mídias. Fica, com aviso, o que tiver um local que não é de exemplo, ou que ficou no passo 3, ligado a ele: excluí-lo tiraria o passeio de um cadastro de verdade.
+   Um sítio que só um local apagado escondia passa a ter a opção de ocultar ligada, como em `add-dinotour`.
 5. Ações, modelos 3D e números de exemplo.
 6. Contas. Uma conta citada no log ou em outro registro protegido (foto confirmada, envio decidido) não é apagada: perde papéis, permissões, senha e acesso.
 
