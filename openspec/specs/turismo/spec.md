@@ -10,7 +10,7 @@ Reúne guias, locais visitáveis e roteiros, com a rota de cada local e o link o
 
 O portal DEVE (MUST) permitir cadastrar locais visitáveis, como pontos turísticos, restaurantes e sítios.
 
-Origem: ligação
+Origem: decidido
 
 #### Scenario: Restaurante
 
@@ -69,7 +69,7 @@ Origem: decidido
 
 O roteiro DEVE (MUST) ser uma sequência ordenada de locais, com quilometragem e o que fazer em cada ponto.
 
-Origem: ligação
+Origem: decidido
 
 #### Scenario: Ordem dos pontos
 
@@ -91,7 +91,7 @@ Origem: sugestão adotada em 2026-12-23, aberta a mudança
 
 O portal DEVE (MUST) mostrar os guias com perfil aprovado e os roteiros que cada um faz.
 
-Origem: ligação
+Origem: decidido
 
 #### Scenario: Guia com perfil aprovado
 
@@ -107,7 +107,7 @@ Origem: ligação
 
 Qualquer guia DEVE (MUST) poder marcar que também faz um roteiro publicado, mesmo criado por outro.
 
-Origem: ligação
+Origem: decidido
 
 #### Scenario: Outro guia adere
 

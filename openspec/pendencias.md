@@ -2,12 +2,6 @@
 
 O que ficou em aberto nas capacidades de `openspec/specs/`. **Nada aqui é requisito**: não implemente sem a resposta de uma pessoa. As mudanças em andamento têm as pendências no próprio `proposal.md`.
 
-## Feito sem confirmação por escrito
-
-A origem destes requisitos é "ligação", e a regra do projeto pede confirmação antes do código. O código já existe:
-
-- `turismo`: cadastro de locais, roteiros, lista de guias e roteiro livre para qualquer guia.
-
 ## Falta antes de ir ao ar
 
 - Domínio, HTTPS e publicação no servidor.
