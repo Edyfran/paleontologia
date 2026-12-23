@@ -38,6 +38,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
       POSTGRES_HOST: banco
       POSTGRES_PORT: "5432"
+      PORTAL_NGINX_ENTREGA: "1"
     volumes:
       - estaticos:/app/staticfiles
       - enviados:/app/media
@@ -60,6 +61,7 @@ services:
     volumes:
       - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - estaticos:/vol/static:ro
+      - enviados:/vol/enviados:ro
     depends_on:
       web:
         condition: service_healthy
