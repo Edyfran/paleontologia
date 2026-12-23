@@ -1,0 +1,179 @@
+/* Páginas do artesanato, no padrão do catálogo de referência. As medidas são as
+   dele, em uma folha de 1440 por 810: `--u` é um ponto dessa folha. */
+@layer components {
+  .catalogo {
+    --u: calc(100cqw / 1440);
+    --fio: url("../catalogo/pagina/fio.webp");
+    container-type: inline-size;
+    flex: 1;
+    width: 100%;
+    max-width: 110rem;
+    margin-inline: auto;
+    background: #eae2d1;
+    color: #1a1a1a;
+    font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+    line-height: 1.22;
+    overflow-wrap: anywhere;
+  }
+  .folha { position: relative; overflow: hidden; padding: 2rem 1.25rem 2rem 3.6rem; }
+  .com-faixa { background: url("../catalogo/faixa.png") repeat-y 0 0 / 2.4rem auto; }
+  .catalogo .suave { color: #665f4d; }
+  .catalogo a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+  .catalogo .voltar { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin-top: -1rem; color: #665f4d; font-size: 0.9375rem; }
+  .catalogo .pegada { flex: none; width: auto; }
+  .morro, .seixos { position: absolute; background: no-repeat 0 0 / 100% 100%; pointer-events: none; }
+  .morro-claro { background-image: url("../catalogo/pagina/morro-claro.webp"); }
+  .morro-ocre { background-image: url("../catalogo/pagina/morro-ocre.webp"); }
+  .morro-terracota { background-image: url("../catalogo/pagina/morro-terracota.webp"); }
+  .morro-areia { background-image: url("../catalogo/pagina/morro-areia.webp"); transform: scaleX(-1); }
+  .seixos { right: 0; top: -1.5rem; width: 3.9rem; height: 5.7rem; background-image: url("../catalogo/seixos.png"); }
+
+  .etiqueta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.9rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 0.6rem;
+    background: #e7c980 url("../catalogo/pagina/etiqueta.webp") 0 0 / 100% 100%;
+    color: #38352c;
+    font-size: clamp(0.875rem, 3.9vw, 1.25rem);
+    text-align: center;
+    text-transform: uppercase;
+  }
+  a.etiqueta { font-size: 0.9375rem; text-transform: none; }
+
+  /* ---------- Capa ---------- */
+  .capa {
+    min-height: min(100svh, 47rem);
+    padding-inline: 1.25rem;
+    background: #fff url("../catalogo/capa.jpg") no-repeat 49.5% 100% / auto 82%;
+    text-align: center;
+  }
+  .capa-logo { width: min(17rem, 72%); height: auto; margin: 0.5rem auto 1.5rem; }
+  .capa h1 { margin-right: -0.12em; font-size: clamp(1.15rem, 6.2vw, 2.9rem); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+
+  /* ---------- Índice ---------- */
+  .indice { min-height: 40rem; padding: 2.75rem 1.25rem 15rem; }
+  .indice ul, .indice-fim { position: relative; z-index: 1; max-width: 35rem; margin-inline: auto; }
+  .indice li { padding-block: 0.75rem; }
+  .indice li:not(:last-child) { background: var(--fio) no-repeat 0 100% / 100% 3px; }
+  .indice a:not(.etiqueta) { display: flex; align-items: center; gap: 1.25rem; }
+  .indice .pegada { height: 4.7rem; }
+  .indice-nome { display: block; font-size: clamp(1rem, 4.7vw, 1.5rem); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+  .indice .suave { display: block; margin-top: 0.3rem; font-size: 0.875rem; }
+  .indice-fim { padding-top: 1.25rem; }
+  .indice .morro-claro { left: 0; bottom: 0; width: 72%; height: 20rem; }
+  .indice .morro-ocre { left: 36%; bottom: 0; width: 64%; height: 7.5rem; }
+  .indice .morro-terracota { left: 0; bottom: 0; width: 66%; height: 12rem; }
+
+  /* ---------- Abertura da categoria ---------- */
+  .catalogo .capitulo { display: block; min-height: 36rem; padding-bottom: 9rem; background-color: #eae2d1; }
+  .capitulo .pegada { height: 10.4rem; margin-block: 1.5rem; }
+  .capitulo h1 { font-size: clamp(1.6rem, 8vw, 3rem); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .capitulo h1.menor { font-size: clamp(1.4rem, 6vw, 2.2rem); }
+  .capitulo-dados { display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; margin-top: 1.25rem; padding-top: 1.25rem; background: var(--fio) no-repeat 0 0 / 100% 3px; }
+  .tecnicas { font-size: 1.0625rem; line-height: 1.5; color: #38352c; }
+  .capitulo .suave { font-size: 0.875rem; line-height: 1.5; }
+  .capitulo .morro-ocre { left: 2.4rem; bottom: 0; width: 44%; height: 4.75rem; }
+  .capitulo .morro-areia { right: 0; bottom: 0; width: 50%; height: 6rem; }
+  .cor-terracota .capitulo .morro-ocre { left: auto; right: -2rem; top: -0.25rem; bottom: auto; width: 13rem; height: 4.25rem; transform: rotate(180deg); }
+
+  /* ---------- Ficha do artesão ---------- */
+  .ficha { border-top: 2px solid #ddcfb4; background-color: #eae2d1; }
+  .ficha-foto { max-width: 26rem; margin-block: 1.1rem 1.4rem; padding: 0.85rem 0.7rem; border-radius: 1.1rem; background: #ded3be url("../catalogo/pagina/moldura.webp") 0 0 / cover; }
+  .ficha-foto a { display: block; }
+  /* A moldura acompanha a foto. Só a mais alta que 2 por 3 é cortada. */
+  .retrato { display: block; width: 100%; height: auto; max-height: calc(100cqw * 1.2); aspect-ratio: auto 2 / 3; border-radius: 1.4rem; object-fit: cover; object-position: 50% 25%; }
+  .sem-retrato { display: grid; place-items: center; aspect-ratio: 1; }
+  .sem-retrato img { width: 45%; height: auto; }
+  .ficha h2 { margin-bottom: 0.9rem; font-size: clamp(1.45rem, 7vw, 2.4rem); font-weight: 700; letter-spacing: 0.06em; }
+  .ficha h2.medio { font-size: clamp(1.35rem, 6vw, 2.1rem); }
+  .ficha h2.menor { font-size: clamp(1.2rem, 5vw, 1.75rem); letter-spacing: 0.02em; }
+  .ficha-categoria { display: flex; align-items: center; gap: 0.75rem; }
+  .ficha-categoria .pegada { height: 3.6rem; }
+  .descricao { padding-block: 1.25rem; background: var(--fio) no-repeat 0 0 / 100% 3px; font-size: 1rem; line-height: 1.55; }
+  .descricao > * + * { margin-top: 0.7em; }
+  .descricao a, .imagem-aberta a { text-decoration: underline; text-underline-offset: 0.2em; }
+  .produtos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; max-width: 40rem; padding-bottom: 1.25rem; }
+  .produtos li { padding: 0.4rem; border-radius: 0.8rem; background: #ded3be url("../catalogo/pagina/moldura-produto.webp") 0 0 / 100% 100%; }
+  .produtos img { display: block; width: 100%; aspect-ratio: 1; border-radius: 0.55rem; object-fit: cover; }
+  .contato { display: grid; gap: 0.75rem; padding-top: 1.25rem; background: var(--fio) no-repeat 0 0 / 100% 4px; color: #38352c; font-size: 0.9375rem; }
+  .contato > div { display: grid; gap: 0.75rem; }
+  .contato p { display: flex; align-items: center; gap: 1rem; }
+  .contato p img { flex: none; width: 2rem; height: 2rem; }
+
+  .paginas { padding: 1.5rem 1.25rem 2rem; }
+
+  /* ---------- Imagem aberta ---------- */
+  .imagem-aberta { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; min-height: 100%; }
+  .imagem-aberta h1 { font-size: clamp(1.4rem, 5vw, 2.4rem); font-weight: 700; letter-spacing: 0.06em; }
+  .imagem-aberta figure { max-width: 100%; padding: 0.85rem; border-radius: 1.1rem; background: #ded3be url("../catalogo/pagina/moldura.webp") 0 0 / cover; }
+  .imagem-aberta figure img { width: auto; max-width: 100%; height: auto; border-radius: 0.9rem; }
+  .imagem-aberta figcaption { padding: 0.9rem 0.25rem 0.1rem; line-height: 1.5; }
+
+  /* ---------- Folha deitada, como no catálogo ---------- */
+  @media (width >= 56.25rem) {
+    .folha { min-height: calc(810 * var(--u)); padding: 0; }
+    .com-faixa { background-size: calc(99 * var(--u)) calc(810 * var(--u)); }
+    .catalogo .voltar { position: absolute; z-index: 1; left: calc(125 * var(--u)); top: calc(32 * var(--u)); margin: 0; font-size: max(0.875rem, 17 * var(--u)); }
+    .catalogo a.etiqueta { min-height: calc(48 * var(--u)); font-size: max(0.875rem, 17 * var(--u)); }
+    .seixos { left: calc(1337 * var(--u)); right: auto; top: calc(-32 * var(--u)); width: calc(94 * var(--u)); height: calc(138 * var(--u)); }
+
+    .capa { background-size: 100% auto; background-position: 0 100%; }
+    .capa-logo { position: absolute; left: calc(472 * var(--u)); top: calc(40 * var(--u)); width: calc(466 * var(--u)); margin: 0; }
+    .capa h1 { position: absolute; left: 0; top: calc(152.5 * var(--u)); width: calc(1431 * var(--u)); margin: 0; font-size: calc(63.9 * var(--u)); line-height: calc(67.4 * var(--u)); letter-spacing: calc(12.8 * var(--u)); }
+
+    .indice { padding: calc(40 * var(--u)) 0 calc(14 * var(--u)) calc(675 * var(--u)); }
+    .indice ul, .indice-fim { width: calc(662 * var(--u)); max-width: none; margin: 0; }
+    .indice li { display: grid; align-items: center; min-height: calc(139.5 * var(--u)); padding: calc(6 * var(--u)) 0; }
+    .indice a:not(.etiqueta) { gap: calc(62 * var(--u)); padding-left: calc(6 * var(--u)); }
+    .indice .pegada { height: calc(118 * var(--u)); }
+    .indice-nome { font-size: calc(27.7 * var(--u)); letter-spacing: calc(2.77 * var(--u)); }
+    .indice .suave { font-size: max(0.8125rem, 16 * var(--u)); }
+    .indice-fim { padding: 0 0 0 calc(162 * var(--u)); }
+    .indice .morro-claro { left: calc(-18 * var(--u)); bottom: calc(48 * var(--u)); width: calc(556 * var(--u)); height: calc(764 * var(--u)); }
+    .indice .morro-ocre { left: calc(202 * var(--u)); width: calc(607 * var(--u)); height: calc(191 * var(--u)); }
+    .indice .morro-terracota { left: calc(-18 * var(--u)); width: calc(581 * var(--u)); height: calc(405 * var(--u)); }
+
+    .catalogo .capitulo { min-height: calc(810 * var(--u)); padding: calc(221 * var(--u)) calc(31 * var(--u)) calc(250 * var(--u)) calc(548 * var(--u)); }
+    .capitulo .pegada { position: absolute; left: calc(244 * var(--u)); top: calc(207 * var(--u)); height: calc(268 * var(--u)); margin: 0; }
+    .capitulo h1 { min-height: calc(124 * var(--u)); font-size: calc(56.9 * var(--u)); letter-spacing: 0.13em; }
+    .capitulo h1.medio { font-size: calc(48.5 * var(--u)); }
+    .capitulo h1.menor { font-size: calc(40 * var(--u)); letter-spacing: 0.08em; }
+    .capitulo-dados { gap: calc(24 * var(--u)); margin-top: calc(20 * var(--u)); padding-top: calc(23 * var(--u)); }
+    .tecnicas { font-size: max(1rem, 23.2 * var(--u)); line-height: 1.4; }
+    .capitulo .suave { font-size: max(0.875rem, 18.6 * var(--u)); }
+    .capitulo .morro-ocre { left: calc(99 * var(--u)); width: calc(526 * var(--u)); height: calc(166 * var(--u)); }
+    .capitulo .morro-areia { width: calc(714 * var(--u)); height: calc(229 * var(--u)); }
+    .cor-terracota .capitulo .morro-ocre { right: calc(-93 * var(--u)); top: calc(-8 * var(--u)); width: calc(529 * var(--u)); height: calc(166 * var(--u)); }
+
+    .ficha { display: grid; grid-template: auto auto 1fr / calc(416 * var(--u)) minmax(0, 1fr); column-gap: calc(26 * var(--u)); align-items: start; padding: calc(29.5 * var(--u)) calc(23 * var(--u)) calc(14 * var(--u)) calc(114 * var(--u)); border: 0; }
+    .ficha h2, .ficha-categoria, .ficha-texto { grid-column: 2; }
+    .ficha-foto { grid-area: 1 / 1 / span 3; max-width: none; margin: calc(72.5 * var(--u)) 0 0; padding: calc(27 * var(--u)) calc(15 * var(--u)) calc(15 * var(--u)) calc(11 * var(--u)); border-radius: calc(2 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u)) calc(2 * var(--u)); }
+    .retrato { max-height: calc(585 * var(--u)); border-radius: calc(28 * var(--u)); }
+    .sem-retrato { height: calc(585 * var(--u)); aspect-ratio: auto; }
+    .ficha h2 { min-height: calc(56.5 * var(--u)); margin: 0 0 calc(14 * var(--u)); padding-left: calc(17 * var(--u)); font-size: calc(46.3 * var(--u)); letter-spacing: calc(6 * var(--u)); }
+    .ficha h2.medio { font-size: calc(36 * var(--u)); letter-spacing: calc(3 * var(--u)); }
+    .ficha h2.menor { font-size: calc(28 * var(--u)); letter-spacing: calc(1 * var(--u)); }
+    .ficha-categoria { gap: calc(14 * var(--u)); padding-left: calc(27 * var(--u)); }
+    .ficha-categoria .pegada { height: calc(80 * var(--u)); }
+    .ficha-categoria .etiqueta { min-width: calc(233 * var(--u)); min-height: calc(58 * var(--u)); padding: calc(6 * var(--u)) calc(12 * var(--u)); font-size: calc(25.6 * var(--u)); border-radius: calc(12 * var(--u)); }
+    .ficha-categoria .etiqueta-longa { font-size: max(0.8125rem, 17 * var(--u)); }
+    .descricao { min-height: calc(200 * var(--u)); margin-top: calc(6 * var(--u)); padding: calc(32 * var(--u)) calc(24 * var(--u)) calc(20 * var(--u)) calc(19.6 * var(--u)); font-size: max(0.9375rem, 19.5 * var(--u)); line-height: 1.385; }
+    .produtos { display: flex; gap: calc(20 * var(--u)); max-width: none; padding: 0 0 calc(26 * var(--u)) calc(15 * var(--u)); }
+    .produtos li { width: calc(263 * var(--u)); padding: calc(11 * var(--u)) calc(18 * var(--u)) calc(7 * var(--u)); border-radius: calc(18 * var(--u)); }
+    .produtos img { border-radius: calc(14 * var(--u)); }
+    .contato { display: flex; gap: 0; padding: calc(32 * var(--u)) 0 0 calc(13 * var(--u)); font-size: max(0.875rem, 17.35 * var(--u)); }
+    .contato > div { flex: 0.9 1 0; align-content: center; gap: calc(18 * var(--u)); }
+    .contato > div + div { padding-left: calc(24 * var(--u)); }
+    .contato > div:nth-child(2):not(:last-child) { flex-grow: 1.25; }
+    .contato > div:first-child:not(:last-child) { flex-grow: 1.1; padding-right: calc(8 * var(--u)); background: linear-gradient(#dcb778, #dcb778) no-repeat 100% 0 / 2px 100%; }
+    .contato p { gap: calc(18 * var(--u)); }
+    .contato p img { width: calc(42 * var(--u)); height: calc(42 * var(--u)); }
+
+    .paginas { padding: calc(24 * var(--u)) calc(24 * var(--u)) calc(40 * var(--u)) calc(114 * var(--u)); }
+    .imagem-aberta { padding: calc(90 * var(--u)) calc(60 * var(--u)) calc(60 * var(--u)) calc(140 * var(--u)); }
+    .imagem-aberta figure img { max-height: 85vh; }
+  }
+}

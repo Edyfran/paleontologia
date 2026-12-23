@@ -5,9 +5,7 @@ imagens daquele catálogo. Qualquer outro endereço é recusado.
 """
 
 import io
-import re
 from pathlib import Path
-from urllib.parse import quote, urlsplit
 
 import weasyprint
 from django.core.files.storage import default_storage
@@ -51,14 +49,6 @@ MORROS_DO_INDICE = (
     ("morro-ocre.png", (300, 672, 670, 810)),
     ("morro-terracota.png", (0, 415, 565, 810)),
 )
-ICONES = {
-    "WhatsApp": "whatsapp",
-    "Telefone": "telefone",
-    "E-mail": "email",
-    "Redes e site": "rede",
-    "Cidade": "alfinete",
-    "Endereço": "alfinete",
-}
 # As colunas do contato na ficha, cada uma com o maior texto que ela aguenta.
 COLUNAS = (
     (("WhatsApp", "Redes e site"), 30),
@@ -136,25 +126,6 @@ def _fixos():
     return permitidos
 
 
-def _contato(rotulo, valor):
-    """Um item do contato, com o ícone, o que se lê e para onde leva."""
-    item = {"rotulo": rotulo, "texto": valor, "icone": ICONES[rotulo], "link": ""}
-    if rotulo == "WhatsApp":
-        item["link"] = publico.whatsapp(valor)
-    elif rotulo == "E-mail":
-        item["link"] = "mailto:" + quote(valor, safe="@")
-    elif rotulo == "Redes e site":
-        item["link"] = valor
-        partes = urlsplit(valor)
-        site = partes.netloc.removeprefix("www.")
-        usuario = partes.path.strip("/")
-        if site == "instagram.com" and re.fullmatch(r"[\w.]+", usuario):
-            item |= {"icone": "instagram", "texto": f"@{usuario}"}
-        else:
-            item["texto"] = valor.split("://", 1)[-1].removeprefix("www.").rstrip("/")
-    return item
-
-
 def _ficha(artesao):
     """Os tamanhos saem do comprimento dos textos: a folha é montada uma vez só."""
     descricao = artesao["descricao"]
@@ -162,7 +133,7 @@ def _ficha(artesao):
     letra = "grande" if tamanho <= 400 else "media" if tamanho <= 850 else "miuda"
     nome = len(artesao["nome"])
     corpo = "n1" if nome <= 24 else "n2" if nome <= 33 else "n3" if nome <= 80 else "n4"
-    itens = [_contato(*par) for par in artesao["contato"]]
+    itens = [publico.contato(*par) for par in artesao["contato"]]
     colunas, em_lista = [], False
     for rotulos, maximo in COLUNAS:
         coluna = [i for i in itens if i["rotulo"] in rotulos]
