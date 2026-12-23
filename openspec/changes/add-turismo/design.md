@@ -75,7 +75,7 @@ Login, papéis, aprovação, log e a parte pública já existem. O guia é um `c
 | `/painel/roteiros/<id>/excluir/` | exclusão, só por POST | administra `turismo` |
 
 - As telas públicas só aceitam GET e HEAD. Roteiro não publicado responde 404. `?tipo=` desconhecido mostra todos.
-- **Formulário do roteiro:** `nome`, `descricao` e as linhas `ponto-<n>-local` (id), `ponto-<n>-km` e `ponto-<n>-fazer`, com `n` a partir de 1. A quilometragem aceita vírgula ou ponto. Começa pelo envio pendente, ou pelo aprovado se não houver. Um roteiro novo abre com duas linhas.
+- **Formulário do roteiro:** `nome`, `descricao` e as linhas `ponto-<n>-local` (id), `ponto-<n>-km` e `ponto-<n>-fazer`, com `n` a partir de 1. A quilometragem aceita vírgula ou ponto. Começa pelo envio pendente, ou pelo aprovado se não houver. Se nunca foi publicado, começa pelo último recusado, para o guia corrigir sem digitar tudo de novo. Um roteiro novo abre com duas linhas.
 - **Mudar as linhas funciona sem JavaScript:** botões de envio com nome `acao` e valor `adicionar`, `subir-<n>`, `descer-<n>` ou `remover-<n>` devolvem o formulário com a mudança e tudo o que foi digitado, sem gravar nem mostrar erros. Outro valor, ou nenhum, envia para aprovação. Apertar Enter em um campo envia, e nunca muda as linhas. Ao mudar a ordem, a quilometragem fica com o ponto, e o formulário lembra de conferi-la. A da primeira linha vai em um campo escondido, para não se perder se a linha descer, e é ignorada no envio. Com 20 linhas, `adicionar` não muda nada e avisa. `remover` nunca deixa o formulário sem linha.
 - Linha toda vazia é ignorada. Linha pela metade volta com o erro no campo.
 - Menu do painel: "Locais" e "Roteiros" para quem pode. Menu público e página inicial: "Turismo".

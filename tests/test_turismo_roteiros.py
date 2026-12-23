@@ -547,6 +547,18 @@ def test_lista_do_painel_de_cada_um(locais):
     assert f'"{ROTEIROS}{rascunho.pk}/"' not in pagina
 
 
+def test_recusado_reabre_com_o_que_foi_digitado(client, guia, locais):
+    """Roteiros (design: o nunca publicado reabre com o último recusado)."""
+    for nome in ("Primeira versão", "Segunda versão"):
+        roteiro = roteiros().first()
+        enviar_roteiro(client, tres_linhas(locais), roteiro, nome=nome)
+        decidir(roteiros().get(), "recusar")
+    roteiro = roteiros().get()
+    pagina = client.get(f"{ROTEIROS}{roteiro.pk}/").content.decode()
+    assert "Segunda versão" in pagina and "Primeira versão" not in pagina
+    assert all(linha[2] in pagina for linha in tres_linhas(locais))
+
+
 # Marcar que faz.
 
 
@@ -781,9 +793,8 @@ def test_criar_sem_login_nao_le_o_formulario(client, locais):
 @VARIAS_CONEXOES
 def test_local_apagado_durante_o_envio(locais):
     """Roteiros (design: `conferir_envio` trava os locais citados)."""
-    from turismo.models import Local
-
     from aprovacao import servicos
+    from turismo.models import Local
 
     usuario, vinculo = novo_guia()
     roteiro = criar_roteiro(vinculo, locais)
@@ -805,9 +816,8 @@ def test_local_apagado_durante_o_envio(locais):
 @VARIAS_CONEXOES
 def test_roteiro_publicado_durante_a_retirada_do_papel(locais):
     """Roteiros (design: a retirada trava os roteiros antes de apagar)."""
-    from turismo.models import Roteiro
-
     from contas import servicos
+    from turismo.models import Roteiro
 
     vinculo = novo_guia()[1]
     adm = personagem("adm_turismo")
