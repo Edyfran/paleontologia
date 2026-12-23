@@ -885,7 +885,6 @@ def test_conta_de_exemplo_que_ganhou_senha():
 @pytest.mark.usefixtures("liberado")
 def test_pessoa_que_uma_conta_de_teste_mudou():
     """Apagar os exemplos, "Pessoa cadastrada por uma conta de teste"."""
-    from contas.models import Secao
     from contas.servicos import dar_papel, redefinir_senha, salvar_permissoes
 
     carregar()
@@ -894,7 +893,7 @@ def test_pessoa_que_uma_conta_de_teste_mudou():
     com_papel, com_senha, com_permissao = (
         criar_pessoa(n) for n in ("papel", "senha", "permissao")
     )
-    dar_papel(com_papel, "administrador", Secao.objects.get(slug="turismo"), adm)
+    dar_papel(com_papel, "administrador", "turismo", adm)
     redefinir_senha(adm, com_senha, "Provisoria-2026-x")
     salvar_permissoes(
         adm, com_permissao, pode_modelos_3d=True, pode_infografico=False, is_active=True
