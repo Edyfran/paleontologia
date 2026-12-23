@@ -12,17 +12,18 @@ from .models import Perfil, Secao, Usuario, Vinculo
 
 
 @sensitive_variables("senha", "password")
-@transaction.atomic
 def cadastrar(*, username, first_name, last_name, senha, papel, secao):
     """Pessoa nova, com senha provisória e um papel."""
-    usuario = Usuario.objects.create_user(
-        username=username,
-        password=senha,
-        first_name=first_name,
-        last_name=last_name,
-        deve_trocar_senha=True,
-    )
-    dar_papel(usuario, papel, secao)
+    # Sem o decorador do `atomic`: ele deixaria a senha à vista no relatório de erro.
+    with transaction.atomic():
+        usuario = Usuario.objects.create_user(
+            username=username,
+            password=senha,
+            first_name=first_name,
+            last_name=last_name,
+            deve_trocar_senha=True,
+        )
+        dar_papel(usuario, papel, secao)
     return usuario
 
 
@@ -37,7 +38,8 @@ def remover_papel(vinculo, quem):
     """Tira o papel e recusa o que ainda esperava aprovação por causa dele."""
     # Trava antes de listar os pendentes: um envio feito ao mesmo tempo ou já
     # aparece na lista, ou encontra o perfil apagado e falha.
-    Vinculo.objects.select_for_update().filter(pk=vinculo.pk).first()
+    # `of`: a ordenação junta a seção, que não pode ser travada aqui.
+    Vinculo.objects.select_for_update(of=("self",)).filter(pk=vinculo.pk).first()
     Perfil.objects.select_for_update().filter(vinculo_id=vinculo.pk).first()
     if vinculo.tem_perfil:
         aprovacao.recusar_pendentes(vinculo.usuario, vinculo.secao, quem)
