@@ -32,10 +32,14 @@ Esta mudança sai em duas issues: o cadastro e o painel (#5), descritos aqui, e 
 
 ### Imagens enviadas
 
-- Aceita JPEG, PNG e WebP, conferidos pelo conteúdo e não pelo nome, até 10 MB e 60 megapixels cada. Outro arquivo, arquivo corrompido ou imagem animada volta como erro no formulário.
+- Aceita JPEG, PNG e WebP, conferidos pelo conteúdo e não pelo nome, até 10 MB cada, com até 60 megapixels em JPEG e 25 em PNG e WebP, que gastam mais memória para abrir. JPEG com mais de 100 varreduras é recusado, porque serve para ocupar o servidor. Outro arquivo, arquivo corrompido ou imagem animada volta como erro no formulário.
 - O servidor sempre regrava: corrige a rotação, reduz para no máximo 2000 px no lado maior, sem aumentar imagem pequena, e salva em JPEG sem metadados. **A localização gravada pelo celular some**, porque a foto pode ter sido feita na casa do artesão. Transparência vira fundo branco. O original não é guardado.
+- **Processo separado:** a imagem é aberta em outro processo, com limite de 8 segundos e de memória. Se ele passar do limite, só aquele envio falha, com erro no formulário.
+- **Só abre a imagem se o resto do formulário estiver certo** e o total não passar de 12.
+- **Temporários:** o que o Django grava durante o envio fica em `media/temporarios/`, esvaziada quando o contêiner sobe.
+- **Sobras:** o comando `python manage.py apagar_arquivos_sobrando` apaga os temporários e as imagens sem linha no banco com mais de um dia, que só existem se um processo morrer no meio. Precisa ser agendado, como o do log.
 - Pillow entra em `requirements.txt` com versão fixa.
-- O Nginx aceita corpo de até 32 MB em `/painel/portfolio/`; no resto, continua o padrão.
+- O Nginx aceita corpo de até 32 MB em `/painel/portfolio/`; no resto, continua o padrão. Nesse endereço, cada visitante faz no máximo 60 pedidos por minuto, com folga de 20, e 5 ao mesmo tempo.
 - **`/painel/imagens/<uuid>/`** entrega o arquivo, só por GET, a quem é dono do portfólio e a quem administra a seção de artesãos. Outros recebem 403, e `id` inexistente, 404. Responde `image/jpeg` com `X-Content-Type-Options: nosniff` e sem cache compartilhado.
 
 ### Telas
