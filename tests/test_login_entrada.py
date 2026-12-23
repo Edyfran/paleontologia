@@ -351,7 +351,7 @@ def test_senha_provisoria_troca_libera_o_painel(client):
     assert outro.get("/painel/").status_code == 200
 
 
-@pytest.mark.parametrize("caso", ["antiga_errada", "diferentes", "nova_fraca"])
+@pytest.mark.parametrize("caso", ["antiga_errada", "diferentes", "nova_fraca", "igual"])
 def test_senha_provisoria_troca_invalida(client, caso):
     """Cadastro pelo administrador: formulário inválido não troca nem libera."""
     antiga, nova = senha_nova(), senha_nova()
@@ -361,7 +361,7 @@ def test_senha_provisoria_troca_invalida(client, caso):
     resposta = trocar_senha(
         client,
         senha_nova() if caso == "antiga_errada" else antiga,
-        "123" if caso == "nova_fraca" else nova,
+        {"nova_fraca": "123", "igual": antiga}.get(caso, nova),
         senha_nova() if caso == "diferentes" else None,
     )
 

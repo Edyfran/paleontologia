@@ -492,3 +492,36 @@ def test_fila_abre_depois_de_retirado_o_papel_do_autor(client):
 
     assert resposta.status_code < 400
     assert client.get(FILA).status_code == 200
+
+
+def test_remover_papel_recusa_o_envio_pendente(client):
+    """Aprovação antes de publicar (design: papel removido recusa o pendente)."""
+    pessoa, administrador = personagem("artesao_guia"), personagem("adm_artesaos")
+    envio = enviar_perfil(pessoa, "artesaos")
+    outro = enviar_perfil(pessoa, "turismo")
+    client.force_login(administrador)
+
+    client.post(f"/painel/vinculos/{vinculo_de(pessoa, 'artesaos').pk}/remover/")
+
+    envio.refresh_from_db()
+    outro.refresh_from_db()
+    assert (envio.situacao, envio.decidido_por) == ("recusado", administrador)
+    assert outro.situacao == "pendente"
+
+
+@pytest.mark.parametrize(
+    "nome, apresentacao, valido",
+    [("", "texto", False), ("n" * 121, "", False), ("Nome", "t" * 2001, False)]
+    + [("n" * 120, "", True), ("Nome", "t" * 2000, True)],
+)
+def test_perfil_limites(client, nome, apresentacao, valido):
+    """Artesão edita só o que é dele (design: perfil válido)."""
+    pessoa = personagem("artesao")
+    client.force_login(pessoa)
+
+    client.post(
+        f"/painel/perfil/{vinculo_de(pessoa, 'artesaos').pk}/",
+        {"nome_publico": nome, "apresentacao": apresentacao},
+    )
+
+    assert modelo_envio().objects.count() == int(valido)

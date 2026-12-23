@@ -31,11 +31,14 @@ A base em Django existe, com `contas.Usuario`. Portfólios, roteiros, ações, i
   - `pode_cadastrar(usuario, papel, slug)`: `artesao` e `guia` por quem administra a seção; `administrador` só pelo administrador do portal
   - `pode_editar_infografico(usuario)`: administrador do portal ou `pode_infografico`
   - `pode_cadastrar_modelo(usuario)`: administrador do portal, da seção `biblioteca-3d` ou `pode_modelos_3d`
-- **Cadastro de pessoas:** quem cadastra define uma senha provisória, e a pessoa é obrigada a trocá-la na primeira entrada (`deve_trocar_senha`). Sem isso, quem cadastra saberia a senha, e o log não provaria quem fez o quê. Para dar outro papel a quem já existe, basta o nome de usuário: a senha e os dados não mudam.
+- **Cadastro de pessoas:** quem cadastra define uma senha provisória, e a pessoa é obrigada a trocá-la na primeira entrada (`deve_trocar_senha`). A senha nova precisa ser diferente da provisória. Sem isso, quem cadastra saberia a senha, e o log não provaria quem fez o quê. Para dar outro papel a quem já existe, basta o nome de usuário: a senha e os dados não mudam.
 - **`contas.Perfil`** (`vinculo`, `nome_publico`, `apresentacao`): um por vínculo de artesão ou guia. Só guarda o que foi aprovado.
 - **App `aprovacao`, modelo `Envio`** (`autor`, `secao`, `alvo` genérico, `dados` em JSON, `situacao`, `criado_em`, `decidido_por`, `decidido_em`). `situacao` é `pendente`, `aprovado` ou `recusado`. O conteúdo proposto fica no envio e só vai para o alvo na aprovação, por isso a versão aprovada continua no ar. Um envio novo do mesmo autor para o mesmo alvo substitui o pendente. Um envio decidido não muda mais.
 - **`aprovacao/servicos.py`**: `enviar(autor, alvo, secao, dados)`, `aprovar(envio, quem)` e `recusar(envio, quem)`. As duas últimas lançam `PermissionDenied` para quem não pode aprovar e travam o registro durante a decisão. Cada modelo que aceita envio declara `CAMPOS_ENVIO`, e outro campo é recusado.
-- **Quem não pode aprova nem o próprio envio.** Quem administra a seção pode aprovar inclusive o próprio.
+- **Papel removido:** o envio pendente daquele vínculo passa a `recusado`, com `decidido_por` igual a quem removeu.
+- **Perfil válido:** `nome_publico` obrigatório, até 120 caracteres; `apresentacao` opcional, até 2.000.
+- **Log:** ainda não existe. A issue do registro de atividades inclui as ações desta mudança.
+- **Quem não pode aprovar não aprova nem o próprio envio.** Quem administra a seção pode aprovar inclusive o próprio.
 - **Endereços:**
 
 | Endereço | Uso | Quem |
