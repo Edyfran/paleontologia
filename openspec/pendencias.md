@@ -30,5 +30,6 @@ O que ficou em aberto nas capacidades de `openspec/specs/`. **Nada aqui é requi
 - Quem recusa um envio escreve o motivo, e o autor vê.
 - Registrar no log as entradas e as tentativas recusadas.
 - Fotos na lista de modelos 3D.
+- Filtro de A a Z no artesanato.
 - Quais páginas do site em Astro refazer: sobre, subprojetos, equipe, parceiros, agenda, cursos e contato.
 - Traduzir o portal. `/en/` e `/es/` só dizem que a versão ainda não está pronta.
