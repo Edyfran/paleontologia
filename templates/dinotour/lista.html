@@ -1,23 +1,58 @@
-{% extends "publico.html" %}
+{% extends "interna.html" %}
+{% load static %}
 
 {% block titulo %}Dinotour - Bacia do Rio do Peixe{% endblock %}
 
+{% block scripts %}
+  {% if sitios_do_mapa %}
+    <link rel="stylesheet" href="{% static 'css/leaflet.css' %}">
+    <script src="{% static 'js/mapa.js' %}" defer></script>
+  {% endif %}
+{% endblock %}
+
+{% block migalhas %}
+  <li><span aria-current="page">Dinotour</span></li>
+{% endblock %}
+
+{% block titulo_pagina %}Dinotour{% endblock %}
+
+{% block intro %}<p class="texto-intro mt-4">Os sítios da Bacia do Rio do Peixe em fotos e vídeos de 360 graus.</p>{% endblock %}
+
 {% block publico %}
-  <div>
-    <h1 class="font-display text-titulo-3 font-extrabold">Dinotour</h1>
-    <p>Os sítios da Bacia do Rio do Peixe em fotos e vídeos de 360 graus.</p>
-  </div>
-  <ul class="grid gap-3 sm:grid-cols-2">
-    {% for sitio in pagina %}
-      <li class="min-w-0 overflow-hidden rounded-box bg-base-200 wrap-anywhere">
-        {% if sitio.capa %}
-          <img class="aspect-4/3 w-full object-cover" src="{% url 'dinotour:foto' sitio.capa %}" alt="{{ sitio.titulo_da_capa }}" loading="lazy">
-        {% endif %}
-        <h2 class="p-4 text-lg font-bold"><a class="link inline-block py-1" href="{% url 'dinotour:sitio' sitio.slug %}">{{ sitio.nome }}</a></h2>
-      </li>
-    {% empty %}
-      <li>Nenhum sítio publicado ainda.</li>
-    {% endfor %}
-  </ul>
-  {% include "turismo/_paginas.html" with rotulo="Páginas dos sítios" %}
+  {% if sitios_do_mapa %}
+    {{ sitios_do_mapa|json_script:"sitios-do-mapa" }}
+    {# Sem JavaScript não há mapa: fica só a lista. #}
+    <div class="flex flex-col gap-3" data-mapa hidden>
+      <div id="mapa" class="mapa" role="region" aria-label="Mapa dos sítios" data-url="{{ mapa_url }}" data-credito="{{ mapa_credito }}"></div>
+      <ul class="flex flex-wrap gap-x-6 gap-y-2" aria-label="Legenda do mapa">
+        <li class="flex items-center gap-2">{% include "dinotour/_marcador.html" with cor="#235789" traco=False only %}Com vídeo ou foto 360</li>
+        <li class="flex items-center gap-2">{% include "dinotour/_marcador.html" with cor="#b3261e" traco=True only %}Ainda sem vídeo nem foto 360</li>
+      </ul>
+    </div>
+  {% endif %}
+
+  <section aria-labelledby="todos" class="flex flex-col gap-4">
+    <h2 id="todos" class="titulo-3">Todos os sítios</h2>
+    <ul class="grade">
+      {% for sitio in pagina %}
+        <li>
+          <div class="cartao">
+            <div class="cartao-midia">
+              {% if sitio.capa %}
+                <img src="{% url 'dinotour:foto' sitio.capa %}" alt="{{ sitio.titulo_da_capa }}" loading="lazy">
+              {% else %}
+                <img src="{% static 'paginas/ilustra-pegadas.svg' %}" alt="" width="400" height="300" loading="lazy">
+              {% endif %}
+            </div>
+            <div class="cartao-corpo">
+              <h3 class="cartao-titulo"><a class="cartao-link" href="{% url 'dinotour:sitio' sitio.slug %}">{{ sitio.nome }}</a></h3>
+            </div>
+          </div>
+        </li>
+      {% empty %}
+        <li>Nenhum sítio publicado ainda.</li>
+      {% endfor %}
+    </ul>
+    {% include "turismo/_paginas.html" with rotulo="Páginas dos sítios" %}
+  </section>
 {% endblock %}

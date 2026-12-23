@@ -44,7 +44,13 @@ function mostrador(quadro, titulo, avisar) {
   let olharX = 0;
   let pedido = 0;
   let textura = null;
+  // Realidade virtual: a sessão aberta, e se esta visão já foi solta.
+  let sessao = null;
+  let entrando = false;
+  let solto = false;
   const desenhar = () => {
+    // Nos óculos, quem desenha é o laço da sessão.
+    if (sessao) return;
     pedido ||= requestAnimationFrame(() => {
       pedido = 0;
       camera.rotation.set(olharX, -olharY, 0);
@@ -66,7 +72,8 @@ function mostrador(quadro, titulo, avisar) {
 
   const ajustar = () => {
     const { clientWidth: largura, clientHeight: altura } = quadro;
-    if (!largura || !altura) return;
+    // Nos óculos o tamanho é o deles e não muda.
+    if (!largura || !altura || solto || desenhista.xr.isPresenting) return;
     desenhista.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     desenhista.setSize(largura, altura, false);
     camera.aspect = largura / altura;
@@ -137,9 +144,53 @@ function mostrador(quadro, titulo, avisar) {
   tela.addEventListener('webglcontextlost', () => avisar('O desenho 360 parou. Feche e abra de novo.'));
   girar(0, 0);
 
+  // A pessoa fica no centro da esfera: o referencial "local" nasce na cabeça.
+  async function entrar() {
+    if (sessao || entrando) return;
+    entrando = true;
+    let nova;
+    try {
+      nova = await navigator.xr.requestSession('immersive-vr');
+      if (solto) return void nova.end();
+      const { fov } = camera;
+      desenhista.xr.enabled = true;
+      desenhista.xr.setReferenceSpaceType('local');
+      nova.addEventListener('end', () => {
+        sessao = null;
+        desenhista.setAnimationLoop(null);
+        desenhista.xr.enabled = false;
+        if (solto) return;
+        // O WebXR mexe na câmera: a visão na tela volta como estava.
+        camera.position.set(0, 0, 0);
+        camera.fov = fov;
+        camera.zoom = 1;
+        ajustar();
+      });
+      await desenhista.xr.setSession(nova);
+      sessao = nova;
+      cancelAnimationFrame(pedido);
+      pedido = 0;
+      desenhista.setAnimationLoop(() => desenhista.render(cena, camera));
+    } catch (erro) {
+      nova?.end().catch(() => {});
+      throw erro;
+    } finally {
+      entrando = false;
+    }
+  }
+
+  function descartar() {
+    textura?.dispose();
+    material.dispose();
+    geometria.dispose();
+    desenhista.dispose();
+    desenhista.forceContextLoss();
+  }
+
   return {
     acoes,
     desenhar,
+    entrar,
     // Depois de uma busca com o vídeo parado: o quadro novo precisa subir.
     atualizar() {
       if (textura) textura.needsUpdate = true;
@@ -158,13 +209,13 @@ function mostrador(quadro, titulo, avisar) {
       desenhar();
     },
     soltar() {
+      solto = true;
       cancelAnimationFrame(pedido);
       observador.disconnect();
-      textura?.dispose();
-      material.dispose();
-      geometria.dispose();
-      desenhista.dispose();
-      desenhista.forceContextLoss();
+      desenhista.setAnimationLoop(null);
+      // O three ainda usa o contexto enquanto a sessão fecha.
+      if (sessao) sessao.end().catch(() => {}).finally(descartar);
+      else descartar();
       tela.remove();
     },
   };
@@ -369,6 +420,23 @@ function abrirVideo(item, visao, avisar, raiz) {
   };
 }
 
+/** O botão só existe onde há óculos (e por HTTPS, sem o que não há navigator.xr). */
+async function oferecerOculos(raiz, visao, avisar) {
+  const aceita = await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false);
+  if (!aceita || !raiz.isConnected) return;
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'btn btn-primary';
+  botao.textContent = 'Ver nos óculos';
+  botao.addEventListener('click', () => {
+    visao.entrar().then(
+      () => avisar(''),
+      () => avisar('Não foi possível entrar na realidade virtual.'),
+    );
+  });
+  raiz.querySelector('[data-acao=cheia]').before(botao);
+}
+
 function iniciar(modelo) {
   const itens = document.querySelectorAll('[data-midia]');
   const teste = document.createElement('canvas').getContext('webgl2');
@@ -378,9 +446,11 @@ function iniciar(modelo) {
   }
   teste.getExtension('WEBGL_lose_context')?.loseContext();
   let fecharAberta = null;
+  let aberta = null;
 
   function abrir(item) {
     fecharAberta?.();
+    aberta = item;
     const botao = item.querySelector('[data-abrir]');
     const raiz = modelo.content.firstElementChild.cloneNode(true);
     item.querySelector('[data-lugar]').append(raiz);
@@ -421,6 +491,7 @@ function iniciar(modelo) {
 
     const fechar = () => {
       fecharAberta = null;
+      aberta = null;
       document.removeEventListener('fullscreenchange', rotulo);
       document.removeEventListener('keydown', sair);
       if (document.fullscreenElement === raiz) document.exitFullscreen();
@@ -441,6 +512,7 @@ function iniciar(modelo) {
         else visao.acoes[acao]();
       });
     }
+    if (item.dataset.midia === 'foto') oferecerOculos(raiz, visao, avisar);
     raiz.querySelector('canvas').focus({ preventScroll: true });
     raiz.scrollIntoView({ block: 'nearest' });
   }
@@ -450,6 +522,15 @@ function iniciar(modelo) {
     botao.hidden = false;
     botao.addEventListener('click', () => abrir(item));
   }
+
+  // Quem vem do cartão do mapa já escolheu a mídia: ela abre sem outro toque.
+  const abrirDoEndereco = () => {
+    if (!/^#midia-[0-9a-f]{32}$/.test(location.hash)) return;
+    const item = document.getElementById(location.hash.slice(1));
+    if (item?.dataset.midia && item !== aberta) abrir(item);
+  };
+  window.addEventListener('hashchange', abrirDoEndereco);
+  abrirDoEndereco();
 }
 
 const modelo = document.getElementById('visao');

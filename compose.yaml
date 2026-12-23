@@ -39,6 +39,9 @@ services:
       POSTGRES_HOST: banco
       POSTGRES_PORT: "5432"
       PORTAL_NGINX_ENTREGA: "1"
+      # Desenho do mapa do Dinotour. Vazio usa o OpenTopoMap e o crédito dele.
+      PORTAL_MAPA_URL: ${PORTAL_MAPA_URL:-}
+      PORTAL_MAPA_CREDITO: ${PORTAL_MAPA_CREDITO:-}
       # Só em portal de teste: libera o `carregar_exemplos` (dados e contas de teste).
       PORTAL_EXEMPLOS: ${PORTAL_EXEMPLOS:-}
     volumes:

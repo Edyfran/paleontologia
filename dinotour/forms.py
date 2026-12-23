@@ -6,6 +6,8 @@ from contas.forms import Acessivel, TextoLongo
 
 from .models import DESCRICAO_MAXIMA, TITULO_MAXIMO, Midia, Sitio
 
+TIPOS_DE_FOTO = "image/jpeg,image/png,image/webp"
+
 
 class FormularioDeSitio(Acessivel, forms.Form):
     nome = forms.CharField(
@@ -47,6 +49,41 @@ class FormularioDeSitio(Acessivel, forms.Form):
         return dados
 
 
+class FormularioDeSitioNovo(FormularioDeSitio):
+    """O cadastro em uma tela: o sítio já com as duas fotos, opcionais."""
+
+    foto = forms.FileField(
+        label="Foto do sítio (opcional)",
+        required=False,
+        widget=forms.FileInput(
+            attrs={"class": "file-input w-full", "accept": TIPOS_DE_FOTO}
+        ),
+        help_text="JPEG, PNG ou WebP, até 10 MB.",
+    )
+    foto_360 = forms.FileField(
+        label="Foto 360 (opcional)",
+        required=False,
+        widget=forms.FileInput(
+            attrs={"class": "file-input w-full", "accept": "image/jpeg"}
+        ),
+        help_text="JPEG equirretangular, com a metadata de 360 graus, até 40 MB.",
+    )
+
+    def campos_do_sitio(self):
+        dados = super().campos_do_sitio()
+        del dados["foto"], dados["foto_360"]
+        return dados
+
+    def fotos(self):
+        """O que `servicos.criar_sitio` recebe."""
+        tipos = (("foto", Midia.Tipo.FOTO), ("foto_360", Midia.Tipo.FOTO_360))
+        return [
+            (campo, tipo, self.cleaned_data[campo])
+            for campo, tipo in tipos
+            if self.cleaned_data[campo]
+        ]
+
+
 class FormularioDeTitulo(Acessivel, forms.Form):
     """Também é o formulário que cria o vídeo."""
 
@@ -81,5 +118,5 @@ class FormularioDeFoto(FormularioDeTitulo):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["foto"].widget.attrs.update(
-            {"class": "file-input w-full", "accept": "image/jpeg,image/png,image/webp"}
+            {"class": "file-input w-full", "accept": TIPOS_DE_FOTO}
         )

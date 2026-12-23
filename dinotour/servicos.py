@@ -10,7 +10,7 @@ import logging
 import os
 import shutil
 import uuid
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from datetime import timedelta
 from pathlib import Path
 
@@ -31,7 +31,16 @@ from registro.servicos import registrar
 from turismo.models import Local
 
 from . import coordenadas, mp4
-from .models import ENVIOS, MIDIAS_MAXIMAS, PRONTOS, Envio, Midia, Sitio, Versao
+from .models import (
+    ENVIOS,
+    MIDIAS_MAXIMAS,
+    PRONTOS,
+    TITULO_MAXIMO,
+    Envio,
+    Midia,
+    Sitio,
+    Versao,
+)
 
 log = logging.getLogger(__name__)
 
@@ -75,10 +84,28 @@ def _travar_sitio(pk):
     return Sitio.objects.select_for_update(no_key=True).get(pk=pk)
 
 
-@transaction.atomic
-def criar_sitio(quem, dados):
-    sitio = gravar_com_slug(Sitio(**dados), dados["nome"], "sitio")
-    _registrar(quem, "criou", sitio)
+def criar_sitio(quem, dados, fotos=()):
+    """Cria o sítio e as fotos dele: ou tudo é gravado, ou nada.
+
+    `fotos` são trios (campo do formulário, tipo, arquivo). Levanta
+    `ValidationError` com os motivos separados por campo.
+    """
+    prontas, erros = [], {}
+    # Fora da transação: é demorado.
+    for campo, tipo, arquivo in fotos:
+        try:
+            prontas.append((tipo, preparar_foto(tipo, arquivo)))
+        except ValidationError as erro:
+            erros[campo] = erro.messages
+    if erros:
+        raise ValidationError(erros)
+    with arquivos_de_fotos() as gravar, transaction.atomic():
+        sitio = gravar_com_slug(Sitio(**dados), dados["nome"], "sitio")
+        _registrar(quem, "criou", sitio)
+        for tipo, pronta in prontas:
+            titulo = titulo_da_foto(tipo, sitio.nome)
+            gravar(sitio, tipo, titulo, pronta)
+            _registrar_foto(quem, sitio, tipo, titulo)
     return sitio
 
 
@@ -175,35 +202,72 @@ def criar_video(sitio_pk, quem, titulo):
     return midia
 
 
+# Fotos.
+
+
+def titulo_da_foto(tipo, nome):
+    """O título de quem não digitou um, como no cadastro em uma tela."""
+    inicio = "Vista em 360 graus de" if tipo == Midia.Tipo.FOTO_360 else "Foto de"
+    return f"{inicio} {nome}"[:TITULO_MAXIMO]
+
+
+def medir(jpeg):
+    """O JPEG já regravado, com a largura e a altura dele."""
+    with Image.open(io.BytesIO(jpeg)) as imagem:
+        return jpeg, *imagem.size
+
+
+def preparar_foto(tipo, arquivo):
+    """Levanta `ValidationError`. Demorado: chame fora de transação."""
+    e_360 = tipo == Midia.Tipo.FOTO_360
+    return medir((imagens.processar_360 if e_360 else imagens.processar)(arquivo))
+
+
+@contextmanager
+def arquivos_de_fotos():
+    """Dá a função que grava uma foto preparada. Na falha, apaga os arquivos.
+
+    A transação precisa ficar dentro deste bloco.
+    """
+    armazenamento = Midia._meta.get_field("arquivo").storage
+    nomes = []
+
+    def gravar(sitio, tipo, titulo, pronta):
+        jpeg, largura, altura = pronta
+        nomes.append(f"{PRONTOS}/{uuid.uuid4().hex}.jpg")
+        Midia.objects.create(
+            sitio=sitio,
+            tipo=tipo,
+            titulo=titulo,
+            arquivo=armazenamento.save(nomes[-1], ContentFile(jpeg)),
+            largura=largura,
+            altura=altura,
+        )
+
+    try:
+        yield gravar
+    except BaseException:
+        for nome in nomes:
+            if not Midia.objects.filter(arquivo=nome).exists():
+                armazenamento.delete(nome)
+        raise
+
+
+def _registrar_foto(quem, sitio, tipo, titulo):
+    rotulo = "foto 360" if tipo == Midia.Tipo.FOTO_360 else "foto"
+    _registrar(quem, "alterou", sitio, f"{rotulo} enviada: {titulo}")
+
+
 def enviar_foto(sitio_pk, quem, titulo, tipo, arquivo):
     """Levanta `ValidationError` ou `Sitio.DoesNotExist`."""
     _conferir_quantidade(sitio_pk)
-    e_360 = tipo == Midia.Tipo.FOTO_360
     # Fora da transação: é demorado.
-    jpeg = (imagens.processar_360 if e_360 else imagens.processar)(arquivo)
-    with Image.open(io.BytesIO(jpeg)) as imagem:
-        largura, altura = imagem.size
-    armazenamento = Midia._meta.get_field("arquivo").storage
-    nome = f"{PRONTOS}/{uuid.uuid4().hex}.jpg"
-    try:
-        with transaction.atomic():
-            sitio = _travar_sitio(sitio_pk)
-            _conferir_quantidade(sitio_pk)
-            gravado = armazenamento.save(nome, ContentFile(jpeg))
-            Midia.objects.create(
-                sitio=sitio,
-                tipo=tipo,
-                titulo=titulo,
-                arquivo=gravado,
-                largura=largura,
-                altura=altura,
-            )
-            rotulo = "foto 360" if e_360 else "foto"
-            _registrar(quem, "alterou", sitio, f"{rotulo} enviada: {titulo}")
-    except BaseException:
-        if not Midia.objects.filter(arquivo=nome).exists():
-            armazenamento.delete(nome)
-        raise
+    pronta = preparar_foto(tipo, arquivo)
+    with arquivos_de_fotos() as gravar, transaction.atomic():
+        sitio = _travar_sitio(sitio_pk)
+        _conferir_quantidade(sitio_pk)
+        gravar(sitio, tipo, titulo, pronta)
+        _registrar_foto(quem, sitio, tipo, titulo)
 
 
 def _travar_midia(pk):
