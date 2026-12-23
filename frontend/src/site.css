@@ -200,21 +200,15 @@
   .rodape-titulo { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1.1; color: var(--color-ocre-claro); }
   .rodape-link { display: inline-flex; align-items: center; gap: 0.4rem; padding-block: 0.3rem; color: var(--color-osso); }
   .rodape-link:hover { color: var(--color-ocre-claro); text-decoration: underline; }
+  /* Fundo claro: várias logos têm letras escuras, e as cores delas não mudam. */
   .realizacao {
     display: grid;
     place-items: center;
-    height: 100%;
-    min-height: 4.5rem;
-    padding: 0.8rem 1rem;
-    border: 2px solid #ffffff40;
+    padding: 0.9rem;
     border-radius: var(--radius-seixo-b);
-    background: #ffffff0d;
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 1.3rem;
-    line-height: 1.05;
-    text-align: center;
+    background: var(--color-osso-claro);
   }
+  .realizacao img { width: 100%; height: 5rem; object-fit: contain; }
 
   /* ---------- Faixas de rocha ---------- */
   .faixa { position: relative; padding-block: var(--spacing-secao); }
