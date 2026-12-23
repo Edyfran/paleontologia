@@ -87,7 +87,7 @@ Na seção da ação (o infográfico, em `reflorestamento`):
 | Enviar fotos | `alterou` | `Ação <título>` | `fotos enviadas: 3` |
 | Confirmar foto | `alterou` | `Ação <título>` | `foto confirmada sem rosto de criança; rostos achados: 3, borrados: 2, traços: 1` |
 | Excluir foto | `alterou` | `Ação <título>` | `foto excluída` |
-| Números, se mudaram | `alterou` | `Números do infográfico` | |
+| Números, se mudaram | `alterou` | `Números do infográfico` | rótulos dos que mudaram, entraram ou saíram, como `mudas plantadas; escolas`; `ordem`, se só a ordem mudou |
 
 ## Layout das telas
 

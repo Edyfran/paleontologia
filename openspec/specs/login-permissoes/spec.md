@@ -28,6 +28,17 @@ Origem: implícito
 - **WHEN** um visitante abre o endereço de uma página do painel sem ter entrado
 - **THEN** o portal pede login e não mostra o conteúdo
 
+### Requirement: Início do painel
+
+A tela inicial do painel DEVE (MUST) ter um botão para cada item do menu que a pessoa pode usar.
+
+Origem: escolha do assistente, aberta a mudança
+
+#### Scenario: Botões iguais ao menu
+
+- **WHEN** uma pessoa abre o início do painel
+- **THEN** ela vê os mesmos destinos do menu, e nenhum que não possa usar
+
 ### Requirement: Cadastro de artesão e guia pelo administrador
 
 Somente o administrador do portal e o administrador da seção correspondente DEVE (MUST) poder criar o cadastro e o login de um artesão ou de um guia.

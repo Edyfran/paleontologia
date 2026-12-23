@@ -41,14 +41,19 @@ Origem: decidido
 
 ### Requirement: Detecção de rostos
 
-O portal DEVE (MUST) procurar rostos em cada foto enviada para uma ação e, se achar, abrir a tela de borrar.
+O portal DEVE (MUST) procurar rostos em cada foto enviada para uma ação e abrir a tela de borrar em toda foto, com os rostos achados já marcados.
 
-Origem: decidido
+Origem: decidido (procurar e borrar); escolha do assistente, aberta a mudança (abrir também sem rosto achado, porque a confirmação é em cada foto)
 
 #### Scenario: Rosto encontrado
 
 - **WHEN** o administrador da seção envia uma foto com um rosto de frente
 - **THEN** a tela de borrar abre com o rosto marcado para escolha
+
+#### Scenario: Nenhum rosto encontrado
+
+- **WHEN** a detecção não acha rosto em uma foto
+- **THEN** a tela de borrar abre do mesmo jeito e avisa que a detecção pode falhar
 
 ### Requirement: Confirmação em cada foto
 
