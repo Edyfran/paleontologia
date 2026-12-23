@@ -6,6 +6,9 @@ from django.contrib.auth.forms import (
     UsernameField,
 )
 from django.core.validators import MaxLengthValidator
+from django.db import transaction
+
+from registro.servicos import registrar
 
 from . import permissoes
 from .models import Perfil, Secao, Usuario, Vinculo
@@ -82,7 +85,10 @@ class TrocaDeSenha(Acessivel, PasswordChangeForm):
         if commit:
             # Só estes campos: gravar a linha toda desfaria uma desativação
             # feita enquanto a pessoa trocava a senha.
-            usuario.save(update_fields=["password", "deve_trocar_senha"])
+            with transaction.atomic():
+                usuario.save(update_fields=["password", "deve_trocar_senha"])
+                # Só a própria pessoa troca a senha aqui: ela é quem fez.
+                registrar(usuario, "alterou", usuario.get_username())
         return usuario
 
 

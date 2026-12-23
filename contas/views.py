@@ -103,7 +103,9 @@ def nova_pessoa(request):
     if form.is_valid():
         campos = ("username", "first_name", "last_name", "senha", "papel", "secao")
         try:
-            pessoa = servicos.cadastrar(**{c: form.cleaned_data[c] for c in campos})
+            pessoa = servicos.cadastrar(
+                quem=request.user, **{c: form.cleaned_data[c] for c in campos}
+            )
         except IntegrityError:
             form.add_error("username", "Este nome de usuário acabou de ser usado.")
         else:
@@ -127,7 +129,10 @@ def outro_papel(request):
         pessoa = form.cleaned_data["pessoa"]
         try:
             vinculo = servicos.dar_papel(
-                pessoa, form.cleaned_data["papel"], form.cleaned_data["secao"]
+                pessoa,
+                form.cleaned_data["papel"],
+                form.cleaned_data["secao"],
+                request.user,
             )
         except IntegrityError:
             form.add_error("papel", "Esta pessoa já tem este papel.")

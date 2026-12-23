@@ -5,6 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from contas import permissoes
+from registro.servicos import registrar
 
 from .models import Envio
 
@@ -26,6 +27,21 @@ def _conferir_campos(alvo, dados):
         alvo._meta.get_field(nome).clean(valor, alvo)
 
 
+def _campos_que_mudam(alvo, dados):
+    """Nomes dos campos, nunca os valores: o registro não guarda o conteúdo."""
+    return ", ".join(
+        str(alvo._meta.get_field(nome).verbose_name)
+        for nome, valor in dados.items()
+        if getattr(alvo, nome) != valor
+    )
+
+
+def _registrar_envio(quem, acao, envio, detalhe=""):
+    registrar(
+        quem, acao, envio.autor.get_username(), secao=envio.secao, detalhe=detalhe
+    )
+
+
 def _travar(modelo, pk):
     return modelo._default_manager.select_for_update().filter(pk=pk).first()
 
@@ -38,10 +54,13 @@ def enviar(autor, alvo, secao, dados):
     aprova sem querer um texto que não viu.
     """
     _conferir_campos(alvo, dados)
-    if _travar(type(alvo), alvo.pk) is None:
+    atual = _travar(type(alvo), alvo.pk)
+    if atual is None:
         raise AlvoInexistente
     Envio.pendentes.do_alvo(alvo).filter(autor=autor).delete()
-    return Envio.objects.create(autor=autor, secao=secao, alvo=alvo, dados=dict(dados))
+    envio = Envio.objects.create(autor=autor, secao=secao, alvo=alvo, dados=dict(dados))
+    _registrar_envio(autor, "enviou", envio, _campos_que_mudam(atual, dados))
+    return envio
 
 
 def _travar_pendente(envio, quem):
@@ -76,16 +95,19 @@ def aprovar(envio, quem):
     if alvo is None:
         raise EnvioJaDecidido
     _conferir_campos(alvo, travado.dados)
+    mudam = _campos_que_mudam(alvo, travado.dados)
     for nome, valor in travado.dados.items():
         setattr(alvo, nome, valor)
     alvo.save(update_fields=list(travado.dados))
     _decidir(travado, quem, Envio.Situacao.APROVADO)
+    _registrar_envio(quem, "aprovou", travado, mudam)
 
 
 @transaction.atomic
 def recusar(envio, quem):
     travado, _ = _travar_pendente(envio, quem)
     _decidir(travado, quem, Envio.Situacao.RECUSADO)
+    _registrar_envio(quem, "recusou", travado)
 
 
 @transaction.atomic
@@ -98,6 +120,13 @@ def recusar_pendentes(autor, secao, quem):
         pk__in=[e.pk for e in pendentes]
     ):
         _decidir(envio, quem, Envio.Situacao.RECUSADO)
+        registrar(
+            quem,
+            "recusou",
+            autor.get_username(),
+            secao=secao,
+            detalhe="o papel foi retirado",
+        )
 
 
 def pendentes_para(usuario):

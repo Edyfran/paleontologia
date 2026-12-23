@@ -6,13 +6,14 @@ from django.db.models import Q
 from django.views.decorators.debug import sensitive_variables
 
 from aprovacao import servicos as aprovacao
+from registro.servicos import registrar
 
 from . import permissoes
 from .models import Perfil, Secao, Usuario, Vinculo
 
 
 @sensitive_variables("senha", "password")
-def cadastrar(*, username, first_name, last_name, senha, papel, secao):
+def cadastrar(*, quem, username, first_name, last_name, senha, papel, secao):
     """Pessoa nova, com senha provisória e um papel."""
     # Sem o decorador do `atomic`: ele deixaria a senha à vista no relatório de erro.
     with transaction.atomic():
@@ -23,14 +24,23 @@ def cadastrar(*, username, first_name, last_name, senha, papel, secao):
             last_name=last_name,
             deve_trocar_senha=True,
         )
-        dar_papel(usuario, papel, secao)
+        # Um registro só para a pessoa e o papel.
+        dar_papel(usuario, papel, secao, quem)
     return usuario
 
 
-def dar_papel(usuario, papel, secao):
-    return Vinculo.objects.create(
+def _registrar_papel(quem, acao, vinculo):
+    item = f"{vinculo.usuario.get_username()} ({vinculo.get_papel_display()})"
+    registrar(quem, acao, item, secao=vinculo.secao)
+
+
+@transaction.atomic
+def dar_papel(usuario, papel, secao, quem):
+    vinculo = Vinculo.objects.create(
         usuario=usuario, papel=papel, secao=Secao.objects.get(slug=secao)
     )
+    _registrar_papel(quem, "criou", vinculo)
+    return vinculo
 
 
 @transaction.atomic
@@ -39,10 +49,16 @@ def remover_papel(vinculo, quem):
     # Trava antes de listar os pendentes: um envio feito ao mesmo tempo ou já
     # aparece na lista, ou encontra o perfil apagado e falha.
     # `of`: a ordenação junta a seção, que não pode ser travada aqui.
-    Vinculo.objects.select_for_update(of=("self",)).filter(pk=vinculo.pk).first()
+    travado = (
+        Vinculo.objects.select_for_update(of=("self",)).filter(pk=vinculo.pk).first()
+    )
     Perfil.objects.select_for_update().filter(vinculo_id=vinculo.pk).first()
+    if travado is None:
+        # Outro pedido já tirou: não há o que fazer nem o que registrar.
+        return
     if vinculo.tem_perfil:
         aprovacao.recusar_pendentes(vinculo.usuario, vinculo.secao, quem)
+    _registrar_papel(quem, "excluiu", vinculo)
     vinculo.delete()
 
 
@@ -65,9 +81,16 @@ def salvar_permissoes(autor, pessoa, *, pode_modelos_3d, pode_infografico, is_ac
     alvo = travados[pessoa.pk]
     if alvo.is_active and not is_active:
         alvo.versao_sessao += 1
-    alvo.pode_modelos_3d = pode_modelos_3d
-    alvo.pode_infografico = pode_infografico
-    alvo.is_active = is_active
+    # Compara com a linha travada, e não com a que o formulário leu antes.
+    mudancas = []
+    for campo, rotulo, valor in (
+        ("pode_modelos_3d", "modelos na biblioteca 3D", pode_modelos_3d),
+        ("pode_infografico", "números do infográfico", pode_infografico),
+        ("is_active", "conta ativa", is_active),
+    ):
+        if getattr(alvo, campo) != valor:
+            mudancas.append(f"{rotulo}: {'sim' if valor else 'não'}")
+            setattr(alvo, campo, valor)
     alvo.save(
         update_fields=[
             "pode_modelos_3d",
@@ -76,3 +99,5 @@ def salvar_permissoes(autor, pessoa, *, pode_modelos_3d, pode_infografico, is_ac
             "versao_sessao",
         ]
     )
+    if mudancas:
+        registrar(autor, "alterou", alvo.get_username(), detalhe="; ".join(mudancas))

@@ -21,6 +21,18 @@ docker compose exec web python manage.py createsuperuser
 
 Depois entre em <http://localhost:8080/entrar/>. As outras pessoas são cadastradas pelo painel, com uma senha provisória que elas trocam na primeira entrada.
 
+## Registro de atividades
+
+`/painel/registros/` mostra quem fez o quê. Para apagar o que passou de um ano:
+
+```sh
+docker compose exec -T web python manage.py apagar_registros_antigos
+```
+
+O comando não roda sozinho: **agende-o no servidor** (cron, por exemplo, uma vez por dia).
+
+Toda tela nova do painel que cria, altera, exclui, publica, aprova ou recusa algo chama `registro.servicos.registrar(autor, acao, item, secao=..., detalhe=...)` dentro da mesma transação (`transaction.atomic`) da ação. Se nada mudou ou a ação foi recusada, não registre. Nunca grave senha nem o texto do conteúdo; em `detalhe`, diga quais campos mudaram.
+
 ## Usuários do banco
 
 Na primeira subida, com o volume vazio, o banco tem duas contas:
