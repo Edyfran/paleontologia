@@ -41,7 +41,7 @@ Toda tela nova do painel que cria, altera, exclui, publica, aprova ou recusa alg
 
 Ficam em `media/portfolios/` (no Docker, no volume `enviados`), com nome sorteado. O servidor regrava cada imagem em JPEG, com no máximo 2000 px e sem metadados (a localização do celular some); o original não é guardado. O Nginx não publica a pasta: quem entrega é `/painel/imagens/<id>/`, que confere a permissão. Arquivo que não está no conteúdo aprovado nem em um envio pendente é apagado.
 
-Se um processo morrer no meio de um envio, pode sobrar arquivo. Este comando apaga as sobras com mais de um dia. **Agende-o no servidor**, junto com o do registro:
+Se um processo morrer no meio de um envio, pode sobrar arquivo. Este comando apaga as sobras com mais de um dia. **Agende-o no servidor de hora em hora**, por causa das fotos das ações:
 
 ```sh
 docker compose exec -T web python manage.py apagar_arquivos_sobrando
@@ -58,11 +58,7 @@ A foto enviada é regravada como as outras imagens (até 2000 px, sem metadados)
 - `media/acoes/`: fotos confirmadas, já borradas. O Nginx as entrega por `/_enviados/acoes/`, depois que o Django confere que a ação está publicada.
 - `media/acoes-rascunho/`: fotos **sem borrão**, esperando a confirmação por no máximo 24 horas. O Nginx não as alcança. **Deixe esta pasta, e também `media/temporarios/` (onde passam os envios), fora das cópias de segurança.** No Docker elas estão no volume `enviados`.
 
-Foto sem confirmação é apagada depois de 24 horas quando alguém abre `/painel/acoes/` ou envia fotos, e pelo comando `apagar_arquivos_sobrando`. Como o portal pode passar dias sem que ninguém faça isso, **agende o comando de hora em hora**:
-
-```sh
-docker compose exec -T web python manage.py apagar_arquivos_sobrando
-```
+Foto sem confirmação é apagada depois de 24 horas quando alguém abre `/painel/acoes/` ou envia fotos, e pelo comando `apagar_arquivos_sobrando`. O arquivo que sobrar de uma falha, sem linha no banco, sai com uma hora, nos mesmos momentos. Como o portal pode passar dias sem que ninguém faça isso, **o comando precisa rodar de hora em hora**.
 
 ## Turismo
 

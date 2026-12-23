@@ -14,7 +14,7 @@
   {% if foto.pronta %}
     <p class="alert alert-warning">Esta foto já foi conferida. O que você borrar agora se soma ao que já está borrado, e nenhum borrão pode ser desfeito.</p>
   {% elif regioes %}
-    <p>A detecção achou {{ regioes|length }} rosto{{ regioes|length|pluralize }}, numerado{{ regioes|length|pluralize }} na foto. Ela erra: confira a foto inteira.</p>
+    <p>A detecção achou {{ regioes|length }} rosto{{ regioes|length|pluralize }}, numerado{{ regioes|length|pluralize }} na foto. Ela erra: confira a foto inteira.{% if regioes|length >= 100 %} Ela para em 100: pode haver mais rostos sem número.{% endif %}</p>
   {% else %}
     <p class="alert alert-warning">Nenhum rosto foi achado. A detecção pode falhar: olhe a foto com atenção e use o pincel.</p>
   {% endif %}

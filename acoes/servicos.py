@@ -4,11 +4,14 @@ Ordem das travas: a ação e, depois, as fotos dela. Quem grava, confirma, publi
 ou exclui trava a ação primeiro, e por isso essas coisas acontecem uma por vez.
 """
 
+import time
+from contextlib import suppress
 from datetime import timedelta
+from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from catalogo import imagens
@@ -21,6 +24,7 @@ from .models import (
     FOTOS_MAXIMAS,
     FOTOS_POR_ENVIO,
     PRONTAS,
+    RASCUNHO,
     Acao,
     Foto,
     Numero,
@@ -28,6 +32,7 @@ from .models import (
 )
 
 VALIDADE_DO_RASCUNHO = timedelta(hours=24)
+VALIDADE_DA_SOBRA = timedelta(hours=1)
 SECAO_DO_INFOGRAFICO = "reflorestamento"
 
 DEMAIS_POR_ENVIO = f"Envie no máximo {FOTOS_POR_ENVIO} fotos de cada vez."
@@ -119,8 +124,28 @@ def excluir_foto(pk, quem):
     return acao
 
 
+def _apagar_rascunhos_sem_linha():
+    """Uma falha entre o banco e o disco pode deixar para trás uma foto sem borrão."""
+    pasta = Path(Foto._meta.get_field("arquivo").storage.path(RASCUNHO))
+    limite = time.time() - VALIDADE_DA_SOBRA.total_seconds()
+    velhos = []
+    for caminho in pasta.glob("*.jpg"):
+        # Outro pedido pode apagar o arquivo nesse meio-tempo.
+        with suppress(FileNotFoundError):
+            if caminho.lstat().st_mtime < limite:
+                velhos.append(caminho)
+    nomes = [f"{RASCUNHO}/{caminho.name}" for caminho in velhos]
+    em_uso = set(
+        Foto.objects.filter(arquivo__in=nomes).values_list("arquivo", flat=True)
+    )
+    for caminho, nome in zip(velhos, nomes, strict=True):
+        if nome not in em_uso:
+            caminho.unlink(missing_ok=True)
+
+
 def apagar_expiradas():
     """Apaga, linha e arquivo, o que passou de um dia sem confirmação."""
+    _apagar_rascunhos_sem_linha()
     vencidas = Foto.objects.filter(
         pronta=False, criado_em__lt=timezone.now() - VALIDADE_DO_RASCUNHO
     )
@@ -177,7 +202,13 @@ def enviar_fotos(acao_pk, quem, arquivos):
                 foto.save(force_insert=True)
             _registrar(quem, acao, "alterou", f"fotos enviadas: {len(arquivos)}")
     except BaseException:
-        _apagar_sem_linha(armazenamento, gravados)
+        try:
+            _apagar_sem_linha(armazenamento, gravados)
+        except DatabaseError:
+            # Sem resposta do banco, é melhor pedir a foto de novo do que deixar
+            # no disco uma foto sem borrão.
+            for nome in gravados:
+                armazenamento.delete(nome)
         raise
 
 
