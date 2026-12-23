@@ -40,8 +40,15 @@
               {% if not linha.pessoa.is_superuser %}<li class="text-sm">Sem papel.</li>{% endif %}
             {% endfor %}
           </ul>
-          {% if portal %}
-            <div><a class="btn btn-sm btn-outline" href="{% url 'contas:permissoes' linha.pessoa.pk %}">Permissões<span class="sr-only"> de {{ linha.pessoa.username }}</span></a></div>
+          {% if portal or linha.pode_redefinir %}
+            <div class="flex flex-wrap gap-2">
+              {% if portal %}
+                <a class="btn btn-sm btn-outline" href="{% url 'contas:permissoes' linha.pessoa.pk %}">Permissões<span class="sr-only"> de {{ linha.pessoa.username }}</span></a>
+              {% endif %}
+              {% if linha.pode_redefinir %}
+                <a class="btn btn-sm btn-outline" href="{% url 'contas:redefinir_senha' linha.pessoa.pk %}">Redefinir senha<span class="sr-only"> de {{ linha.pessoa.username }}</span></a>
+              {% endif %}
+            </div>
           {% endif %}
         </div>
       </li>

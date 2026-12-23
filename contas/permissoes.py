@@ -67,6 +67,41 @@ def cadastros_permitidos(usuario):
     return [par for par in pares if pode_cadastrar(usuario, *par)]
 
 
+def senhas_redefiniveis(autor, pessoas):
+    """Os pk, entre `pessoas`, de quem `autor` pode redefinir a senha.
+
+    O número de consultas não depende de quantas pessoas vierem.
+    """
+    if not _ativo(autor):
+        return set()
+    # A própria senha é trocada em /painel/senha/.
+    outras = [p for p in pessoas if p.pk != autor.pk]
+    if administra_portal(autor):
+        return {p.pk for p in outras}
+    secoes = set(secoes_administradas(autor).values_list("slug", flat=True))
+    papeis = {}
+    # Todos os papéis da pessoa, também os de seções que o autor não vê.
+    for pk, papel, slug in Vinculo.objects.filter(usuario__in=outras).values_list(
+        "usuario_id", "papel", "secao__slug"
+    ):
+        papeis.setdefault(pk, []).append((papel, slug))
+    # Sem papel, com permissão avulsa ou com outro papel: a resposta é não.
+    return {
+        p.pk
+        for p in outras
+        if not (p.is_superuser or p.pode_modelos_3d or p.pode_infografico)
+        and p.pk in papeis
+        and all(
+            SECAO_DO_PAPEL.get(papel) == slug and slug in secoes
+            for papel, slug in papeis[p.pk]
+        )
+    }
+
+
+def pode_redefinir_senha(autor, pessoa):
+    return pessoa.pk in senhas_redefiniveis(autor, [pessoa])
+
+
 def pode_editar_infografico(usuario):
     return _ativo(usuario) and bool(usuario.is_superuser or usuario.pode_infografico)
 

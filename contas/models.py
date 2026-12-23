@@ -1,6 +1,8 @@
 from django.conf import settings
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 
 class Usuario(AbstractUser):
@@ -20,12 +22,50 @@ class Usuario(AbstractUser):
         verbose_name = "usuário"
         verbose_name_plural = "usuários"
 
+    def check_password(self, raw_password):
+        """Como o do Django, mas só atualiza o hash se a senha ainda for a lida.
+
+        Sem isso, uma entrada em andamento gravaria a senha antiga por cima da que
+        acabou de ser redefinida.
+        """
+        lida = self.password
+
+        def atualizar_hash(senha):
+            nova = make_password(senha)
+            if (
+                type(self)
+                .objects.filter(pk=self.pk, password=lida)
+                .update(password=nova)
+            ):
+                self.password = nova
+
+        return check_password(raw_password, lida, atualizar_hash)
+
     def get_session_auth_hash(self):
         return f"{self.versao_sessao}:{super().get_session_auth_hash()}"
 
     def get_session_auth_fallback_hash(self):
         for antigo in super().get_session_auth_fallback_hash():
             yield f"{self.versao_sessao}:{antigo}"
+
+
+class TentativaErrada(models.Model):
+    """Senha errada, ou ainda sendo conferida. Vale por 15 minutos."""
+
+    # HMAC do nome de usuário em minúsculas, e não o nome.
+    conta = models.CharField("conta", max_length=64)
+    endereco = models.CharField("endereço", max_length=45)
+    quando = models.DateTimeField("quando", default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = "tentativa errada"
+        verbose_name_plural = "tentativas erradas"
+        indexes = [
+            models.Index(fields=["conta", "endereco", "quando"], name="tentativa_conta")
+        ]
+
+    def __str__(self):
+        return f"Tentativa em {self.quando:%d/%m/%Y %H:%M}"
 
 
 class Secao(models.Model):

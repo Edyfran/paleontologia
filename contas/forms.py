@@ -5,12 +5,14 @@ from django.contrib.auth.forms import (
     PasswordChangeForm,
     UsernameField,
 )
+from django.core.exceptions import PermissionDenied
 from django.core.validators import MaxLengthValidator
 from django.db import transaction
+from django.views.decorators.debug import sensitive_variables
 
 from registro.servicos import registrar
 
-from . import permissoes
+from . import bloqueio, permissoes
 from .models import Perfil, Secao, Usuario, Vinculo
 
 # Quem fez o cadastro ainda conhece a senha provisória e herdaria o poder dado.
@@ -62,6 +64,20 @@ class Entrada(Acessivel, AuthenticationForm):
         self.fields["username"].label = "Nome de usuário"
         self.fields["password"].label = "Senha"
 
+    @sensitive_variables()
+    def clean(self):
+        nome = self.cleaned_data.get("username")
+        # Formulário incompleto não conta como tentativa.
+        if not nome or not self.cleaned_data.get("password"):
+            return super().clean()
+        tentativa = bloqueio.reservar(self.request, nome)
+        if tentativa is None:
+            raise forms.ValidationError(bloqueio.MENSAGEM, code="bloqueada")
+        # Senha errada lança o erro aqui, e a reserva fica contando.
+        dados = super().clean()
+        bloqueio.acertou(tentativa)
+        return dados
+
 
 class TrocaDeSenha(Acessivel, PasswordChangeForm):
     def __init__(self, *args, **kwargs):
@@ -80,12 +96,22 @@ class TrocaDeSenha(Acessivel, PasswordChangeForm):
         return dados
 
     def save(self, commit=True):
+        anterior = self.user.password
         usuario = super().save(commit=False)
         usuario.deve_trocar_senha = False
         if commit:
             # Só estes campos: gravar a linha toda desfaria uma desativação
             # feita enquanto a pessoa trocava a senha.
             with transaction.atomic():
+                atual = Usuario.objects.select_for_update(no_key=True).get(
+                    pk=usuario.pk
+                )
+                # Redefinida pelo painel no meio da troca: a redefinição vale.
+                if (
+                    atual.versao_sessao != usuario.versao_sessao
+                    and atual.password != anterior
+                ):
+                    raise PermissionDenied
                 usuario.save(update_fields=["password", "deve_trocar_senha"])
                 # Só a própria pessoa troca a senha aqui: ela é quem fez.
                 registrar(usuario, "alterou", usuario.get_username())
@@ -124,6 +150,33 @@ class PapelNaSecao(Acessivel, forms.Form):
         return dados
 
 
+def campo_de_senha_provisoria():
+    return forms.CharField(
+        label="Senha provisória",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text=(
+            "Pelo menos 8 caracteres, não só números. "
+            "A pessoa é obrigada a trocar assim que entrar."
+        ),
+    )
+
+
+class RedefinicaoDeSenha(Acessivel, forms.Form):
+    senha = campo_de_senha_provisoria()
+
+    def __init__(self, pessoa, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pessoa = pessoa
+
+    @sensitive_variables("senha")
+    def clean_senha(self):
+        # Não compara com a senha atual: a resposta revelaria a senha da pessoa.
+        senha = self.cleaned_data["senha"]
+        password_validation.validate_password(senha, self.pessoa)
+        return senha
+
+
 class CadastroDePessoa(PapelNaSecao):
     username = UsernameField(
         label="Nome de usuário",
@@ -133,15 +186,7 @@ class CadastroDePessoa(PapelNaSecao):
     )
     first_name = forms.CharField(label="Nome", max_length=150)
     last_name = forms.CharField(label="Sobrenome", max_length=150)
-    senha = forms.CharField(
-        label="Senha provisória",
-        strip=False,
-        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
-        help_text=(
-            "Pelo menos 8 caracteres, não só números. "
-            "A pessoa troca na primeira vez que entrar."
-        ),
-    )
+    senha = campo_de_senha_provisoria()
 
     field_order = ["first_name", "last_name", "username", "senha", "papel", "secao"]
 
