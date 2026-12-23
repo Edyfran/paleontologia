@@ -57,7 +57,7 @@ Quando o que é público muda, o portal inicia sozinho, em outro processo, o com
 docker compose exec -T web python manage.py gerar_catalogos
 ```
 
-A fonte é a JetBrains Mono, em `catalogo/fontes/` (licença OFL). As artes, tiradas do catálogo de referência com autorização, ficam em `catalogo/static/catalogo/` e servem ao PDF e às páginas. O estilo do PDF está em `templates/catalogo/pdf/`. Ao mudar o desenho ou uma arte, suba `VERSAO` em `catalogo/pdf.py`, para os PDFs serem refeitos.
+A fonte é a JetBrains Mono, em `catalogo/fontes/` (licença OFL). As artes, tiradas do catálogo de referência com autorização, ficam em `catalogo/static/catalogo/` e servem ao PDF e às páginas. O estilo do PDF está em `templates/catalogo/pdf/`. Ao mudar o desenho ou uma arte, suba `VERSAO` em `catalogo/pdf.py`, para os PDFs serem refeitos. As texturas e os ícones só das páginas ficam em `catalogo/static/catalogo/pagina/`, e o estilo delas em `frontend/src/catalogo.css`.
 
 ### Realizadores
 

@@ -127,10 +127,79 @@ Só GET e HEAD, com `Cache-Control: no-cache`, para o que saiu do ar sumir no pe
 | `/artesanato/<slug>/catalogo.pdf` | o PDF da categoria |
 
 - Categoria sem ninguém no site abre com 200 e "Nenhum artesão publicado ainda.", sem link de PDF, e não entra na lista. O PDF dela, e o completo sem nenhum artesão, respondem 404. Slug que não existe, 404.
-- **Quadro do artesão:** a foto dele, nome, apresentação, descrição, links do portfólio, as fotos de produtos em miniatura e o contato (WhatsApp, telefone, e-mail, redes, cidade e `endereco_publico`). O que está vazio não deixa rótulo nem moldura. WhatsApp abre `https://wa.me/55...`; e-mail, `mailto:`. Links de fora com `rel="noopener noreferrer nofollow"`. A página da categoria mostra também a pegada na cor dela e as técnicas.
+- **Quadro do artesão:** a foto dele, nome, apresentação, descrição, links do portfólio, as fotos de produtos em miniatura e o contato (WhatsApp, telefone, e-mail, redes, cidade e `endereco_publico`). O que está vazio não deixa rótulo; sem a foto do artesão, o quadro dela mostra a pegada da categoria. WhatsApp abre `https://wa.me/55...`; e-mail, `mailto:`. Links de fora com `rel="noopener noreferrer nofollow"`. A página da categoria mostra também a pegada na cor dela e as técnicas.
 - **Imagem:** pública só se o `id` está em `imagens` ou é a `foto` do portfólio aprovado, e o portfólio está no site. Senão, 404, também para o dono e para quem administra, que usam o endereço do painel. `alt` é a descrição ou, sem ela, "Trabalho de <nome>"; na foto do artesão, "Foto de <nome>".
 - Os arquivos saem por `config.comum.entregar`. O Nginx ganha `location` internos para `portfolios/` e `catalogo/`, sem alcançar o resto de `media/`.
 - "Artesanato" entra no menu público.
+
+### Aparência das páginas
+
+As páginas seguem o modelo aprovado em 2026-12-23, feito a partir do catálogo de referência. O que está aqui basta para refazê-las: a versão em código fica em `frontend/src/catalogo.css` e em `templates/catalogo/artesanato*.html`.
+
+**Regras gerais**
+
+- `/artesanato/` tem duas folhas: a capa e o índice (`#indice`). `/artesanato/<slug>/` tem a abertura e uma ficha por artesão, 12 por página, com a navegação entre páginas no fim. A abertura aparece em todas as páginas da lista, com o total de artesãos.
+- As folhas ocupam o espaço entre o cabeçalho e o rodapé do portal, sem margem, até 110rem de largura.
+- A folha tem 1440 por 810 pontos e acompanha a largura: `--u` é um ponto, 1/1440 da largura do miolo. Os números abaixo são pontos, medidos do canto superior esquerdo da folha.
+- A altura é mínima: nome, descrição ou contato longos fazem a folha crescer.
+- Equipe e realizadores continuam só no PDF: o aviso dado a quem os cadastra fala só dele.
+
+**Cores e letra**
+
+| O quê | Valor |
+| --- | --- |
+| Fundo das folhas | `#eae2d1`; na capa, `#fff` |
+| Texto | `#1a1a1a`; contato, técnicas e etiqueta, `#38352c`; texto suave, `#665f4d` |
+| Molduras das fotos | `#ded3be`, com textura |
+| Etiqueta e botão do PDF | `#e7c980`, com textura |
+| Ícones do contato | `#565e4a` |
+| Pegadas | terracota `#a5533a`, ocre `#d9a441`, verde `#55604a`, azul `#2f6f82`, roxo `#7a3f63` |
+| Letra | JetBrains Mono, a mesma do PDF: 700 nos títulos, 500 nos nomes do índice, 400 no resto; linha de 1,22 |
+
+**Artes,** todas decorativas, sem texto para leitor de tela, menos o logo:
+
+- em `catalogo/static/catalogo/`: `capa.jpg` (dois dinossauros de pescoço comprido diante do sol, com morros, pedras, arbustos e pegadas, e a parte de cima branca para o título), `faixa.png` (barra vertical de grafismos em terracota, ocre e verde), `seixos.png` (seis marcas marrons), `vale-dos-dinossauros.png` (o logo) e uma `pegada-<cor>.png` de três dedos por cor;
+- em `catalogo/static/catalogo/pagina/`: os morros `claro`, `ocre`, `terracota` e `areia`, a `moldura`, a `moldura-produto`, a `etiqueta`, o `fio` (linha fina, ocre, com jeito de traço à mão) e, em `icones/`, `whatsapp`, `instagram`, `rede`, `telefone`, `email` e `alfinete`.
+
+**Capa:** a arte cobre a folha. Logo em (472, 40), com 466 de largura. Título em duas linhas, "Catálogo digital" e "Artesanato de Sousa", centralizado, em maiúsculas, com o topo em 152, letra de 64, linha de 67 e espaço de 13 entre as letras.
+
+**Índice**
+
+- Uma linha por categoria com artesãos, em ordem alfabética, na coluna de 675 a 1337, a partir de 40. Cada linha tem no mínimo 139,5 de altura, com o fio embaixo, menos na última.
+- Na linha, a pegada na cor da categoria (118 de altura) e, 62 depois, o nome em maiúsculas, letra de 28 e espaço de 2,8, com o número de artesãos embaixo, em 16. A linha inteira é o link.
+- Depois da última, alinhado aos nomes, o botão "Baixar o catálogo completo (PDF)".
+- À esquerda e embaixo, nesta ordem de baixo para cima: morro claro (556 por 764, encostado à esquerda, 48 acima da base), ocre (607 por 191, a partir de 202) e terracota (581 por 405, no canto). Seixos no canto direito de cima, com 94 por 138, cortados pela borda.
+
+**Abertura da categoria**
+
+- Faixa de 99 de largura na borda esquerda, repetida a cada 810 quando a folha cresce. É a mesma nas fichas.
+- "↑ Índice" em (125, 32), letra de 17, leva a `/artesanato/#indice`.
+- Pegada em (244, 207), com 268 de altura. A coluna do texto começa em (548, 221) e termina 31 antes da borda: nome em maiúsculas, fio, técnicas (23), "N artesãos neste capítulo · Sousa · PB" (18,6, suave) e o botão "Baixar este capítulo (PDF)".
+- Letra do nome: 57 até 15 caracteres, 48,5 até 30 e 40 acima disso.
+- Morro areia, espelhado, no canto direito de baixo (714 por 229). Morro ocre embaixo, logo depois da faixa (526 por 166). Nas categorias de cor terracota, o ocre vai para o canto direito de cima, de cabeça para baixo (529 por 166, saindo 93 pela borda), como a abertura de Têxtil no catálogo.
+- Categoria nova usa a pegada e a cor escolhidas no cadastro. Sem técnicas, a linha delas não aparece. Sem ninguém no site, "Nenhum artesão publicado ainda." entra no lugar do total e do botão.
+
+**Ficha do artesão**
+
+- Duas colunas: a foto, de 114 a 530, e o texto, de 556 a 1417. "↑ Índice" como na abertura.
+- **Foto:** a moldura começa em 102, com 416 de largura e respiro de 27 em cima, 15 à direita e embaixo e 11 à esquerda. A foto tem 390 de largura, cantos de 28 e a altura dela, até 585. Foto deitada aparece inteira e a moldura encolhe; só a mais alta que 2 por 3 é cortada, a partir de um quarto do alto. Sem foto, a moldura inteira mostra a pegada da categoria no centro, com 45% da largura.
+- **Nome** no topo da coluna do texto, a 30: letra de 46 e espaço de 6 até 24 caracteres, 36 e 3 até 33, e 28 e 1 acima disso, com quebra de linha.
+- **Categoria:** a pegada (80 de altura) e a etiqueta (no mínimo 233 por 58, cantos de 12), com o nome em maiúsculas, letra de 25,6 até 15 caracteres e 17 acima disso. Depois, o fio.
+- **Texto:** a apresentação, a descrição e os links do portfólio, sublinhados, em letra de 19,5 e linha de 27. Ocupa no mínimo 200 de altura.
+- **Produtos:** até três molduras de 263 de largura, com 20 entre elas e foto quadrada, cortada no centro, de cantos de 14. Só aparecem as que há. O clique em qualquer foto abre a imagem inteira.
+- **Contato:** depois de outro fio, até três colunas, com um traço vertical depois da primeira: WhatsApp e redes; telefone e e-mail; cidade e endereço. Coluna vazia some. Cada item tem o ícone, de 42, e o valor em letra de 17; o nome do contato ("WhatsApp:") fica só para leitor de tela. O Instagram aparece como `@conta`, com o ícone dele; as outras redes, como o endereço sem `https://` e `www.`. `catalogo.publico.contato(rotulo, valor)` dá o texto, o ícone e o link, para a página e para o PDF.
+
+**Imagem aberta:** a faixa à esquerda, "Voltar para <categoria>", o nome do artesão e a foto inteira em uma moldura, com até 85% da altura da tela no computador e a descrição embaixo.
+
+**Letra mínima:** 0,8125rem a 1rem conforme o texto, para nada ficar miúdo em tela estreita.
+
+**Até 900 px de largura,** as mesmas peças ficam empilhadas:
+
+- faixa de 2,4rem à esquerda na abertura, nas fichas e na imagem aberta; capa e índice sem faixa;
+- capa com o logo e o título em cima e a arte embaixo, centrada nos dois dinossauros e cortada dos lados;
+- índice com pegadas de 4,7rem e os três morros embaixo da lista;
+- abertura com a pegada em cima do nome e os morros embaixo;
+- ficha na ordem nome, categoria, foto, texto, produtos (sempre em três colunas) e contato em uma coluna só, com uma linha entre as fichas.
 
 ### Painel de equipe e realizadores
 
