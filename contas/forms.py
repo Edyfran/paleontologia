@@ -305,6 +305,7 @@ class EdicaoDePerfil(Acessivel, forms.Form):
         label="Endereço",
         required=False,
         max_length=Perfil._meta.get_field("endereco").max_length,
+        validators=[contato.sem_invisiveis],
         help_text=(
             "Opcional. Se você trabalha em casa, este é o endereço da sua casa: "
             "só preencha se quiser receber visitas."

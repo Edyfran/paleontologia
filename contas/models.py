@@ -156,7 +156,16 @@ class Perfil(models.Model):
             raise ValidationError("O telefone está fora do padrão.")
         if dados.get("endereco") and self.vinculo.papel != Vinculo.Papel.ARTESAO:
             raise ValidationError("Só o perfil de artesão tem endereço.")
+        contato.sem_invisiveis(dados.get("endereco", ""))
         contato.validar_links(dados.get("redes", []))
+
+    def limpar_apos_envio(self):
+        """O envio decidido não guarda telefone nem endereço."""
+        from aprovacao.models import Envio
+
+        Envio.objects.filter(
+            tipo__app_label="contas", tipo__model="perfil", alvo_id=self.pk
+        ).exclude(situacao=Envio.Situacao.PENDENTE).update(dados={})
 
     def mostrar_na_fila(self, campo, valor):
         if campo == "redes":

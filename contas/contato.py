@@ -1,6 +1,8 @@
 """Regras do contato público: telefone e endereços da web."""
 
 import re
+import unicodedata
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
@@ -14,6 +16,12 @@ _TELEFONE = re.compile(r"\+?[0-9 ().-]+")
 _NACIONAL = re.compile(r"([1-9][0-9])(9[0-9]{4}|[2-5][0-9]{3})([0-9]{4})")
 
 
+def sem_invisiveis(texto):
+    """Recusa o que muda a leitura sem aparecer, como inverter o texto."""
+    if any(unicodedata.category(letra) in ("Cc", "Cf") for letra in texto):
+        raise ValidationError("O texto tem caracteres invisíveis. Digite de novo.")
+
+
 def validar_link(link):
     if not isinstance(link, str) or len(link) > LINK_MAXIMO:
         raise ValidationError(f"Cada link pode ter até {LINK_MAXIMO} caracteres.")
@@ -23,6 +31,10 @@ def validar_link(link):
         raise ValidationError(
             "Use endereços completos, que comecem com http:// ou https://."
         ) from None
+    sem_invisiveis(link)
+    # `https://site.org@outro.org/` parece um site e abre outro.
+    if "@" in urlsplit(link).netloc:
+        raise ValidationError("Use o endereço sem usuário e senha.")
 
 
 def validar_links(links):
