@@ -2,7 +2,7 @@
 
 ## Context
 
-O guia é um `contas.Vinculo` com papel `guia` na seção `turismo`, e o `contas.Perfil` dele passa por aprovação. O sítio do Dinotour é outro cadastro, em `add-dinotour`.
+O guia é um `contas.Vinculo` com papel `guia` na seção `turismo`, e o `contas.Perfil` dele passa por aprovação. O sítio do Dinotour é outro cadastro, em `dinotour`.
 
 ## Goals / Non-Goals
 
