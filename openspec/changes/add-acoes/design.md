@@ -14,7 +14,7 @@ Login, papéis, log, envio de imagens (`catalogo.imagens.processar`) e entrega d
 
 ### Dados (app `acoes`)
 
-- **`Acao`**: `secao`, `titulo` (até 150), `slug` (único, gerado na criação, não muda), `relato` (até 10.000), `local` (texto, até 200), `data` (do que foi feito, não pode ser futura), `publicada` (falso até publicar), `criado_em`. Todos os textos são obrigatórios. A seção não muda depois de criada.
+- **`Acao`**: `secao` (ligação para `contas.Secao`), `titulo` (até 150), `slug` (único, gerado na criação, não muda), `relato` (até 10.000), `local` (texto, até 200), `data` (do que foi feito, não pode ser futura), `publicada` (falso até publicar), `criado_em`. Todos os textos são obrigatórios. A seção não muda depois de criada.
 - **`Foto`** (`id` UUID): `acao`, `arquivo`, `descricao` (texto alternativo, até 300), `pronta` (falso até ser confirmada), `rostos` (JSON com as regiões achadas, esvaziado quando a foto fica pronta), `criado_em`, `confirmada_por` e `confirmada_em`. Até 20 por ação, na ordem de envio.
 - **`Numero`** do infográfico: `valor` (texto, até 20, como "12 mil"), `rotulo` (até 80), `ordem`. Até 8.
 - **Áreas com ações:** `acoes.areas.AREAS = ("reflorestamento", "educacao")`, uma lista só no código. Outra área entra acrescentando a seção e um item nela.
@@ -65,6 +65,7 @@ A mesma tela serve para mudar a descrição ou borrar mais uma foto já pronta, 
 | `/painel/infografico/` | os números | `pode_editar_infografico` |
 
 - As telas públicas só aceitam GET e HEAD. Seção que não é área, ação de outra seção no endereço e ação não publicada respondem 404.
+- **O envio de fotos entra inteiro ou não entra:** mais de 3 arquivos, mais de 20 na ação ou um arquivo recusado devolvem a tela com o aviso, que diz qual arquivo, e nenhuma foto é gravada.
 - **Publicar** é direto, sem fila. Com foto ainda não confirmada, volta com o aviso e não publica. Fotos são opcionais. **Retirar** tira do ar sem apagar. **Excluir** apaga a ação, as fotos e os arquivos. Editar o texto de uma ação publicada vale na hora. Foto nova em ação publicada entra no site quando é confirmada.
 - **Foto pública:** o Nginx entrega, como nos modelos 3D (`X-Accel-Redirect` para `/_enviados/acoes/`, endereço interno que só alcança `media/acoes/`), com `nosniff` e `Cache-Control: no-cache`, para a foto retirada sair do ar logo.
 - **Nginx:** `/painel/acoes/` aceita corpo de até 32 MB, com os mesmos limites do portfólio.
