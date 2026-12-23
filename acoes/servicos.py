@@ -259,16 +259,31 @@ def confirmar(pk, quem, *, marcados, tracos, descricao):
     return acao
 
 
+def _numeros_que_mudaram(antes, depois):
+    """Os rótulos, sem os valores: é o rótulo que diz qual número é."""
+    mudaram = [n for n in depois if n not in antes]
+    mudaram += [n for n in antes if n not in depois]
+    # `dict` tira o rótulo repetido (valor antigo e novo) e guarda a ordem.
+    return "; ".join(dict.fromkeys(rotulo for _, rotulo in mudaram)) or "ordem"
+
+
 @transaction.atomic
 def gravar_numeros(quem, numeros):
     """`numeros` são pares (valor, rótulo), na ordem. Só registra se mudaram."""
     # A trava da seção põe duas gravações em fila.
     secao = Secao.objects.select_for_update(no_key=True).get(slug=SECAO_DO_INFOGRAFICO)
-    if list(Numero.objects.values_list("valor", "rotulo")) == numeros:
+    antes = list(Numero.objects.values_list("valor", "rotulo"))
+    if antes == numeros:
         return
     Numero.objects.all().delete()
     Numero.objects.bulk_create(
         Numero(valor=valor, rotulo=rotulo, ordem=ordem)
         for ordem, (valor, rotulo) in enumerate(numeros, 1)
     )
-    registrar(quem, "alterou", "Números do infográfico", secao=secao)
+    registrar(
+        quem,
+        "alterou",
+        "Números do infográfico",
+        secao=secao,
+        detalhe=_numeros_que_mudaram(antes, numeros),
+    )
