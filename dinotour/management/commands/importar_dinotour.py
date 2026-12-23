@@ -21,6 +21,7 @@ from catalogo import imagens
 from config.comum import gravar_com_slug
 from contas.permissoes import SECAO_DINOTOUR
 from dinotour import servicos
+from dinotour.coordenadas import locais_a_mostra, sitios_ocultos
 from dinotour.models import DESCRICAO_MAXIMA, Midia, Sitio
 from registro.models import Registro
 from turismo.models import Local
@@ -120,13 +121,16 @@ def _excluidos():
     return detalhes, itens
 
 
-def _escondido_no_turismo(sitio):
-    """Há, no mesmo lugar, um local com as coordenadas ocultas?"""
-    return Local.objects.filter(
-        ocultar_coordenadas=True,
-        latitude__range=(sitio.latitude - PERTO, sitio.latitude + PERTO),
-        longitude__range=(sitio.longitude - PERTO, sitio.longitude + PERTO),
-    ).exists()
+def _escondido_no_portal(sitio):
+    """O público já não vê, no mesmo lugar, um local ou outro sítio?"""
+    perto = {
+        "latitude__range": (sitio.latitude - PERTO, sitio.latitude + PERTO),
+        "longitude__range": (sitio.longitude - PERTO, sitio.longitude + PERTO),
+    }
+    return (
+        Sitio.objects.filter(pk__in=sitios_ocultos(), **perto).exists()
+        or Local.objects.filter(**perto).exclude(pk__in=locais_a_mostra()).exists()
+    )
 
 
 class Command(BaseCommand):
@@ -163,11 +167,11 @@ class Command(BaseCommand):
                         "tê-lo de novo, cadastre-o."
                     )
                     continue
-                if _escondido_no_turismo(sitio):
+                if _escondido_no_portal(sitio):
                     sitio.ocultar_coordenadas = True
                     self._avisar(
-                        f"{sitio.nome}: entrou com as coordenadas ocultas, porque um "
-                        "local do turismo no mesmo lugar as esconde."
+                        f"{sitio.nome}: entrou com as coordenadas ocultas, porque o "
+                        "portal já esconde um local ou sítio no mesmo lugar."
                     )
                 gravar_com_slug(sitio, sitio.nome, "sitio")
                 criados += 1

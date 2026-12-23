@@ -153,7 +153,7 @@ git -C ../dinotour-original checkout 924e4b9
 docker compose run --rm -v "$PWD/../dinotour-original:/origem:ro" web python manage.py importar_dinotour /origem
 ```
 
-Cria os sítios que faltam, com a foto e a foto 360 regravadas em JPEG e sem metadados. Rodar de novo não duplica nem desfaz o que foi mudado no painel: o sítio é reconhecido pelo identificador feito do nome. **Um sítio excluído no painel não volta**, enquanto a exclusão estiver no registro de atividades (um ano): o comando diz qual pulou. Se um local do turismo no mesmo lugar tiver as coordenadas ocultas, o sítio entra com elas ocultas. Os vídeos, que lá eram endereços do YouTube, não vêm: a saída lista os sítios que os tinham, para enviar o arquivo pelo painel.
+Cria os sítios que faltam, com a foto e a foto 360 regravadas em JPEG e sem metadados. Rodar de novo não duplica nem desfaz o que foi mudado no painel: o sítio é reconhecido pelo identificador feito do nome. **Um sítio excluído no painel não volta**, enquanto a exclusão estiver no registro de atividades (um ano): o comando diz qual pulou. Se o portal já esconder um local ou outro sítio no mesmo lugar, o sítio entra com elas ocultas. Os vídeos, que lá eram endereços do YouTube, não vêm: a saída lista os sítios que os tinham, para enviar o arquivo pelo painel.
 
 Os dados e as fotos do original não entram neste repositório. **O que é importado fica público na hora.** Reveja antes as fotos da cópia (rosto de criança, placa de carro, imagem que não é do lugar) e tire as que não devem ir. Depois, confira os nomes sem acento no painel.
 
