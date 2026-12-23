@@ -84,7 +84,11 @@ def test_artesao_edita_o_proprio_envio_a_espera(client, nome, slug):
     assert envio.autor == usuario
     assert envio.secao == vinculo.secao
     assert envio.alvo == perfil_de(vinculo)
-    assert envio.dados == DEPOIS
+    # O contato em branco vai junto. O endereço é só do artesão.
+    contato = {"telefone": "", "redes": []}
+    if slug == "artesaos":
+        contato["endereco"] = ""
+    assert envio.dados == DEPOIS | contato
     assert envio.criado_em is not None
     assert envio.decidido_por is None
     assert perfil_publicado(vinculo) == APROVADO_ANTES
@@ -189,7 +193,8 @@ def test_perfil_campo_a_mais_nao_passa(client):
 
     for envio in modelo_envio().objects.all():
         assert envio.situacao == "pendente"
-        assert set(envio.dados) <= set(DEPOIS)
+        contato = {"telefone", "endereco", "redes"}
+        assert set(envio.dados) == set(DEPOIS) | contato
         assert envio.alvo == perfil
     perfil.refresh_from_db()
     assert perfil.vinculo == vinculo
