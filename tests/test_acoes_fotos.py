@@ -281,6 +281,10 @@ def test_tres_fotos_e_a_tela_da_primeira_por_conferir(adm, acao, midia, achados)
 
     assert caminho_do_redirecionamento(resposta) == tela_de_borrar(antiga)
     assert len(fotos_de(acao)) == 4
+    # Log do envio, uma linha só.
+    assert itens_do_log() == [
+        ("alterou", "Ação Oficina", "fotos enviadas: 3", "educacao")
+    ]
     tela = adm.get(tela_de_borrar(fotos_de(acao)[1]))
     campos = formulario_com(tela, "descricao")["campos"]
     assert "sem_crianca" not in campos, "a confirmação começa desmarcada"
@@ -294,6 +298,7 @@ def test_quatro_fotos_de_uma_vez(adm, acao, midia, achados):
     assert resposta.status_code in (200, 302)
     assert fotos_de(acao) == []
     assert arquivos_no_disco(midia) == set()
+    assert itens_do_log() == []
 
 
 def test_no_maximo_vinte_por_acao(adm, acao, midia, achados):

@@ -82,6 +82,7 @@ Na seção da ação (o infográfico, em `reflorestamento`):
 | --- | --- | --- | --- |
 | Criar, editar (se mudou), excluir | `criou`, `alterou`, `excluiu` | `Ação <título>` | na edição, os nomes dos campos |
 | Publicar e retirar, se mudou | `publicou`, `alterou` | `Ação <título>` | ao retirar, `retirada do site` |
+| Enviar fotos | `alterou` | `Ação <título>` | `fotos enviadas: 3` |
 | Confirmar foto | `alterou` | `Ação <título>` | `foto confirmada sem rosto de criança; rostos achados: 3, borrados: 2, traços: 1` |
 | Excluir foto | `alterou` | `Ação <título>` | `foto excluída` |
 | Números, se mudaram | `alterou` | `Números do infográfico` | |
