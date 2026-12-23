@@ -34,6 +34,7 @@ COPY modelos3d modelos3d
 COPY turismo turismo
 COPY acoes acoes
 COPY dinotour dinotour
+COPY exemplos exemplos
 COPY templates templates
 COPY docker docker
 COPY --from=frente /montagem/frontend/dist frontend/dist
