@@ -107,6 +107,22 @@ As categorias ficam, e os cadastros de verdade não são tocados. O que um exemp
 
 Depois, deixe `PORTAL_EXEMPLOS` vazio no `.env` e rode `docker compose up -d web` de novo.
 
+## Portal de teste no Render
+
+Um portal grátis e descartável, para mostrar e testar. **Não ponha nada de verdade nele:** qualquer pessoa com o endereço o vê, e tudo é apagado a cada subida.
+
+1. Entre no [Render](https://dashboard.render.com) com a sua conta.
+2. Abra <https://render.com/deploy?repo=https://github.com/Edyfran/paleontologia/tree/portal-django>. O Render lê o `render.yaml` e mostra um serviço e um banco, os dois grátis. Confirme.
+3. Quando o serviço estiver no ar, abra o endereço que aparece no alto da página dele. O conteúdo de exemplo surge alguns minutos depois.
+4. A senha das contas de teste fica em "Logs", na linha "Senha das contas de teste". As contas são as de [Dados fictícios](#dados-fictícios-para-testar).
+
+O que esperar do plano grátis:
+
+- Depois de 15 minutos sem visita, o serviço dorme. A visita seguinte espera alguns minutos, encontra o portal como novo, e **a senha muda**.
+- O banco vence 30 dias depois de criado. Para continuar, apague o serviço e o banco no Render e refaça os passos.
+- Fotos comuns e modelos 3D de até uns 25 MB cabem na memória. Foto 360 grande e STL perto de 100 MB podem falhar ou reiniciar o serviço.
+- Mudança nova na `portal-django` não vai sozinha: no serviço, use "Manual Deploy".
+
 ## Modelos 3D
 
 O STL enviado (até 100 MB) e a versão leve (até 100 mil triângulos) ficam em `media/modelos/`, no mesmo volume das imagens. O servidor converte um modelo por vez, em um processo separado, que no pior caso usa cerca de 2 GB de memória: reserve essa folga no servidor. O `apagar_arquivos_sobrando` apaga também as sobras desta pasta.

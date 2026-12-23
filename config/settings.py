@@ -57,6 +57,15 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+# O portal de teste do Render (render.yaml), que não tem Nginx, mas tem HTTPS.
+RENDER = os.environ.get("PORTAL_RENDER") == "1"
+if RENDER:
+    MIDDLEWARE[1:1] = [
+        "config.render.SemNginx",
+        "whitenoise.middleware.WhiteNoiseMiddleware",
+    ]
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = RENDER
+
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -137,12 +146,14 @@ MAPA_CREDITO = os.environ.get("PORTAL_MAPA_CREDITO") or (
 
 # Deixa `carregar_exemplos` rodar. Só em portal de teste.
 EXEMPLOS = os.environ.get("PORTAL_EXEMPLOS") == "1"
+# Deixa `recomecar_do_zero` apagar o banco inteiro. Só no portal de teste do Render.
+DESCARTAVEL = os.environ.get("PORTAL_DESCARTAVEL") == "1"
 # Criada e esvaziada por docker/entrada.sh. Sem ela, vale a pasta do sistema.
 _TEMPORARIOS = MEDIA_ROOT / "temporarios"
 FILE_UPLOAD_TEMP_DIR = _TEMPORARIOS if _TEMPORARIOS.is_dir() else None
 
-# Não há redirecionamento para HTTPS, HSTS nem cookies só de HTTPS: o portal
-# ainda é servido por HTTP. Isso entra junto com a mudança do HTTPS.
+# Não há redirecionamento para HTTPS, HSTS nem, fora do Render, cookies só de
+# HTTPS: o portal ainda é servido por HTTP. Isso entra junto com a mudança do HTTPS.
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
