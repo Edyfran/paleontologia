@@ -35,6 +35,9 @@ A base em Django existe, com `contas.Usuario`. Portfólios, roteiros, ações, i
 - **`contas.Perfil`** (`vinculo`, `nome_publico`, `apresentacao`): um por vínculo de artesão ou guia. Só guarda o que foi aprovado.
 - **App `aprovacao`, modelo `Envio`** (`autor`, `secao`, `alvo` genérico, `dados` em JSON, `situacao`, `criado_em`, `decidido_por`, `decidido_em`). `situacao` é `pendente`, `aprovado` ou `recusado`. O conteúdo proposto fica no envio e só vai para o alvo na aprovação, por isso a versão aprovada continua no ar. Um envio novo do mesmo autor para o mesmo alvo substitui o pendente. Um envio decidido não muda mais.
 - **`aprovacao/servicos.py`**: `enviar(autor, alvo, secao, dados)`, `aprovar(envio, quem)` e `recusar(envio, quem)`. As duas últimas lançam `PermissionDenied` para quem não pode aprovar e travam o registro durante a decisão. Cada modelo que aceita envio declara `CAMPOS_ENVIO`, e outro campo é recusado.
+- **Senha provisória não acumula poder:** enquanto a pessoa não trocar a senha, uma conta que já existe não recebe papel de administrador nem permissão avulsa. Sem isso, quem cadastrou e ainda sabe a senha ganharia esse poder. A lista de pessoas mostra quem ainda não trocou.
+- **Desativação:** `contas.servicos.salvar_permissoes(autor, pessoa, **campos)` trava os administradores do portal, confere de novo o autor no banco e lança `PermissionDenied` se ele não puder mais. Desativar encerra as sessões, e reativar não as traz de volta.
+- **Alvo apagado:** `enviar` lança `aprovacao.servicos.AlvoInexistente` e não cria envio.
 - **Papel removido:** o envio pendente daquele vínculo passa a `recusado`, com `decidido_por` igual a quem removeu.
 - **Perfil válido:** `nome_publico` obrigatório, até 120 caracteres; `apresentacao` opcional, até 2.000.
 - **Log:** ainda não existe. A issue do registro de atividades inclui as ações desta mudança.
