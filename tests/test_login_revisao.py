@@ -159,3 +159,31 @@ def test_lista_da_secao_nao_revela_administrador_do_portal(client):
     assert (
         "Administrador do portal" not in client.get("/painel/pessoas/").content.decode()
     )
+
+
+def test_retirar_papel_nao_trava_a_secao():
+    """Aprovação antes de publicar: a retirada não segura os envios da seção.
+
+    Outra conexão precisa conseguir a mesma trava que a chave estrangeira de um
+    envio novo pede. Se a retirada segurar a seção, os dois podem se bloquear.
+    """
+    from django.db import connection
+
+    from contas import servicos
+
+    pessoa = personagem("artesao")
+    vinculo = vinculo_de(pessoa, "artesaos")
+    perfil_de(vinculo)
+    outra = connection.copy()
+
+    servicos.remover_papel(vinculo, personagem("portal"))
+
+    try:
+        with outra.cursor() as cursor:
+            cursor.execute(
+                "SELECT id FROM contas_secao WHERE slug = 'artesaos' "
+                "FOR KEY SHARE NOWAIT"
+            )
+            assert cursor.fetchone()
+    finally:
+        outra.close()
