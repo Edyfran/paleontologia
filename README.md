@@ -115,7 +115,7 @@ O administrador do portal também pode liberar para uma pessoa, em **Permissões
 
 **Cadastrar um local de turismo.** Em **Locais**, "Novo local". Copie as coordenadas do Google Maps. Elas são públicas, a não ser que você marque a opção de ocultar. Se o local for um sítio do Dinotour, ligue os dois.
 
-**Criar um roteiro.** O guia primeiro preenche "Meu perfil de guia": o telefone e as redes dele ficam públicos. É ele quem cria, em **Roteiros**, com 2 a 20 locais já cadastrados, na ordem da visita. Qualquer guia pode marcar "Eu faço" em um roteiro publicado.
+**Criar um roteiro.** O guia primeiro preenche "Meu perfil de guia": a foto, que é opcional, o telefone e as redes dele ficam públicos. É ele quem cria, em **Roteiros**, com 2 a 20 locais já cadastrados, na ordem da visita. Qualquer guia pode marcar "Eu faço" em um roteiro publicado.
 
 **Cadastrar um sítio no Dinotour.** Em **Dinotour**, preencha "Adicionar novo sítio". As coordenadas são públicas, a não ser que você marque a opção de ocultar. A foto e a foto 360 são opcionais. Para enviar vídeos e mais fotos, toque em "Editar" na tabela. O vídeo precisa ser MP4 em 360 graus, com a metadata 360, de até 2 GB. Deixe a página aberta até o envio terminar.
 

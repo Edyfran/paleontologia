@@ -40,6 +40,15 @@ O guia é um `contas.Vinculo` com papel `guia` na seção `turismo`, e o `contas
 
 - **Contato do guia:** telefone e redes do perfil aprovado (campos em `login-permissoes`, regras em `catalogo-artesaos`) aparecem na lista de guias e na página do roteiro. O telefone é uma ligação `tel:+55...`, e cada rede, uma ligação em outra aba com `rel="noopener noreferrer nofollow"`. O endereço nunca aparece nas páginas do turismo.
 
+### Foto do guia
+
+- **`contas.Perfil.foto`**: o `id` (texto) da `FotoDePerfil` aprovada, ou vazio. Entra em `CAMPOS_ENVIO`. Só no perfil de guia: no de artesão o campo não aparece, e um envio com foto é recusado. É opcional.
+- **`contas.FotoDePerfil`** (`id` UUID, `perfil` com `related_name="fotos"`, `arquivo`, `criado_em`): um JPEG de até 640 px no lado maior, em `media/guias/`, com nome sorteado. Some do banco e do disco com o perfil.
+- **Formulário** (`/painel/perfil/<id do vínculo>/`): `foto` (arquivo) e, se já houver uma, `remover_foto`. Com os dois, vale o arquivo novo. Sem nenhum, a foto continua. As regras do arquivo são as de `base-portal`, e a imagem só é aberta se o resto do formulário estiver certo.
+- O envio traz `foto`: a nova, a atual ou, para remover, vazio. A atual é a do envio pendente ou, sem ele, a aprovada. Se não há foto aprovada nem nova, o campo não vai no envio, e a fila não o mostra. Um id malformado, de outro perfil ou que não existe é recusado.
+- Foto que não está no perfil aprovado nem no envio pendente é apagada, do banco e do disco, ao enviar, aprovar ou recusar. Se o envio falhar, o arquivo gravado também sai.
+- O dono e quem administra a seção veem a foto, aprovada ou pendente, no painel. O endereço público só entrega a aprovada de um guia que está no site; as outras respondem 404.
+
 ### Coordenadas
 
 - No formulário, um campo só, `coordenadas`, no formato que o Google Maps copia: `-6.759123, -38.231456`. Latitude de -90 a 90 e longitude de -180 a 180, arredondadas para 6 casas. O espaço depois da vírgula é opcional. Outro formato volta com erro que mostra um exemplo.
@@ -68,6 +77,8 @@ O guia é um `contas.Vinculo` com papel `guia` na seção `turismo`, e o `contas
 | `/turismo/roteiros/` | roteiros publicados, 24 por página | todos |
 | `/turismo/roteiros/<slug>/` | pontos na ordem, quilometragem, total, o que fazer e guias | todos |
 | `/turismo/guias/` | guias com perfil aprovado, a apresentação e os roteiros que fazem, 24 por página | todos |
+| `/turismo/guias/fotos/<uuid>.jpg` | a foto aprovada de um guia que está no site | todos |
+| `/painel/perfil/fotos/<uuid>.jpg` | a foto, aprovada ou pendente, só GET | o próprio guia e quem administra `turismo` |
 | `/painel/locais/` | lista para administrar, com excluir | `pode_cadastrar_local` |
 | `/painel/locais/novo/` e `/painel/locais/<id>/` | formulário (`nome`, `tipo`, `descricao`, `coordenadas`, `ocultar_coordenadas`, `sitio`) | `pode_cadastrar_local` |
 | `/painel/locais/<id>/excluir/` | exclusão, só por POST | `pode_cadastrar_local` |
@@ -104,8 +115,9 @@ As páginas públicas têm, no alto, as abas "Locais", "Roteiros" e "Guias".
 - **Locais:** "Locais para visitar" e a frase "Sítios, pontos turísticos e restaurantes de Sousa e da região." Filtro com "Todos" e os três tipos. Grade de cartões com a ilustração do tipo (sítio: pegadas; restaurante: estratos; ponto turístico: caatinga), o tipo em um selo e o nome.
 - **Local:** o tipo em um selo, abaixo do título. Descrição, botão "Passeio 360" se houver sítio ligado, e "Como chegar", com as coordenadas e o botão "Abrir rota no Google Maps". Com as coordenadas ocultas, essa parte some inteira, sem aviso.
 - **Roteiros:** cartões com o ícone de rota, o nome, os primeiros 160 caracteres da descrição e "N pontos, X km no total".
-- **Roteiro:** descrição; "Pontos, na ordem da visita", em lista numerada ligada por uma linha tracejada, cada um com o nome do local, "Ponto de partida" ou "X km desde o ponto anterior" e o que fazer; "Total por estrada: X km"; e "Guias que fazem este roteiro", em cartões com o contato.
-- **Guias:** cartões com nome, apresentação, contato e "Roteiros que faz".
+- **Roteiro:** descrição; "Pontos, na ordem da visita", em lista numerada ligada por uma linha tracejada, cada um com o nome do local, "Ponto de partida" ou "X km desde o ponto anterior" e o que fazer; "Total por estrada: X km"; e "Guias que fazem este roteiro", em cartões com a foto e o contato.
+- **Foto do guia:** quadrada, de 10rem, cortada pelo alto, em cima do nome, com o texto alternativo "Foto de <nome público>". Sem foto, o cartão começa pelo nome.
+- **Guias:** cartões com foto, nome, apresentação, contato e "Roteiros que faz".
 - **Painel, locais:** como o painel dos modelos 3D, com o tipo e "coordenadas ocultas" quando for o caso.
 - **Painel, roteiros:** o guia vê "Roteiros que você criou", com a situação, e "Roteiros publicados: quais você faz?", com "Eu faço" ou "Deixar de fazer". Quem administra vê "Todos os roteiros", com excluir. Situações: "Não publicado", "Esperando aprovação", "Recusado, ainda não publicado", "Publicado", "Publicado, com mudança esperando aprovação" e "Publicado. A última mudança foi recusada".
 - **Formulário do roteiro:** nome, descrição e um quadro por ponto, com local, quilômetros, o que fazer e os botões "Subir", "Descer" e "Remover". No fim, "Adicionar ponto" e "Enviar para aprovação".
@@ -113,5 +125,6 @@ As páginas públicas têm, no alto, as abas "Locais", "Roteiros" e "Guias".
 ## Risks / Trade-offs
 
 - O telefone publicado pode ser copiado por robôs. Tirar o telefone do site passa pela aprovação, como qualquer mudança do perfil.
+- Tirar a foto do site também passa pela aprovação. O portal não confere se a pessoa da foto é o guia: quem aprova confere.
 - A quilometragem é digitada e pode estar errada. Quem aprova confere.
 - As coordenadas ocultas continuam no banco e nas cópias de segurança. Quem já as viu enquanto eram públicas continua com elas.
