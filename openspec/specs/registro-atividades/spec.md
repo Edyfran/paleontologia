@@ -10,7 +10,7 @@ Permite saber quem fez cada alteração no portal, em qualquer seção, e não s
 
 O portal DEVE (MUST) registrar toda ação que cria, altera, exclui, publica, aprova ou recusa algo pelo painel, com a pessoa, a ação, o item e a data e hora.
 
-Origem: decidido; os campos item, data e hora são implícitos
+Origem: decidido; os campos item, data e hora são implícitos; dizer o número pelo rótulo é escolha do assistente, aberta a mudança
 
 #### Scenario: Aprovação
 
@@ -95,7 +95,7 @@ Origem: escolha do projeto, aberta a mudança
 
 ### Requirement: Log sem senha nem conteúdo
 
-O log não DEVE (MUST NOT) guardar senhas nem o texto do conteúdo, só os nomes dos campos que mudaram.
+O log não DEVE (MUST NOT) guardar senhas nem o texto do conteúdo, só os nomes dos campos que mudaram. No infográfico, o nome é o rótulo do número.
 
 Origem: escolha do projeto, aberta a mudança
 

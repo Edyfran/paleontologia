@@ -100,6 +100,26 @@ def test_pagina_inicial_sem_arquivos_de_terceiros(client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "endereco",
+    ["/", "/turismo/", "/modelos-3d/", "/acoes/", "/artesanato/", "/entrar/"],
+)
+def test_htmx_nao_vem_em_pagina_que_nao_o_usa(client, endereco):
+    """Requisito "HTMX só onde é usado", cenário "Página sem HTMX"."""
+    html = client.get(endereco).content.decode()
+
+    assert ("htmx" in html) is bool(re.search(r"\shx-[a-z]", html))
+
+
+def test_htmx_carregado_so_pelo_molde_que_o_usa():
+    """Requisito "HTMX só onde é usado": vale também para as telas do painel."""
+    for molde in (RAIZ / "templates").rglob("*.html"):
+        texto = molde.read_text(encoding="utf-8")
+        if "htmx.min.js" in texto:
+            assert re.search(r"\shx-[a-z]", texto), molde.name
+
+
+@pytest.mark.django_db
 def test_verificacao_de_saude_banco_no_ar(client):
     """Requisito "Verificação de saúde", cenário "Banco no ar"."""
     assert client.get("/saude/").status_code == 200
