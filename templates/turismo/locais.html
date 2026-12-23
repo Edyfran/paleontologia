@@ -1,9 +1,17 @@
-{% extends "publico.html" %}
+{% extends "interna.html" %}
+{% load static %}
 
 {% block titulo %}Turismo - Bacia do Rio do Peixe{% endblock %}
 
+{% block migalhas %}
+  <li><span aria-current="page">Turismo</span></li>
+{% endblock %}
+
+{% block titulo_pagina %}Locais para visitar{% endblock %}
+
+{% block intro %}<p class="texto-intro mt-4">Sítios, pontos turísticos e restaurantes de Sousa e da região.</p>{% endblock %}
+
 {% block publico %}
-  <h1 class="font-display text-titulo-3 font-extrabold">Turismo: locais para visitar</h1>
   {% include "turismo/_abas.html" with aba="locais" %}
   <nav aria-label="Filtrar por tipo">
     <ul class="flex flex-wrap gap-x-4 gap-y-1">
@@ -13,11 +21,16 @@
       {% endfor %}
     </ul>
   </nav>
-  <ul class="grid gap-3 sm:grid-cols-2">
+  <ul class="grade">
     {% for local in pagina %}
-      <li class="min-w-0 rounded-box bg-base-200 p-4 wrap-anywhere">
-        <h2 class="text-lg font-bold"><a class="link" href="{% url 'turismo:local' local.slug %}">{{ local.nome }}</a></h2>
-        <p class="text-sm">{{ local.get_tipo_display }}</p>
+      <li>
+        <div class="cartao">
+          <div class="cartao-midia"><img src="{% if local.tipo == 'sitio' %}{% static 'paginas/ilustra-pegadas.svg' %}{% elif local.tipo == 'restaurante' %}{% static 'paginas/ilustra-estratos.svg' %}{% else %}{% static 'paginas/ilustra-caatinga.svg' %}{% endif %}" alt="" width="400" height="300" loading="lazy"></div>
+          <div class="cartao-corpo">
+            <p class="selo">{{ local.get_tipo_display }}</p>
+            <h2 class="cartao-titulo"><a class="cartao-link" href="{% url 'turismo:local' local.slug %}">{{ local.nome }}</a></h2>
+          </div>
+        </div>
       </li>
     {% empty %}
       <li>{% if tipo %}Nenhum local deste tipo ainda. Veja <a class="link" href="{% url 'turismo:locais' %}">todos os locais</a>.{% else %}Nenhum local publicado ainda.{% endif %}</li>

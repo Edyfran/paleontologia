@@ -190,6 +190,12 @@ ruff format --check .
 python manage.py makemigrations --check --dry-run
 ```
 
+## Páginas públicas
+
+- Página nova: estenda `interna.html`, que traz cabeçalho, faixa de título e rodapé, e preencha `migalhas`, `titulo_pagina`, `intro` (opcional) e `publico`. Os estilos estão em `frontend/src/site.css`.
+- Seção nova no menu: acrescente em `templates/_menu.html`. Vale para o computador, o celular e o rodapé.
+- Os desenhos saem de `frontend/gerar-desenhos.mjs`. Se mudar um, rode `node gerar-desenhos.mjs` em `frontend/` (Node 22.18 ou mais novo) e envie o resultado junto.
+
 ## CSS e fontes fora do Docker
 
 Precisa de Node 22.

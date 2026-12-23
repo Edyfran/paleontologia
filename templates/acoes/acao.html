@@ -1,20 +1,32 @@
-{% extends "publico.html" %}
+{% extends "interna.html" %}
 
 {% block titulo %}{{ acao.titulo }} - {{ area.nome }}{% endblock %}
 
+{% block migalhas %}
+  <li><a href="{% url 'acoes:areas' %}">Ações</a></li>
+  <li><a href="{% url 'acoes:lista' area.slug %}">{{ area.nome }}</a></li>
+  <li><span aria-current="page">{{ acao.titulo }}</span></li>
+{% endblock %}
+
+{% block classe_titulo %}{% if acao.titulo|length > 40 %}cab-titulo-longo{% endif %}{% endblock %}
+
+{% block titulo_pagina %}{{ acao.titulo }}{% endblock %}
+
+{% block intro %}
+  <p class="meta mt-4">
+    <span>{% include "_icone.html" with nome="calendario" classe="h-4 w-4" only %}<time datetime="{{ acao.data|date:'Y-m-d' }}">{{ acao.data|date:"d/m/Y" }}</time></span>
+    <span>{% include "_icone.html" with nome="local" classe="h-4 w-4" only %}{{ acao.local }}</span>
+  </p>
+{% endblock %}
+
 {% block publico %}
-  <p><a class="link inline-block py-1" href="{% url 'acoes:lista' area.slug %}">Ações de {{ area.nome }}</a></p>
-  <div class="wrap-anywhere">
-    <h1 class="font-display text-titulo-3 font-extrabold">{{ acao.titulo }}</h1>
-    <p class="text-sm font-bold text-secondary"><time datetime="{{ acao.data|date:'Y-m-d' }}">{{ acao.data|date:"d/m/Y" }}</time> · {{ acao.local }}</p>
-  </div>
-  <div class="wrap-anywhere">{{ acao.relato|linebreaks }}</div>
+  <div class="prosa">{{ acao.relato|linebreaks }}</div>
   {% if acao.prontas %}
-    <ul class="grid gap-3 sm:grid-cols-2">
+    <ul class="grade">
       {% for foto in acao.prontas %}
-        <li class="overflow-hidden rounded-box bg-base-200">
+        <li class="foto">
           <a href="{% url 'acoes:foto' foto.pk %}">
-            <img class="aspect-4/3 w-full object-contain" src="{% url 'acoes:foto' foto.pk %}" alt="{{ foto.descricao }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+            <img src="{% url 'acoes:foto' foto.pk %}" alt="{{ foto.descricao }}"{% if not forloop.first %} loading="lazy"{% endif %}>
           </a>
         </li>
       {% endfor %}

@@ -1,0 +1,1 @@
+<li><a href="{{ endereco }}"{% if classe %} class="{{ classe }}"{% endif %}{% if request.resolver_match.app_name == secao %} aria-current="{% if request.path == endereco %}page{% else %}true{% endif %}"{% endif %}>{{ rotulo }}</a></li>
