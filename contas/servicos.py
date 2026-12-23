@@ -71,7 +71,9 @@ def salvar_permissoes(autor, pessoa, *, pode_modelos_3d, pode_infografico, is_ac
     """
     travados = {
         u.pk: u
-        for u in Usuario.objects.select_for_update()
+        # `no_key`: gravar um registro trava o autor pela chave estrangeira, e as
+        # duas travas precisam conviver.
+        for u in Usuario.objects.select_for_update(no_key=True)
         .filter(Q(is_superuser=True) | Q(pk=pessoa.pk))
         .order_by("pk")
     }

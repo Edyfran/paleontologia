@@ -36,7 +36,7 @@ O painel já tem login, papéis, cadastro de pessoas e aprovação de perfis. Ro
 - **Sem seção**, o registro só aparece para o administrador do portal.
 - **Tela `/painel/registros/`**, só por GET (outro método responde 405): os mais novos primeiro, 50 por página (`?page=`), com data e hora de Fortaleza, pessoa, ação, item, detalhe e seção. Página fora do intervalo mostra a última. Sem login, vai para `/entrar/`. Quem não administra nada recebe 403. O link "Registros" aparece no menu só para quem pode ver.
 - **Sem edição:** não há endereço para alterar ou apagar, e o modelo não é registrado em nenhum admin.
-- **Guarda:** nada é apagado antes de um ano. O comando `python manage.py apagar_registros_antigos` apaga os que têm mais de 365 dias e diz quantos foram. Ele não roda sozinho: agendar é passo da instalação no servidor.
+- **Guarda:** nada é apagado antes de um ano. O comando `python manage.py apagar_registros_antigos` apaga os que têm mais de 366 dias (para um ano bissexto não perder um dia) e diz quantos foram. Ele não roda sozinho: agendar é passo da instalação no servidor.
 
 ## Risks / Trade-offs
 
