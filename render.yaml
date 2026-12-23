@@ -1,0 +1,50 @@
+# Portal de TESTE no Render, no plano grátis. Tudo é apagado a cada subida.
+# O servidor definitivo usa o compose.yaml. Passo a passo em docs/desenvolvimento.md.
+services:
+  - type: web
+    name: portal-paleontologico-teste
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: portal-django
+    autoDeployTrigger: "off"
+    dockerCommand: sh docker/render.sh
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: portal-paleontologico-teste-banco
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: portal-paleontologico-teste-banco
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: portal-paleontologico-teste-banco
+          property: password
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: portal-paleontologico-teste-banco
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: portal-paleontologico-teste-banco
+          property: port
+      # Os dados e as contas de teste, criados na subida.
+      - key: PORTAL_EXEMPLOS
+        value: "1"
+      # Não há Nginx: o Django entrega o CSS e o JavaScript.
+      - key: PORTAL_ESTATICOS
+        value: "1"
+      # Deixa a subida apagar o banco inteiro. Nunca ligue em outro portal.
+      - key: PORTAL_DESCARTAVEL
+        value: "1"
+
+databases:
+  - name: portal-paleontologico-teste-banco
+    plan: free
+    region: virginia
+    # Só os serviços do próprio Render alcançam o banco.
+    ipAllowList: []

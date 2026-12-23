@@ -57,6 +57,10 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+# Só onde não há Nginx: o portal de teste do Render (render.yaml).
+if os.environ.get("PORTAL_ESTATICOS") == "1":
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -137,6 +141,8 @@ MAPA_CREDITO = os.environ.get("PORTAL_MAPA_CREDITO") or (
 
 # Deixa `carregar_exemplos` rodar. Só em portal de teste.
 EXEMPLOS = os.environ.get("PORTAL_EXEMPLOS") == "1"
+# Deixa `recomecar_do_zero` apagar o banco inteiro. Só no portal de teste do Render.
+DESCARTAVEL = os.environ.get("PORTAL_DESCARTAVEL") == "1"
 # Criada e esvaziada por docker/entrada.sh. Sem ela, vale a pasta do sistema.
 _TEMPORARIOS = MEDIA_ROOT / "temporarios"
 FILE_UPLOAD_TEMP_DIR = _TEMPORARIOS if _TEMPORARIOS.is_dir() else None
