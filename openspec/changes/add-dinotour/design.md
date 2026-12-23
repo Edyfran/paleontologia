@@ -11,7 +11,7 @@ Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos
 **Non-Goals:**
 
 - Converter vídeo, tirar quadro de vídeo ou reescrever o arquivo.
-- Mapa dentro do portal, óculos de realidade virtual e girar movendo o celular.
+- Mapa dos sítios e óculos de realidade virtual, que vêm em issues próprias, e girar movendo o celular.
 - Trazer os dados do Dinotour antigo e redirecionar o endereço dele.
 - Vídeo ou foto em 3D (estereoscópico) ou que não cubra a esfera inteira.
 
@@ -27,11 +27,11 @@ Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos
 - **`Midia`**: `id` UUID, `sitio`, `tipo` (`video360`, `foto360`, `foto`), `titulo` (até 120, obrigatório, porque é também o texto para quem não enxerga), `arquivo` (só nas fotos), `largura`, `altura`, `criado_em`. Aparecem na ordem de envio. Até 40 por sítio.
 - **`Versao`** (de um vídeo): `id` UUID, `midia`, `classe`, `arquivo`, `largura`, `altura`, `codec`, `bytes`, `duracao` (segundos), `tem_local`. Única por mídia e classe.
 - **`Envio`** (vídeo em andamento): `id` UUID, `midia` (um por mídia), `quem`, `tamanho`, `recebido`, `criado_em`, `atualizado_em`.
-- `turismo.Local` ganha `sitio` (opcional; fica vazio se o sítio for excluído). Um sítio pode ter mais de um local.
+- `turismo.Local` ganha `sitio` (opcional; fica vazio se o sítio for excluído). **Só o local do tipo `sitio` pode ter essa ligação**, decisão do usuário em 2026-12-23: o formulário recusa a ligação em outro tipo, também ao mudar o tipo de um local já ligado, e o banco tem a mesma regra. Um sítio pode ter mais de um local.
 
 ### Versões de um vídeo
 
-**Escolha do coordenador em 2026-12-23, aberta a mudança pelo usuário:** além do 8K, cada vídeo aceita uma versão 4K e uma leve, opcionais. A classe não é escolhida por quem envia. O servidor a tira da largura:
+**Decidido pelo usuário em 2026-12-23:** além do 8K, cada vídeo aceita uma versão 4K e uma leve, opcionais. A classe não é escolhida por quem envia. O servidor a tira da largura:
 
 | `classe` | Nome na tela | Largura |
 | --- | --- | --- |
@@ -59,10 +59,10 @@ Login, log, envio de imagens (`catalogo.imagens.processar`), entrega de arquivos
 
 Um vídeo 8K de 2 minutos tem mais de 1 GB. Em um pedido só, qualquer queda perderia tudo. Por isso o navegador o manda em partes de 8 MB (`js/envio.js`), e o envio de vídeo exige JavaScript, o que a tela avisa. O resto do cadastro funciona sem.
 
-1. `POST /painel/dinotour/midias/<uuid>/envio/` com `tamanho` (bytes) começa, ou retoma: se já há um envio desta mídia, da mesma pessoa e do mesmo tamanho, continua de onde parou; se for diferente, o antigo é apagado e começa outro. Se for de outra pessoa e tiver recebido algo nos últimos 10 minutos, responde 409.
+1. `POST /painel/dinotour/midias/<uuid>/envio/` com `tamanho` (bytes) começa, ou retoma: se já há um envio desta mídia, da mesma pessoa e do mesmo tamanho, continua de onde parou; se for diferente, o antigo é apagado e começa outro. Se for de outra pessoa e tiver começado ou recebido algo nos últimos 10 minutos, responde 409.
 2. `POST /painel/dinotour/envios/<uuid>/?inicio=<n>`, com a parte no corpo (`application/octet-stream`, até 8 MB). `inicio` precisa ser igual ao `recebido`, senão responde 409 com o `recebido` certo, e o navegador continua dali. Duas partes ao mesmo tempo: uma entra, a outra recebe 409. O que passar do tamanho combinado é recusado. Só quem começou o envio manda partes.
 3. Na última parte, o servidor confere o vídeo. Se valer, o arquivo é movido para `media/dinotour/` com nome sorteado, a `Versao` é criada e o envio some. Se não, o envio e o arquivo são apagados, e a resposta é 400 com o motivo.
-4. `POST /painel/dinotour/envios/<uuid>/cancelar/` apaga tudo.
+4. `POST /painel/dinotour/envios/<uuid>/cancelar/` apaga tudo. Pode ser feito por qualquer pessoa que administre o Dinotour.
 
 - **Respostas em JSON:** `{"envio": "<uuid>", "recebido": n, "parte": 8388608}` no começo, `{"recebido": n, "pronto": false}` a cada parte, `{"recebido": n, "pronto": true, "classe": "8k"}` no fim e `{"erro": "..."}` nas recusas.
 - **Limites:** até 2 GiB por arquivo, e o disco precisa ficar com 10 GB livres depois dele; senão, 400 com o motivo já no passo 1. Até 3 envios abertos por pessoa.
@@ -80,7 +80,7 @@ Um vídeo 8K de 2 minutos tem mais de 1 GB. Em um pedido só, qualquer queda per
 
 ### Coordenadas ocultas
 
-- O sítio tem as coordenadas **escondidas** se a opção dele estiver ligada ou se algum local ligado a ele as ocultar. O local, se a opção dele estiver ligada ou se o sítio dele as ocultar. Senão, uma página mostraria o que a outra esconde. A regra fica em uma função só, usada pelas duas páginas, e o painel avisa quando a causa é o outro cadastro.
+- O sítio tem as coordenadas **escondidas** se a opção dele estiver ligada ou se algum local ligado a ele as ocultar. O local, se a opção dele estiver ligada ou se o sítio dele as tiver escondidas, inclusive por causa de outro local. Senão, uma página mostraria o que a outra esconde. A regra fica em uma função só, usada pelas duas páginas, e o painel avisa quando a causa é o outro cadastro.
 - **O vídeo é publicado como veio e pode trazer a localização gravada.** Enquanto o sítio tiver as coordenadas escondidas, a versão com `tem_local` não aparece na página nem é entregue (404), e o painel diz por quê. As fotos são regravadas sem metadados.
 - Páginas, fotos e vídeos saem com `Cache-Control: no-cache`, para a mudança valer no pedido seguinte.
 
@@ -104,7 +104,7 @@ Um vídeo 8K de 2 minutos tem mais de 1 GB. Em um pedido só, qualquer queda per
 - Formulário do sítio com `versao` antiga volta com o aviso e nada é gravado, como no local.
 - **Entrega:** o Nginx entrega fotos e vídeos por `X-Accel-Redirect` para `/_enviados/dinotour/`, endereço interno que só alcança `media/dinotour/`, com pedido de trecho (`Range`), que o vídeo exige, `nosniff` e até 40 ao mesmo tempo por endereço de rede. Sem o Nginx, o Django entrega o arquivo inteiro.
 - Menu público e página inicial: "Dinotour". Menu do painel: "Dinotour" para quem pode.
-- **Local do turismo:** o formulário ganha `sitio` (opcional), e a página do local, o botão "Passeio 360". Sem sítio, nada aparece.
+- **Local do turismo:** o formulário ganha `sitio` (opcional), e a página do local, o botão "Passeio 360". O campo avisa que só vale para o tipo Sítio. Sem sítio, nada aparece.
 
 ### Visão 360
 

@@ -77,7 +77,7 @@ Origem: decidido
 
 Cada vídeo DEVE (MUST) aceitar também uma versão 4K e uma leve, opcionais. O player DEVE (MUST) abrir em uma versão adequada ao aparelho, e o 8K, quando houver outra versão, só por escolha de quem assiste.
 
-Origem: sugestão adotada em 2026-12-23, aberta a mudança
+Origem: decidido
 
 #### Scenario: Com versões menores
 
@@ -118,7 +118,7 @@ Origem: decidido
 
 Os vídeos 360 DEVE (MUST) tocar em um player do próprio portal, sem depender do YouTube.
 
-Origem: ligação
+Origem: decidido
 
 #### Scenario: Assistir
 

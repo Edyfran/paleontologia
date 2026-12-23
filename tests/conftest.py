@@ -916,3 +916,386 @@ def retrato_das_acoes(pasta):
         {c: c.read_bytes() for c in arquivos_no_disco(pasta)},
         itens_do_log(),
     )
+
+
+# Apoio aos testes do Dinotour (mudança add-dinotour, issue #10). Os modelos e
+# módulos novos são importados dentro das funções. Nenhum vídeo nem foto real:
+# o MP4 é montado aqui, caixa por caixa, e as fotos são geradas pelo Pillow.
+
+PAINEL_DINOTOUR = "/painel/dinotour/"
+NOVO_SITIO = "/painel/dinotour/novo/"
+DINOTOUR = "/dinotour/"
+# docs/spherical-video-rfc.md, do google/spatial-media.
+UUID_V1 = bytes.fromhex("ffcc8263f8554a938814587a02521fdd")
+PARTE = 8 * 1024 * 1024
+
+
+def caixa(tipo, *conteudo, largo=False):
+    """Uma caixa de MP4. Com `largo`, o tamanho vai em 64 bits."""
+    corpo = b"".join(conteudo)
+    tipo = tipo if isinstance(tipo, bytes) else tipo.encode("latin-1")
+    if largo:
+        return (
+            (1).to_bytes(4, "big") + tipo + (16 + len(corpo)).to_bytes(8, "big") + corpo
+        )
+    return (8 + len(corpo)).to_bytes(4, "big") + tipo + corpo
+
+
+def _n(valor, bytes_=4):
+    return int(valor).to_bytes(bytes_, "big")
+
+
+def _cheia(tipo, *conteudo, versao=0, marcas=0):
+    """FullBox: versão e marcas antes do conteúdo."""
+    return caixa(tipo, _n(versao, 1), _n(marcas, 3), *conteudo)
+
+
+_MATRIZ = b"".join(_n(v) for v in (0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000))
+
+
+def st3d(modo=0):
+    return _cheia("st3d", _n(modo, 1))
+
+
+def projecao_equi(cortes=(0, 0, 0, 0)):
+    """Cortes de cima, baixo, esquerda e direita, em ponto fixo 0.32."""
+    return _cheia("equi", *[_n(c) for c in cortes])
+
+
+def projecao_cubo():
+    return _cheia("cbmp", _n(0), _n(0))
+
+
+def projecao_malha():
+    return _cheia("mshp", _n(0), b"raw ", caixa("mesh", bytes(16)))
+
+
+def sv3d(dados=None):
+    """Metadata V2. `dados` é a caixa da projeção; `b""` deixa o `proj` sem ela."""
+    return caixa(
+        "sv3d",
+        _cheia("svhd", b"teste\0"),
+        caixa(
+            "proj",
+            _cheia("prhd", _n(0), _n(0), _n(0)),
+            projecao_equi() if dados is None else dados,
+        ),
+    )
+
+
+def xml_v1(spherical="true", projecao="equirectangular", stereo=None, antes=""):
+    modo = f"<GSpherical:StereoMode>{stereo}</GSpherical:StereoMode>" if stereo else ""
+    return (
+        f'<?xml version="1.0"?>{antes}<rdf:SphericalVideo '
+        'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
+        'xmlns:GSpherical="http://ns.google.com/videos/1.0/spherical/">'
+        f"<GSpherical:Spherical>{spherical}</GSpherical:Spherical>"
+        "<GSpherical:Stitched>true</GSpherical:Stitched>"
+        "<GSpherical:StitchingSoftware>teste</GSpherical:StitchingSoftware>"
+        f"<GSpherical:ProjectionType>{projecao}</GSpherical:ProjectionType>"
+        f"{modo}</rdf:SphericalVideo>"
+    )
+
+
+def uuid_v1(xml=None, identificador=UUID_V1):
+    """Metadata V1: vai dentro do `trak`."""
+    return caixa("uuid", identificador, (xml or xml_v1()).encode())
+
+
+def _faixa(numero, manipulador, entrada, largura=0, altura=0, extras=()):
+    cabecalho_de_midia = {
+        b"vide": _cheia("vmhd", bytes(8), marcas=1),
+        b"soun": _cheia("smhd", bytes(4)),
+    }.get(manipulador, _cheia("nmhd"))
+    tkhd = _cheia(
+        "tkhd",
+        _n(0) + _n(0) + _n(numero) + _n(0) + _n(1000),
+        bytes(8),
+        _n(0, 2) + _n(0, 2) + _n(0x100 if manipulador == b"soun" else 0, 2) + _n(0, 2),
+        _MATRIZ,
+        _n(largura << 16) + _n(altura << 16),
+        marcas=3,
+    )
+    mdhd = _cheia(
+        "mdhd", _n(0) + _n(0) + _n(1000) + _n(1000) + _n(0x55C4, 2) + _n(0, 2)
+    )
+    hdlr = _cheia("hdlr", _n(0), manipulador, bytes(12), b"faixa\0")
+    stbl = caixa(
+        "stbl",
+        _cheia("stsd", _n(1), entrada),
+        _cheia("stts", _n(0)),
+        _cheia("stsc", _n(0)),
+        _cheia("stsz", _n(0), _n(0)),
+        _cheia("stco", _n(0)),
+    )
+    dinf = caixa("dinf", _cheia("dref", _n(1), _cheia("url ", marcas=1)))
+    minf = caixa("minf", cabecalho_de_midia, dinf, stbl)
+    return caixa("trak", tkhd, caixa("mdia", mdhd, hdlr, minf), *extras)
+
+
+def entrada_de_video(codec, largura, altura, extras=()):
+    """VisualSampleEntry, com as caixas extras depois da configuração do codec."""
+    configuracao = {"avc1": "avcC", "avc3": "avcC", "hvc1": "hvcC", "hev1": "hvcC"}
+    return caixa(
+        codec,
+        bytes(6) + _n(1, 2) + bytes(16),
+        _n(largura, 2) + _n(altura, 2),
+        _n(0x480000) + _n(0x480000) + _n(0) + _n(1, 2),
+        bytes(32),
+        _n(24, 2) + _n(0xFFFF, 2),
+        caixa(configuracao.get(codec, "vpcC"), bytes([1, 66, 0, 30, 0xFF, 0xE0, 0])),
+        *extras,
+        caixa("pasp", _n(1) + _n(1)),
+    )
+
+
+def faixa_de_dados(tipo, manipulador=None, numero=3):
+    """Faixa que não é de vídeo nem de áudio, como `camm` e `gpmd`."""
+    entrada = caixa(tipo, bytes(6) + _n(1, 2))
+    return _faixa(numero, (manipulador or tipo).encode(), entrada)
+
+
+def faixa_de_audio(numero=2, extras=()):
+    entrada = caixa(
+        "mp4a",
+        bytes(6) + _n(1, 2) + bytes(8) + _n(2, 2) + _n(16, 2) + bytes(4),
+        _n(48000 << 16),
+    )
+    return _faixa(numero, b"soun", entrada, extras=extras)
+
+
+def montar_mp4(
+    largura=7680,
+    altura=3840,
+    codec="avc1",
+    na_descricao=None,
+    no_trak=(),
+    no_moov=(),
+    videos=1,
+    audio=True,
+    duracao=120,
+    mvhd_versao=0,
+    mdat=bytes(64),
+    moov_no_fim=False,
+    largas=False,
+    antes=b"",
+    sem=(),
+):
+    """Um MP4 pequeno. Sem dizer nada: 8K, H.264, com metadata 360 V2.
+
+    `na_descricao` troca as caixas 360 da descrição da faixa (padrão: `sv3d`).
+    `sem` tira "moov" ou "mdat". `largas` usa tamanhos de 64 bits.
+    """
+    na_descricao = (sv3d(),) if na_descricao is None else na_descricao
+    escala = 1000
+    tempo = 8 if mvhd_versao else 4
+    mvhd = _cheia(
+        "mvhd",
+        bytes(tempo) + bytes(tempo) + _n(escala) + _n(duracao * escala, tempo),
+        _n(0x10000) + _n(0x100, 2) + bytes(10),
+        _MATRIZ,
+        bytes(24),
+        _n(9),
+        versao=mvhd_versao,
+    )
+    faixas = [
+        _faixa(
+            1 + n,
+            b"vide",
+            entrada_de_video(codec, largura, altura, na_descricao),
+            largura,
+            altura,
+            no_trak,
+        )
+        for n in range(videos)
+    ]
+    if audio:
+        faixas.append(faixa_de_audio())
+    partes = {
+        "moov": caixa("moov", mvhd, *faixas, *no_moov, largo=largas),
+        "mdat": caixa("mdat", mdat, largo=largas),
+    }
+    ordem = ("mdat", "moov") if moov_no_fim else ("moov", "mdat")
+    ftyp = caixa("ftyp", b"isom", _n(0x200), b"isomiso2mp41")
+    return ftyp + antes + b"".join(partes[p] for p in ordem if p not in sem)
+
+
+def campo_de(resultado, nome):
+    """O design não diz se `mp4.conferir` devolve dicionário ou objeto."""
+    return resultado[nome] if isinstance(resultado, dict) else getattr(resultado, nome)
+
+
+@pytest.fixture
+def disco(monkeypatch):
+    """Espaço livre em disco controlado: os testes não dependem da máquina.
+
+    `disco.livre` é em bytes. `os.statvfs` é a base de `shutil.disk_usage`.
+    """
+    from types import SimpleNamespace
+
+    estado = SimpleNamespace(livre=10**12)
+
+    def statvfs(_caminho):
+        blocos = estado.livre // 4096
+        return SimpleNamespace(
+            f_bsize=4096,
+            f_frsize=4096,
+            f_blocks=10**12,
+            f_bfree=blocos,
+            f_bavail=blocos,
+        )
+
+    monkeypatch.setattr(os, "statvfs", statvfs, raising=False)
+    return estado
+
+
+def criar_sitio(nome="Vale dos Dinossauros", **campos):
+    """Grava o sítio direto no banco."""
+    from dinotour.models import Sitio
+
+    valores = {
+        "nome": nome,
+        "slug": f"{slugify(nome)[:50]}-{secrets.token_hex(3)}",
+        "latitude": LATITUDE,
+        "longitude": LONGITUDE,
+    }
+    return Sitio.objects.create(**(valores | campos))
+
+
+def criar_video(sitio, titulo="Trilha das pegadas"):
+    from dinotour.models import Midia
+
+    return Midia.objects.create(sitio=sitio, tipo="video360", titulo=titulo)
+
+
+def _gravar_no_dinotour(pasta, sufixo, conteudo):
+    (Path(pasta) / "dinotour").mkdir(parents=True, exist_ok=True)
+    nome = f"dinotour/{secrets.token_hex(16)}.{sufixo}"
+    (Path(pasta) / nome).write_bytes(conteudo)
+    return nome
+
+
+def versao_pronta(pasta, midia, classe="8k", tem_local=False):
+    """Versão gravada direto no banco, com o arquivo, sem passar pelo envio."""
+    from dinotour.models import Versao
+
+    largura = {"8k": 7680, "4k": 3840, "leve": 1920}[classe]
+    conteudo = montar_mp4(largura, largura // 2, mdat=secrets.token_bytes(32))
+    return Versao.objects.create(
+        midia=midia,
+        classe=classe,
+        arquivo=_gravar_no_dinotour(pasta, "mp4", conteudo),
+        largura=largura,
+        altura=largura // 2,
+        codec="avc1",
+        bytes=len(conteudo),
+        duracao=120,
+        tem_local=tem_local,
+    )
+
+
+def foto_do_sitio(pasta, sitio, tipo="foto", titulo="Pegada de perto"):
+    from dinotour.models import Midia
+
+    conteudo = bytes_de_imagem(tamanho=(20, 10))
+    return Midia.objects.create(
+        sitio=sitio,
+        tipo=tipo,
+        titulo=titulo,
+        arquivo=_gravar_no_dinotour(pasta, "jpg", conteudo),
+        largura=20,
+        altura=10,
+    )
+
+
+def url_da_foto(midia):
+    return f"/dinotour/fotos/{midia.pk}.jpg"
+
+
+def url_da_versao(versao):
+    return f"/dinotour/videos/{versao.pk}.mp4"
+
+
+def pagina_do_sitio(sitio):
+    return f"/dinotour/{sitio.slug}/"
+
+
+def url_de_comecar(midia):
+    return f"{PAINEL_DINOTOUR}midias/{getattr(midia, 'pk', midia)}/envio/"
+
+
+def url_de_envio(envio):
+    return f"{PAINEL_DINOTOUR}envios/{envio}/"
+
+
+def comecar_envio(client, midia, tamanho):
+    with efetivando():
+        return client.post(url_de_comecar(midia), {"tamanho": tamanho})
+
+
+def mandar_parte(client, envio, inicio, parte):
+    with efetivando():
+        return client.post(
+            f"{url_de_envio(envio)}?inicio={inicio}",
+            parte,
+            content_type="application/octet-stream",
+        )
+
+
+def cancelar_envio(client, envio):
+    with efetivando():
+        return client.post(f"{url_de_envio(envio)}cancelar/")
+
+
+def enviar_video(client, midia, conteudo, parte=PARTE):
+    """Começa (ou retoma) o envio e manda tudo. Devolve a última resposta."""
+    resposta = comecar_envio(client, midia, len(conteudo))
+    assert resposta.status_code in (200, 201), (resposta.status_code, resposta.content)
+    envio, inicio = resposta.json()["envio"], resposta.json()["recebido"]
+    while True:
+        resposta = mandar_parte(
+            client, envio, inicio, conteudo[inicio : inicio + parte]
+        )
+        inicio += parte
+        if resposta.status_code != 200 or inicio >= len(conteudo):
+            return resposta
+
+
+def xmp_360(projecao="equirectangular", como_elemento=False, extra="", **medidas):
+    """XMP de foto panorâmica (GPano). `medidas` são os campos de corte."""
+    campos = {"ProjectionType": projecao} | medidas
+    atributos = elementos = ""
+    for nome, valor in campos.items():
+        if como_elemento:
+            elementos += f"<GPano:{nome}>{valor}</GPano:{nome}>"
+        else:
+            atributos += f' GPano:{nome}="{valor}"'
+    return (
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/">'
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        '<rdf:Description rdf:about="" '
+        'xmlns:GPano="http://ns.google.com/photos/1.0/panorama/" '
+        'xmlns:exif="http://ns.adobe.com/exif/1.0/"'
+        f"{atributos}>{elementos}{extra}</rdf:Description></rdf:RDF></x:xmpmeta>"
+    ).encode()
+
+
+def foto_360(tamanho=(200, 100), xmp=..., **opcoes):
+    return bytes_de_imagem(
+        tamanho=tamanho, xmp=xmp_360() if xmp is ... else xmp, **opcoes
+    )
+
+
+def enviar_foto_360(client, sitio, conteudo=None, tipo="foto360", titulo="Mirante"):
+    """POST do formulário de foto (normal ou 360). Sem `titulo`, o campo não vai."""
+    dados = {"tipo": tipo, "foto": arquivo_enviado(conteudo or foto_360())}
+    if titulo is not None:
+        dados["titulo"] = titulo
+    with efetivando():
+        return client.post(f"{PAINEL_DINOTOUR}{sitio.pk}/fotos/", dados, follow=False)
+
+
+def no_dinotour(client, caminho, dados=None, **extra):
+    """POST em um endereço do painel, rodando o que ficou para depois do commit."""
+    with efetivando():
+        return client.post(PAINEL_DINOTOUR + caminho, dados or {}, **extra)

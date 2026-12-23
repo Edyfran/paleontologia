@@ -32,7 +32,6 @@ Depende de `add-login-permissoes`. O login e o painel antigos em Flask deixam de
 
 ## Escolhas de projeto, abertas a mudança
 
-- Versões 4K e leve opcionais, com 8K só por escolha de quem assiste (coordenador, 2026-12-23). O usuário decidiu o 8K e ainda não respondeu sobre as menores.
 - Título obrigatório em cada mídia, que serve de texto para quem não enxerga.
 - Limite de 2 GiB por vídeo.
 
