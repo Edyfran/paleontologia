@@ -94,3 +94,20 @@ Origem: ligação
 
 - **WHEN** o visitante abre um vídeo 360 de um sítio
 - **THEN** o vídeo toca dentro do portal e ele consegue girar a visão
+
+### Requirement: Opção de ocultar as coordenadas
+
+Cada sítio DEVE (MUST) ter uma opção para ocultar as coordenadas, desligada por padrão.
+
+Origem: decidido
+
+#### Scenario: Cadastro novo
+
+- **WHEN** uma pessoa autorizada cadastra um sítio sem mexer na opção
+- **THEN** as coordenadas e o botão de rota aparecem para o público
+
+#### Scenario: Coordenadas ocultas
+
+- **WHEN** a opção de ocultar está ligada e um visitante abre a página
+- **THEN** a página não mostra as coordenadas, o ponto no mapa nem o botão de rota
+- **AND** as coordenadas não aparecem no código da página nem em outra resposta pública do portal

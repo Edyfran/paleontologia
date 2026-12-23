@@ -1,0 +1,134 @@
+from django.conf import settings
+from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+from django.utils import timezone
+
+
+class Usuario(AbstractUser):
+    """Usuário do portal."""
+
+    pode_modelos_3d = models.BooleanField("cuida da biblioteca 3D", default=False)
+    pode_infografico = models.BooleanField(
+        "edita os números do infográfico", default=False
+    )
+    deve_trocar_senha = models.BooleanField("precisa trocar a senha", default=False)
+    # Entra no hash da sessão: aumentar o número encerra todas as sessões abertas.
+    versao_sessao = models.PositiveIntegerField(
+        "versão da sessão", default=0, editable=False
+    )
+
+    class Meta(AbstractUser.Meta):
+        verbose_name = "usuário"
+        verbose_name_plural = "usuários"
+
+    def check_password(self, raw_password):
+        """Como o do Django, mas só atualiza o hash se a senha ainda for a lida.
+
+        Sem isso, uma entrada em andamento gravaria a senha antiga por cima da que
+        acabou de ser redefinida.
+        """
+        lida = self.password
+
+        def atualizar_hash(senha):
+            nova = make_password(senha)
+            if (
+                type(self)
+                .objects.filter(pk=self.pk, password=lida)
+                .update(password=nova)
+            ):
+                self.password = nova
+
+        return check_password(raw_password, lida, atualizar_hash)
+
+    def get_session_auth_hash(self):
+        return f"{self.versao_sessao}:{super().get_session_auth_hash()}"
+
+    def get_session_auth_fallback_hash(self):
+        for antigo in super().get_session_auth_fallback_hash():
+            yield f"{self.versao_sessao}:{antigo}"
+
+
+class TentativaErrada(models.Model):
+    """Senha errada, ou ainda sendo conferida. Vale por 15 minutos."""
+
+    # HMAC do nome de usuário em minúsculas, e não o nome.
+    conta = models.CharField("conta", max_length=64)
+    endereco = models.CharField("endereço", max_length=45)
+    quando = models.DateTimeField("quando", default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = "tentativa errada"
+        verbose_name_plural = "tentativas erradas"
+        indexes = [
+            models.Index(fields=["conta", "endereco", "quando"], name="tentativa_conta")
+        ]
+
+    def __str__(self):
+        return f"Tentativa em {self.quando:%d/%m/%Y %H:%M}"
+
+
+class Secao(models.Model):
+    slug = models.SlugField("identificador", unique=True)
+    nome = models.CharField("nome", max_length=60)
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name = "seção"
+        verbose_name_plural = "seções"
+
+    def __str__(self):
+        return self.nome
+
+
+class Vinculo(models.Model):
+    """Um papel que a pessoa tem em uma seção."""
+
+    class Papel(models.TextChoices):
+        ADMINISTRADOR = "administrador", "Administrador de seção"
+        ARTESAO = "artesao", "Artesão"
+        GUIA = "guia", "Guia"
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="vinculos",
+        verbose_name="pessoa",
+    )
+    papel = models.CharField("papel", max_length=20, choices=Papel.choices)
+    secao = models.ForeignKey(Secao, on_delete=models.PROTECT, verbose_name="seção")
+
+    class Meta:
+        ordering = ["secao__nome", "papel"]
+        verbose_name = "vínculo"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario", "papel", "secao"], name="vinculo_unico"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.get_papel_display()} ({self.secao})"
+
+    @property
+    def tem_perfil(self):
+        return self.papel in (self.Papel.ARTESAO, self.Papel.GUIA)
+
+
+class Perfil(models.Model):
+    """Dados públicos do artesão ou do guia. Só guarda o que foi aprovado."""
+
+    CAMPOS_ENVIO = ("nome_publico", "apresentacao")
+
+    vinculo = models.OneToOneField(
+        Vinculo, on_delete=models.CASCADE, related_name="perfil"
+    )
+    nome_publico = models.CharField("nome público", max_length=120, blank=True)
+    apresentacao = models.TextField("apresentação", max_length=2000, blank=True)
+
+    class Meta:
+        verbose_name = "perfil"
+        verbose_name_plural = "perfis"
+
+    def __str__(self):
+        return f"Perfil de {self.vinculo.usuario.get_username()}"

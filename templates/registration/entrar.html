@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block titulo %}Entrar - Painel do portal{% endblock %}
+
+{% block conteudo %}
+  <main class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 px-4 py-10">
+    <h1 class="font-display text-titulo-3 font-extrabold">Entrar no painel</h1>
+    {% include "painel/_mensagens.html" %}
+    <form method="post" class="flex flex-col gap-4" novalidate>
+      {% csrf_token %}
+      {% include "painel/_campos.html" %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn btn-primary">Entrar</button>
+    </form>
+    <p class="text-sm">Esqueceu a senha? Fale com quem fez o seu cadastro.</p>
+    <p><a class="link" href="{% url 'paginas:inicio' %}">Voltar ao site</a></p>
+  </main>
+{% endblock %}

@@ -24,12 +24,9 @@ Entra logo depois de `add-login-permissoes`. Toda funcionalidade seguinte precis
 
 ## Pendente
 
-- Quem pode ver o log.
-- Por quanto tempo ele fica guardado.
+Nada pendente.
 
 ## Sugestões sem resposta
 
-- Ninguém edita nem apaga o log pelo painel.
-- O administrador do portal vê tudo, e o da seção vê só o que é da seção dele.
 - Registrar também entradas no painel e tentativas recusadas.
 - Nunca gravar no log senha nem cópia de foto apagada, para não guardar o rosto que o borrão removeu.

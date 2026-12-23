@@ -1,0 +1,115 @@
+name: Portal
+
+on:
+  pull_request:
+    branches: [portal-django]
+  push:
+    branches: [portal-django]
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Instala as dependências
+        run: pip install -r requirements-dev.txt
+
+      # Com docker run, e não em "services", para a senha nascer na execução.
+      - name: Sobe o PostgreSQL com senha sorteada
+        run: |
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          echo "::add-mask::$DJANGO_SECRET_KEY"
+          {
+            echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
+            echo "DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY"
+          } >> "$GITHUB_ENV"
+          export POSTGRES_PASSWORD
+          docker run -d --name banco -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_DB -e POSTGRES_USER -e POSTGRES_PASSWORD \
+            postgres:18-alpine
+          for tentativa in $(seq 1 30); do
+            docker exec banco pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" && exit 0
+            sleep 2
+          done
+          docker logs banco
+          exit 1
+
+      - name: Estilo
+        run: ruff check .
+
+      - name: Formatação
+        run: ruff format --check .
+
+      - name: Migrações em dia
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Testes
+        run: pytest
+
+  imagem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Sobe os três contêineres com um banco novo e senhas sorteadas.
+      - name: Gera o .env com senhas sorteadas
+        run: |
+          DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          POSTGRES_SENHA_ADMIN="$(openssl rand -hex 24)"
+          echo "::add-mask::$DJANGO_SECRET_KEY"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          echo "::add-mask::$POSTGRES_SENHA_ADMIN"
+          umask 077
+          {
+            echo "DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY"
+            echo "POSTGRES_DB=portal"
+            echo "POSTGRES_USER=portal"
+            echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
+            echo "POSTGRES_SENHA_ADMIN=$POSTGRES_SENHA_ADMIN"
+          } > .env
+
+      - name: Sobe o Compose
+        run: docker compose up --build --detach --wait --wait-timeout 300
+
+      - name: A página inicial responde pelo nginx
+        run: curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8080/
+
+      - name: O usuário do portal não tem superpoderes
+        run: |
+          papel="$(docker compose exec -T banco psql -U postgres -d postgres -tAc \
+            "SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = 'portal'")"
+          echo "rolsuper|rolcreatedb|rolcreaterole = $papel"
+          test "$papel" = "f|f|f"
+          conectado="$(docker compose exec -T web python manage.py shell -v 0 -c \
+            "from django.db import connection as c; k = c.cursor(); k.execute('SELECT current_user'); print(k.fetchone()[0])")"
+          test "$conectado" = "portal"
+
+      - name: Logs, se algo falhar
+        if: failure()
+        run: docker compose logs
+
+      - name: Derruba o Compose
+        if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,59 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Pessoas{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Pessoas</h1>
+  {% if atalhos.cadastrar %}
+    <div class="flex flex-wrap gap-3">
+      <a class="btn btn-primary" href="{% url 'contas:nova_pessoa' %}">Cadastrar pessoa</a>
+      <a class="btn btn-outline" href="{% url 'contas:outro_papel' %}">Dar outro papel</a>
+    </div>
+  {% endif %}
+  <ul class="flex flex-col gap-3">
+    {% for linha in linhas %}
+      <li class="card bg-base-200">
+        <div class="card-body gap-3 p-4">
+          <h2 class="card-title flex-wrap wrap-anywhere">
+            {{ linha.pessoa.get_full_name|default:linha.pessoa.username }}
+            {% if not linha.pessoa.is_active %}<span class="badge badge-error">Conta desativada</span>{% endif %}
+            {% if linha.pessoa.deve_trocar_senha %}<span class="badge badge-warning">Ainda não trocou a senha</span>{% endif %}
+          </h2>
+          <p class="text-sm">Nome de usuário: <strong class="wrap-anywhere">{{ linha.pessoa.username }}</strong></p>
+          <ul class="flex flex-col gap-2">
+            {% if portal and linha.pessoa.is_superuser %}<li>Administrador do portal</li>{% endif %}
+            {% for vinculo, pode_tirar in linha.vinculos %}
+              <li class="flex flex-wrap items-center gap-3">
+                <span>{{ vinculo }}</span>
+                {% if pode_tirar %}
+                  <details>
+                    <summary class="btn btn-sm btn-ghost">Tirar papel<span class="sr-only"> {{ vinculo }} de {{ linha.pessoa.username }}</span></summary>
+                    <form method="post" action="{% url 'contas:remover_vinculo' vinculo.pk %}" class="flex flex-wrap items-center gap-2 py-2">
+                      {% csrf_token %}
+                      <p class="text-sm">O que estiver esperando aprovação será recusado.{% if vinculo.tem_perfil %} O perfil sai do site. O histórico do que foi enviado fica guardado.{% endif %}</p>
+                      <button type="submit" class="btn btn-sm btn-error">Confirmar retirada</button>
+                    </form>
+                  </details>
+                {% endif %}
+              </li>
+            {% empty %}
+              {% if not linha.pessoa.is_superuser %}<li class="text-sm">Sem papel.</li>{% endif %}
+            {% endfor %}
+          </ul>
+          {% if portal or linha.pode_redefinir %}
+            <div class="flex flex-wrap gap-2">
+              {% if portal %}
+                <a class="btn btn-sm btn-outline" href="{% url 'contas:permissoes' linha.pessoa.pk %}">Permissões<span class="sr-only"> de {{ linha.pessoa.username }}</span></a>
+              {% endif %}
+              {% if linha.pode_redefinir %}
+                <a class="btn btn-sm btn-outline" href="{% url 'contas:redefinir_senha' linha.pessoa.pk %}">Redefinir senha<span class="sr-only"> de {{ linha.pessoa.username }}</span></a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </li>
+    {% empty %}
+      <li>Ninguém cadastrado ainda.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

@@ -1,0 +1,20 @@
+# Só entra na imagem o que o Dockerfile usa.
+*
+!requirements.txt
+!manage.py
+!config
+!contas
+!aprovacao
+!paginas
+!registro
+!catalogo
+!templates
+!docker
+!frontend
+!src/styles/tema.css
+
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/*.py[cod]
+**/.env

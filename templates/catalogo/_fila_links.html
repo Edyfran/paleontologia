@@ -1,0 +1,7 @@
+<ul class="wrap-anywhere">
+  {% for url, da_web in valor %}
+    <li>{% if da_web %}<a class="link" href="{{ url }}" target="_blank" rel="noopener noreferrer nofollow">{{ url }}</a>{% else %}{{ url }}{% endif %}</li>
+  {% empty %}
+    <li>(vazio)</li>
+  {% endfor %}
+</ul>

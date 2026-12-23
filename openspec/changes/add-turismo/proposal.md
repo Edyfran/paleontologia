@@ -25,7 +25,7 @@ Depende de `add-login-permissoes`, onde está a aprovação dos roteiros. O link
 
 ## Pendente
 
-- Confirmar as coordenadas públicas. A regra RNF06 de `docs/planejamento-site.md` só permite mostrar coordenadas de geossítios abertos à visitação. Não publicar coordenadas antes dessa confirmação.
+- A regra RNF06 de `docs/planejamento-site.md` foi substituída por esta especificação e precisa ser atualizada no documento.
 - Quilometragem digitada ou calculada?
 - O guia também pode cadastrar locais, ou só os administradores?
 

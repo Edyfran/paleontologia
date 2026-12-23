@@ -1,0 +1,55 @@
+{% extends "painel/base.html" %}
+
+{% block titulo_painel %}Aprovações{% endblock %}
+
+{% block painel %}
+  <h1 class="font-display text-titulo-3 font-extrabold">Aprovações</h1>
+  {% for envio, linhas in itens %}
+    <article class="card bg-base-200" aria-labelledby="envio-{{ envio.pk }}">
+      <div class="card-body gap-4 p-4">
+        <div>
+          <h2 id="envio-{{ envio.pk }}" class="card-title wrap-anywhere">{{ envio.autor.get_full_name|default:envio.autor.username }} ({{ envio.secao }})</h2>
+          {% if envio.alvo.titulo_na_fila %}<p class="font-bold wrap-anywhere">{{ envio.alvo.titulo_na_fila }}</p>{% endif %}
+          <p class="text-sm">Enviado em {{ envio.criado_em|date:"d/m/Y H:i" }} por {{ envio.autor.username }}.</p>
+        </div>
+        {% for linha in linhas %}
+          <section class="grid gap-2 sm:grid-cols-2">
+            <h3 class="font-bold sm:col-span-2">{{ linha.rotulo|capfirst }}{% if not linha.mudou %} (sem mudança){% endif %}</h3>
+            <div class="min-w-0 rounded-box bg-base-100 p-3">
+              <p class="text-sm font-bold">Agora</p>
+              {% if linha.modelo %}
+                {% include linha.modelo with valor=linha.atual %}
+              {% else %}
+                <div class="wrap-anywhere">{{ linha.atual|default:"(vazio)"|linebreaks }}</div>
+              {% endif %}
+            </div>
+            <div class="min-w-0 rounded-box bg-base-100 p-3 {% if linha.mudou %}border-2 border-warning{% endif %}">
+              <p class="text-sm font-bold">Proposto</p>
+              {% if linha.modelo %}
+                {% include linha.modelo with valor=linha.proposto %}
+              {% else %}
+                <div class="wrap-anywhere">{{ linha.proposto|default:"(vazio)"|linebreaks }}</div>
+              {% endif %}
+            </div>
+          </section>
+        {% empty %}
+          <p>O cadastro que receberia este conteúdo foi apagado. Só dá para recusar.</p>
+        {% endfor %}
+        <div class="flex flex-wrap gap-3">
+          {% if linhas %}
+            <form method="post" action="{% url 'aprovacao:aprovar' envio.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success">Aprovar</button>
+            </form>
+          {% endif %}
+          <form method="post" action="{% url 'aprovacao:recusar' envio.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-error">Recusar</button>
+          </form>
+        </div>
+      </div>
+    </article>
+  {% empty %}
+    <p>Nada esperando aprovação.</p>
+  {% endfor %}
+{% endblock %}
