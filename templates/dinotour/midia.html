@@ -22,9 +22,9 @@
           <li class="flex flex-col items-start gap-2 rounded-box bg-base-200 p-3 wrap-anywhere">
             <p><strong>{{ versao.get_classe_display }}</strong> · {{ versao.largura }} × {{ versao.altura }} · {{ versao.bytes|filesizeformat }} · {{ versao.codec }}</p>
             {% if versao.tem_local and oculto %}
-              <p class="alert alert-warning">Esta versão não aparece no site: o arquivo traz a localização gravada e as coordenadas do sítio estão ocultas. Envie uma versão sem a localização.</p>
+              <p class="alert alert-warning">Esta versão não aparece no site: o arquivo traz, ou pode trazer, a localização gravada, e as coordenadas do sítio estão ocultas. Envie uma versão sem dados de localização nem legendas.</p>
             {% elif versao.tem_local %}
-              <p class="text-sm">O arquivo traz a localização gravada. Ela some do site se as coordenadas forem ocultadas.</p>
+              <p class="text-sm">O arquivo traz, ou pode trazer, a localização gravada. Esta versão sai do site se as coordenadas forem ocultadas.</p>
             {% endif %}
             <details>
               <summary class="btn btn-sm btn-ghost">Excluir<span class="sr-only"> a versão {{ versao.get_classe_display }}</span></summary>

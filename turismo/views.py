@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_safe
 
 from aprovacao import servicos as aprovacao
-from config.comum import sem_copia_velha
+from config.comum import avisar_escondidos, sem_copia_velha
 from contas import permissoes
 from contas.acesso import no_painel
 from contas.models import Perfil
@@ -186,7 +186,7 @@ def editar_local(request, pk):
     )
     if form.is_valid():
         try:
-            segurou = servicos.alterar_local(
+            escondidos = servicos.alterar_local(
                 pk,
                 request.user,
                 form.campos_do_local(),
@@ -204,13 +204,7 @@ def editar_local(request, pk):
             )
         else:
             messages.success(request, "Local salvo.")
-            if segurou:
-                messages.warning(
-                    request,
-                    "As coordenadas deste local estavam ocultas por causa do sítio "
-                    "do Dinotour, e continuam ocultas. Para mostrá-las, desligue a "
-                    "opção neste cadastro.",
-                )
+            avisar_escondidos(request, escondidos)
             return redirect("turismo:painel_locais")
     return _tela_de_local(request, form, f"Editar {achado.nome}", achado)
 
@@ -220,7 +214,7 @@ def editar_local(request, pk):
 def excluir_local(request, pk):
     _pode_cadastrar_local(request)
     try:
-        nome = servicos.excluir_local(pk, request.user)
+        nome, escondidos = servicos.excluir_local(pk, request.user)
     except Local.DoesNotExist:
         raise Http404 from None
     except servicos.LocalEmUso as erro:
@@ -233,6 +227,7 @@ def excluir_local(request, pk):
         )
     else:
         messages.success(request, f"Local {nome} excluído.")
+        avisar_escondidos(request, escondidos)
     return redirect("turismo:painel_locais")
 
 

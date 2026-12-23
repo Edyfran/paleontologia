@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_cache_control
 from django.views.decorators.http import require_POST, require_safe
 
-from config.comum import entregar, sem_copia_velha
+from config.comum import avisar_escondidos, entregar, sem_copia_velha
 from contas import permissoes
 from contas.acesso import no_painel
 
@@ -193,10 +193,11 @@ def editar(request, pk):
 def excluir(request, pk):
     _conferir(request)
     try:
-        nome = servicos.excluir_sitio(pk, request.user)
+        nome, escondidos = servicos.excluir_sitio(pk, request.user)
     except Sitio.DoesNotExist:
         raise Http404 from None
     messages.success(request, f"Sítio {nome} excluído.")
+    avisar_escondidos(request, escondidos)
     return redirect("dinotour:painel")
 
 

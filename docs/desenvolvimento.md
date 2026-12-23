@@ -88,7 +88,7 @@ Vídeo ocupa muito disco: a estimativa é de até 230 GB com 32 sítios. **As c�
 
 ### Envio do vídeo
 
-O navegador manda o arquivo em partes de 8 MB (precisa de JavaScript). Se a conexão cair, ele tenta de novo sozinho; depois de fechar a página, basta escolher o mesmo arquivo. **O portal reconhece o "mesmo arquivo" pelo tamanho**: para trocar por outro de tamanho idêntico, cancele o envio antes. Na última parte o servidor confere o MP4 e a metadata 360, e só então publica.
+O navegador manda o arquivo em partes de 8 MB (precisa de JavaScript). Se a conexão cair, ele tenta de novo sozinho; depois de fechar a página, basta escolher o mesmo arquivo. O portal reconhece o "mesmo arquivo" pelo tamanho e pela data de modificação. Na última parte o servidor confere o MP4 e a metadata 360, e só então publica.
 
 Cada vídeo aceita três versões, e a classe sai da largura: 8K (7000 px ou mais), 4K (de 3000 a 6999) e leve (menos de 3000). O 8K sozinho não toca em parte dos aparelhos.
 
@@ -98,7 +98,7 @@ O portal não converte vídeo. Ao converter fora dele:
 - em H.265, a marca `hvc1` toca no Safari e a `hev1` não (no `ffmpeg`, `-tag:v hvc1`);
 - **confira que a metadata 360 foi mantida**: muitos conversores a descartam. O Spatial Media Metadata Injector, do Google, a põe de volta.
 
-Um vídeo pode trazer a localização gravada, e ele é publicado como veio. Com as coordenadas do sítio ocultas, essa versão sai do ar. A procura é pelas marcas conhecidas: para um sítio que precisa ficar oculto, tire a localização antes de enviar.
+Um vídeo pode trazer a localização gravada, e ele é publicado como veio. Com as coordenadas do sítio ocultas, essa versão sai do ar. Na dúvida, o portal considera que o vídeo traz a localização (legenda, faixa de dados da câmera ou caixa que ele não conhece). O que estiver escrito dentro da própria imagem não é conferido: para um sítio que precisa ficar oculto, tire a localização antes de enviar.
 
 ## Usuários do banco
 

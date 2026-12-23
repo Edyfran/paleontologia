@@ -26,7 +26,7 @@ AVISOS = {
 }
 
 BYTES_MAXIMOS_360 = 40 * 1024 * 1024
-SEGUNDOS_360 = 25
+SEGUNDOS_360 = 15
 INVALIDA_360 = "Não deu para ler este arquivo. A foto 360 precisa ser um JPEG."
 AVISOS_360 = {
     regravar.GRANDE: "A foto 360 é grande demais. O limite é de 80 megapixels.",

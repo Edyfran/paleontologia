@@ -22,6 +22,15 @@ def sitio_oculto(pk):
     return sitios_ocultos().filter(pk=pk).exists()
 
 
+def sitio_oculto_sem(local):
+    """O sítio do local continuaria escondido sem ele?"""
+    outros = Local.objects.filter(sitio=local.sitio_id, ocultar_coordenadas=True)
+    return (
+        Sitio.objects.filter(pk=local.sitio_id, ocultar_coordenadas=True).exists()
+        or outros.exclude(pk=local.pk).exists()
+    )
+
+
 def locais_a_mostra():
     return Local.objects.filter(ocultar_coordenadas=False).exclude(
         sitio__in=sitios_ocultos()

@@ -5,6 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django import forms
 from django.conf import settings
+from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils.http import content_disposition_header
@@ -59,6 +60,17 @@ def mudancas_para_o_log(item, campos):
         else:
             mudancas.append(str(item._meta.get_field(campo).verbose_name))
     return ", ".join(dict.fromkeys(mudancas))
+
+
+def avisar_escondidos(request, nomes):
+    """Depois de desfazer a ligação entre um local e um sítio do Dinotour."""
+    if nomes:
+        messages.warning(
+            request,
+            "A ligação escondia as coordenadas, e elas continuam ocultas em: "
+            f"{', '.join(nomes)}. Para mostrá-las, desligue a opção de ocultar no "
+            "cadastro.",
+        )
 
 
 def entregar(arquivo, tipo, *, nome=None, anexo=False):

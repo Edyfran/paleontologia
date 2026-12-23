@@ -10,21 +10,43 @@ from django.core.exceptions import ValidationError
 
 LARGURA_MAXIMA = 8192
 MOOV_MAXIMO = 64 * 1024 * 1024
+FORA_DO_MDAT = 64 * 1024 * 1024
 NIVEIS_MAXIMOS = 10
 CAIXAS_MAXIMAS = 10_000
 _XML_MAXIMO = 64 * 1024
 _PEDACO = 1024 * 1024
+_EMENDA = 256
 
 CODECS = (b"avc1", b"avc3", b"hvc1", b"hev1", b"vp09", b"av01")
 _UUID_V1 = bytes.fromhex("ffcc8263f8554a938814587a02521fdd")
+# Procuradas em minúsculas e sem os zeros, para achar também o texto em UTF-16.
 _MARCAS_DE_LOCAL = (
     b"\xa9xyz",
     b"loci",
-    b"com.apple.quicktime.location",
-    b"GPSLatitude",
+    b"quicktime.location",
+    b"gpslat",
+    b"gpslon",
+    b"latitude",
+    b"longitude",
 )
-_MAIOR_MARCA = max(map(len, _MARCAS_DE_LOCAL))
-_FAIXAS_DE_LOCAL = (b"camm", b"gpmd")
+# "-06.7591-038.2314" (ISO 6709) e "-6.7591, -38.2314".
+_PAR_DE_COORDENADAS = re.compile(
+    rb"[+-]\d{2,3}\.\d{3,12}[+-]\d{2,3}\.\d{3,12}"
+    rb"|\d{1,3}\.\d{4,12}\s{0,4}[,;]\s{0,4}[+-]?\d{1,3}\.\d{4,12}"
+)
+# Na dúvida, o vídeo pode trazer a localização. Câmeras a gravam em legendas, em
+# faixas próprias e em caixas próprias: só o que está aqui não levanta dúvida.
+_FAIXAS_COMUNS = (b"vide", b"soun", b"tmcd")
+_TOPO_COMUM = (
+    *(b"ftyp", b"styp", b"moov", b"moof", b"mfra", b"sidx", b"pdin"),
+    *(b"free", b"skip", b"wide"),
+)
+_UDTA_COMUM = (
+    *(b"meta", b"name", b"free", b"cprt", b"titl"),
+    *(b"\xa9too", b"\xa9swr", b"\xa9enc", b"\xa9nam", b"\xa9cpy"),
+    *(b"\xa9day", b"\xa9mak", b"\xa9mod"),
+)
+_UUID_XMP = bytes.fromhex("be7acfcb97a942e89c71999491e3afac")
 # Caixas que só guardam outras caixas.
 _PASTAS = {
     b"moov",
@@ -156,10 +178,25 @@ def _topo(arquivo, total, leitor):
 
 
 def _marcado(dados):
-    return any(marca in dados for marca in _MARCAS_DE_LOCAL)
+    # Sem os zeros, o texto em UTF-16 fica igual ao comum.
+    texto = dados.replace(b"\0", b"").lower()
+    return (
+        any(marca in texto for marca in _MARCAS_DE_LOCAL)
+        or _PAR_DE_COORDENADAS.search(texto) is not None
+    )
 
 
-def _procurar_local(arquivo, inicio, tamanho):
+def _uuid_estranho(dados):
+    return bytes(dados[:16]) not in (_UUID_V1, _UUID_XMP)
+
+
+def _procurar_local(arquivo, tipo, inicio, tamanho):
+    """Em uma caixa de fora que não é `moov` nem `mdat`."""
+    if tipo not in _TOPO_COMUM and tipo not in (b"uuid", b"meta"):
+        return True
+    arquivo.seek(inicio)
+    if tipo == b"uuid" and _uuid_estranho(arquivo.read(min(tamanho, 16))):
+        return True
     arquivo.seek(inicio)
     sobra = b""
     while tamanho > 0:
@@ -167,10 +204,22 @@ def _procurar_local(arquivo, inicio, tamanho):
         if not pedaco:
             break
         tamanho -= len(pedaco)
-        dados = sobra + pedaco
-        if _marcado(dados):
+        if _marcado(sobra + pedaco):
             return True
-        sobra = dados[1 - _MAIOR_MARCA :]
+        # Uma marca pode ficar dividida entre dois pedaços.
+        sobra = pedaco[-_EMENDA:]
+    return False
+
+
+def _caixa_estranha(caixa):
+    """Alguma caixa em `udta` ou `uuid` que o portal não conhece."""
+    for filha in caixa.filhas:
+        if caixa.tipo == b"udta" and filha.tipo not in _UDTA_COMUM:
+            return True
+        if filha.tipo == b"uuid" and _uuid_estranho(filha.dados):
+            return True
+        if _caixa_estranha(filha):
+            return True
     return False
 
 
@@ -185,7 +234,7 @@ def conferir(caminho):
         arquivo.seek(4)
         if arquivo.read(4) != b"ftyp":
             _recusar(_NAO_MP4)
-        moov, mdat, tem_local = None, False, False
+        moov, mdat, tem_local, fora = None, False, False, 0
         for tipo, inicio, tamanho in _topo(arquivo, total, leitor):
             if tipo == b"mdat":
                 mdat = True
@@ -197,7 +246,13 @@ def conferir(caminho):
                 arquivo.seek(inicio)
                 moov = arquivo.read(tamanho)
             else:
-                tem_local = _procurar_local(arquivo, inicio, tamanho) or tem_local
+                fora += tamanho
+                if fora > FORA_DO_MDAT:
+                    _recusar(
+                        "O arquivo tem mais de 64 MB que não são vídeo. Exporte-o "
+                        "de novo."
+                    )
+                tem_local = tem_local or _procurar_local(arquivo, tipo, inicio, tamanho)
     if moov is None or not mdat:
         _recusar(
             "O vídeo está incompleto: falta o índice (moov) ou os dados (mdat). "
@@ -206,6 +261,7 @@ def conferir(caminho):
     tem_local = tem_local or _marcado(moov)
     raiz = _Caixa(b"moov", memoryview(moov))
     raiz.filhas = leitor.filhas(raiz.dados, 2)
+    tem_local = tem_local or _caixa_estranha(raiz)
 
     videos = []
     for trak in raiz.todas(b"trak"):
@@ -215,9 +271,7 @@ def conferir(caminho):
         manipulador = bytes(hdlr.dados[8:12])
         stsd = trak.uma(b"mdia", b"minf", b"stbl", b"stsd")
         entradas = stsd.filhas if stsd else []
-        if manipulador in _FAIXAS_DE_LOCAL or any(
-            e.tipo in _FAIXAS_DE_LOCAL for e in entradas
-        ):
+        if manipulador not in _FAIXAS_COMUNS:
             tem_local = True
         if manipulador == b"vide":
             videos.append((trak, entradas))

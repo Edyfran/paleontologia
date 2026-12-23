@@ -11,6 +11,7 @@ from aprovacao.models import Envio
 from config.comum import gravar_com_slug, mudancas_para_o_log
 from contas.models import Secao, Vinculo
 from contas.permissoes import SECAO_TURISMO
+from dinotour.coordenadas import sitio_oculto_sem
 from dinotour.models import Sitio
 from dinotour.servicos import manter_sitio_escondido
 from registro.servicos import registrar
@@ -70,30 +71,32 @@ def alterar_local(pk, quem, dados, versao=None):
     `LocalMudou` se foi alterado: uma aba antiga mostraria de novo as coordenadas
     que alguém acabou de ocultar.
 
-    Devolve se a opção de ocultar foi ligada para as coordenadas não aparecerem
-    ao desfazer a ligação com o sítio.
+    Devolve os nomes dos cadastros que continuam ocultos porque a ligação com o
+    sítio, ao ser desfeita, mostraria as coordenadas.
     """
     sitio_pk = Local.objects.values_list("sitio", flat=True).get(pk=pk)
     _travar_sitios(dados.get("sitio"), sitio_pk)
     local = Local.objects.select_for_update().get(pk=pk)
     if (versao is not None and versao != local.versao) or local.sitio_id != sitio_pk:
         raise LocalMudou
-    segurou = False
+    escondidos = []
     if sitio_pk and "sitio" in dados and dados["sitio"] != local.sitio:
-        # Se a opção do local já estava ligada, vale o que a pessoa escolheu.
-        if manter_sitio_escondido(sitio_pk, quem) and not local.ocultar_coordenadas:
-            segurou = not dados.get("ocultar_coordenadas")
+        # Se só este local as escondia, vale para ele o que a pessoa escolheu.
+        if sitio_oculto_sem(local) and not dados.get("ocultar_coordenadas"):
             dados = dados | {"ocultar_coordenadas": True}
+            escondidos.append(dados.get("nome", local.nome))
+        if nome := manter_sitio_escondido(sitio_pk, quem):
+            escondidos.append(nome)
     campos = [c for c, valor in dados.items() if getattr(local, c) != valor]
     if not campos:
-        return False
+        return escondidos
     for campo in campos:
         setattr(local, campo, dados[campo])
     local.versao += 1
     local.save(update_fields=[*campos, "versao"])
     detalhe = mudancas_para_o_log(local, campos)
     _registrar(quem, "alterou", f"Local {local.nome}", detalhe)
-    return segurou
+    return escondidos
 
 
 def _envios_de_roteiros():
@@ -102,6 +105,7 @@ def _envios_de_roteiros():
 
 @transaction.atomic
 def excluir_local(pk, quem):
+    """Devolve o nome e os sítios em que a opção de ocultar foi ligada."""
     sitio_pk = Local.objects.values_list("sitio", flat=True).get(pk=pk)
     _travar_sitios(None, sitio_pk)
     # A trava vem antes da consulta: quem está pondo o local em um roteiro termina
@@ -116,12 +120,11 @@ def excluir_local(pk, quem):
     )
     if publicados or pendente.exists():
         raise LocalEmUso(publicados)
-    if local.sitio_id:
-        manter_sitio_escondido(local.sitio_id, quem)
+    escondido = manter_sitio_escondido(sitio_pk, quem) if sitio_pk else ""
     _registrar(quem, "excluiu", f"Local {local.nome}")
     nome = local.nome
     local.delete()
-    return nome
+    return nome, [escondido] if escondido else []
 
 
 def _travar_guia(vinculo):

@@ -18,7 +18,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 from PIL import Image
@@ -39,6 +39,8 @@ PARTE = 8 * 1024 * 1024
 BYTES_DO_VIDEO = 2 * 1024**3
 DISCO_LIVRE = 10 * 10**9
 ENVIOS_POR_PESSOA = 3
+# Um número qualquer, só deste uso.
+TRAVA_DO_DISCO = 7_310_010
 # Enquanto o envio de outra pessoa anda, ninguém o derruba.
 ENVIO_ANDANDO = timedelta(minutes=10)
 ENVIO_PARADO = timedelta(hours=24)
@@ -109,21 +111,21 @@ def _ocultar(item):
 def manter_sitio_escondido(pk, quem):
     """Antes de um local deixar o sítio: a opção do sítio passa a escondê-lo.
 
-    Sem isso, desfazer a ligação mostraria o que só o local escondia. Devolve se
-    as coordenadas estavam escondidas.
+    Sem isso, desfazer a ligação mostraria o que só o local escondia. Devolve o
+    nome do sítio se a opção dele precisou ser ligada, ou vazio.
     """
     sitio = _travar_sitio(pk)
-    if not coordenadas.sitio_oculto(pk):
-        return False
-    if not sitio.ocultar_coordenadas:
-        _registrar(quem, "alterou", sitio, _ocultar(sitio))
-    return True
+    if sitio.ocultar_coordenadas or not coordenadas.sitio_oculto(pk):
+        return ""
+    _registrar(quem, "alterou", sitio, _ocultar(sitio))
+    return sitio.nome
 
 
 def _manter_locais_escondidos(sitio, quem):
-    """O mesmo para os locais, antes de o sítio ser excluído."""
+    """O mesmo para os locais, antes de o sítio ser excluído. Devolve os nomes."""
     if not coordenadas.sitio_oculto(sitio.pk):
-        return
+        return []
+    nomes = []
     turismo = Secao.objects.get(slug=SECAO_TURISMO)
     locais = Local.objects.select_for_update().order_by("pk")
     for local in locais.filter(sitio=sitio, ocultar_coordenadas=False):
@@ -131,6 +133,8 @@ def _manter_locais_escondidos(sitio, quem):
         registrar(
             quem, "alterou", f"Local {local.nome}", secao=turismo, detalhe=detalhe
         )
+        nomes.append(local.nome)
+    return nomes
 
 
 def _travar_envios(**filtro):
@@ -140,15 +144,18 @@ def _travar_envios(**filtro):
 
 @transaction.atomic
 def excluir_sitio(pk, quem):
-    """Os arquivos são apagados pelos sinais em `models.py`, depois do commit."""
+    """Devolve o nome e os locais em que a opção de ocultar foi ligada.
+
+    Os arquivos são apagados pelos sinais em `models.py`, depois do commit.
+    """
     sitio = _travar_sitio(pk)
     midias = list(sitio.midias.select_for_update(no_key=True).values_list("pk"))
     _travar_envios(midia__in=[pk for (pk,) in midias])
-    _manter_locais_escondidos(sitio, quem)
+    escondidos = _manter_locais_escondidos(sitio, quem)
     _registrar(quem, "excluiu", sitio)
     nome = sitio.nome
     sitio.delete()
-    return nome
+    return nome, escondidos
 
 
 # Mídias.
@@ -267,6 +274,9 @@ def _acertar(envio):
 
 def _conferir_disco(falta, menos=None):
     """`falta` é o que este envio ainda vai gravar. `menos` é o próprio envio."""
+    # Um envio por vez faz esta conta, senão dois contariam com o mesmo espaço.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [TRAVA_DO_DISCO])
     outros = Envio.objects.exclude(pk=menos).aggregate(
         falta=Sum(F("tamanho") - F("recebido"))
     )
