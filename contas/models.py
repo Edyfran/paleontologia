@@ -1,8 +1,11 @@
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+
+from . import contato
 
 
 class Usuario(AbstractUser):
@@ -118,13 +121,17 @@ class Vinculo(models.Model):
 class Perfil(models.Model):
     """Dados públicos do artesão ou do guia. Só guarda o que foi aprovado."""
 
-    CAMPOS_ENVIO = ("nome_publico", "apresentacao")
+    CAMPOS_ENVIO = ("nome_publico", "apresentacao", "telefone", "endereco", "redes")
 
     vinculo = models.OneToOneField(
         Vinculo, on_delete=models.CASCADE, related_name="perfil"
     )
     nome_publico = models.CharField("nome público", max_length=120, blank=True)
     apresentacao = models.TextField("apresentação", max_length=2000, blank=True)
+    telefone = models.CharField("telefone", max_length=20, blank=True)
+    # Só do artesão.
+    endereco = models.CharField("endereço", max_length=200, blank=True)
+    redes = models.JSONField("redes", default=list, blank=True)
 
     class Meta:
         verbose_name = "perfil"
@@ -132,3 +139,26 @@ class Perfil(models.Model):
 
     def __str__(self):
         return f"Perfil de {self.vinculo.usuario.get_username()}"
+
+    @property
+    def ligacao(self):
+        return contato.ligacao(self.telefone)
+
+    # Pontos de extensão que o app `aprovacao` usa.
+
+    def conferir_envio(self, dados):
+        """Só confere o que veio: um envio antigo pode não ter o contato."""
+        for campo in ("telefone", "endereco"):
+            if not isinstance(dados.get(campo, ""), str):
+                raise ValidationError("Há um dado de contato inválido.")
+        telefone = dados.get("telefone")
+        if telefone and contato.telefone_padrao(telefone) != telefone:
+            raise ValidationError("O telefone está fora do padrão.")
+        if dados.get("endereco") and self.vinculo.papel != Vinculo.Papel.ARTESAO:
+            raise ValidationError("Só o perfil de artesão tem endereço.")
+        contato.validar_links(dados.get("redes", []))
+
+    def mostrar_na_fila(self, campo, valor):
+        if campo == "redes":
+            return "catalogo/_fila_links.html", contato.para_mostrar(valor)
+        return None

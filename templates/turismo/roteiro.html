@@ -21,9 +21,12 @@
   </section>
   <section aria-labelledby="guias" class="flex flex-col gap-3">
     <h2 id="guias" class="text-lg font-bold">Guias que fazem este roteiro</h2>
-    <ul class="flex flex-col gap-1">
+    <ul class="flex flex-col gap-3">
       {% for guia in guias %}
-        <li class="wrap-anywhere">{{ guia.nome_publico }}</li>
+        <li class="flex min-w-0 flex-col gap-1 wrap-anywhere">
+          <p class="font-bold">{{ guia.nome_publico }}</p>
+          {% include "turismo/_contato.html" %}
+        </li>
       {% empty %}
         <li>Nenhum guia listado para este roteiro no momento.</li>
       {% endfor %}

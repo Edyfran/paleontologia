@@ -12,7 +12,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from registro.servicos import registrar
 
-from . import bloqueio, permissoes
+from . import bloqueio, contato, permissoes
 from .models import Perfil, Secao, Usuario, Vinculo
 
 # Quem fez o cadastro ainda conhece a senha provisória e herdaria o poder dado.
@@ -294,3 +294,40 @@ class EdicaoDePerfil(Acessivel, forms.Form):
         validators=[MaxLengthValidator(2000)],
         help_text="Conte quem você é e o que faz. Opcional, até 2.000 caracteres.",
     )
+    telefone = forms.CharField(
+        label="Telefone",
+        required=False,
+        max_length=30,
+        widget=forms.TextInput(attrs={"type": "tel"}),
+        help_text="Opcional, com DDD. Por exemplo: (83) 99999-0000.",
+    )
+    endereco = forms.CharField(
+        label="Endereço",
+        required=False,
+        max_length=Perfil._meta.get_field("endereco").max_length,
+        help_text=(
+            "Opcional. Se você trabalha em casa, este é o endereço da sua casa: "
+            "só preencha se quiser receber visitas."
+        ),
+    )
+    redes = TextoLongo(
+        label="Redes e site",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text=(
+            "Opcional. Um endereço completo por linha, começando com https://. "
+            f"No máximo {contato.LINKS_MAXIMOS}."
+        ),
+    )
+
+    def __init__(self, *args, papel, **kwargs):
+        super().__init__(*args, **kwargs)
+        if papel != Vinculo.Papel.ARTESAO:
+            del self.fields["endereco"]
+
+    def clean_telefone(self):
+        telefone = self.cleaned_data["telefone"]
+        return contato.telefone_padrao(telefone) if telefone else ""
+
+    def clean_redes(self):
+        return contato.links_do_texto(self.cleaned_data["redes"])

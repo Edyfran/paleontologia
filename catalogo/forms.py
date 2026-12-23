@@ -1,6 +1,7 @@
 from django import forms
 from django.core.validators import MaxLengthValidator
 
+from contas.contato import links_do_texto
 from contas.forms import Acessivel, TextoLongo
 
 from . import imagens
@@ -9,9 +10,7 @@ from .models import (
     IMAGENS_DEMAIS,
     IMAGENS_MAXIMAS,
     LEGENDA_MAXIMA,
-    LINKS_MAXIMOS,
     Categoria,
-    validar_link,
 )
 
 LUGARES = (1, 2, 3)
@@ -104,13 +103,7 @@ class EdicaoDePortfolio(Acessivel, forms.Form):
             )
 
     def clean_links(self):
-        texto = self.cleaned_data["links"]
-        links = [linha.strip() for linha in texto.split("\n") if linha.strip()]
-        if len(links) > LINKS_MAXIMOS:
-            raise forms.ValidationError(f"São no máximo {LINKS_MAXIMOS} links.")
-        for link in links:
-            validar_link(link)
-        return links
+        return links_do_texto(self.cleaned_data["links"])
 
     def clean(self):
         dados = super().clean()

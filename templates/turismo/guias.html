@@ -10,6 +10,7 @@
       <li class="flex min-w-0 flex-col gap-2 rounded-box bg-base-200 p-4 wrap-anywhere">
         <h2 class="text-lg font-bold">{{ guia.nome_publico }}</h2>
         {% if guia.apresentacao %}<div>{{ guia.apresentacao|linebreaks }}</div>{% endif %}
+        {% include "turismo/_contato.html" %}
         {% with feitos=guia.vinculo.roteiros_feitos.all %}
           {% if feitos %}
             <h3 class="font-bold">Roteiros que faz</h3>
