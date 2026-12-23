@@ -21,7 +21,7 @@ Aqui está o que o portal faz e como ele é. A meta é refazer o portal inteiro,
 | 6 | `visual-site`: cabeçalho, rodapé e página inicial | `templates/` |
 | 7 | `changes/add-catalogo-artesaos`: artesanato e PDF | `catalogo/` |
 | 8 | `modelos-3d` | `modelos3d/` |
-| 9 | `changes/add-dinotour`: passeio 360 | `dinotour/` |
+| 9 | `dinotour`: mapa e passeio 360 | `dinotour/` |
 | 10 | `turismo`: locais, roteiros e guias | `turismo/` |
 | 11 | `acoes`: ações, borrão de rostos e infográfico | `acoes/` |
 | 12 | `dados-ficticios` | `exemplos/` |

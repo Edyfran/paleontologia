@@ -2,9 +2,9 @@
 
 ## Modelos de página
 
-- `publico.html` traz cabeçalho, aviso de construção e rodapé. Quem o estende direto, como o Dinotour e o catálogo, mantém o próprio miolo.
+- `publico.html` traz cabeçalho, aviso de construção e rodapé. Quem o estende direto, como o catálogo, mantém o próprio miolo.
 - `interna.html` estende `publico.html` e acrescenta a faixa de título. Blocos: `migalhas`, `titulo_pagina`, `intro` e `publico`.
-- Os botões do daisyUI só ganham o formato do site dentro de `.visual-site`, que `interna.html` e a página inicial aplicam. Assim o painel, o Dinotour e o catálogo não mudam.
+- Os botões do daisyUI só ganham o formato do site dentro de `.visual-site`, que `interna.html` e a página inicial aplicam. Assim o painel e o catálogo não mudam.
 
 ## Menu
 
